@@ -1107,6 +1107,11 @@
                                                 <i class="fa-solid fa-cloud-arrow-down"></i>
                                                 <span>جلب واستعادة من Drive</span>
                                             </button>
+                                            <button type="button" x-show="gasUrl" @click="copyShareLinkWithGas()"
+                                                    class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded font-bold flex items-center gap-1.5">
+                                                <i class="fa-solid fa-share-nodes"></i>
+                                                <span>نسخ رابط جاهز للأجهزة الأخرى</span>
+                                            </button>
                                         </div>
                                         <label class="inline-flex items-center gap-2 font-bold cursor-pointer pt-1 text-slate-700">
                                             <input type="checkbox" x-model="autoDriveSync" @change="saveGasSettings()" class="rounded">
@@ -2474,6 +2479,14 @@
                 },
 
                 init() {
+                    try {
+                        const params = new URLSearchParams(window.location.search);
+                        const gasParam = params.get('gas');
+                        if (gasParam && gasParam.trim()) {
+                            this.gasUrl = gasParam.trim();
+                            localStorage.setItem('mahasen_gas_url', this.gasUrl);
+                        }
+                    } catch (_) {}
                     const savedUser = localStorage.getItem('mahasen_current_user');
                     if (savedUser) {
                         this.loginEmail = savedUser;
@@ -4440,6 +4453,21 @@
                     this.notify('اضغط داخل الحقل ثم اختر لصق من لوحة المفاتيح.', 'error');
                 },
 
+                async copyShareLinkWithGas() {
+                    const url = (this.gasUrl || '').trim();
+                    if (!url) return;
+                    const base = window.location.origin + window.location.pathname;
+                    const shareUrl = `${base}?gas=${encodeURIComponent(url)}`;
+                    try {
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                            await navigator.clipboard.writeText(shareUrl);
+                            this.notify('تم نسخ الرابط الجاهز! افتحه في أي متصفح آخر ليربط Drive تلقائياً.');
+                            return;
+                        }
+                    } catch (_) {}
+                    this.notify('الرابط: ' + shareUrl);
+                },
+
                 saveGasSettings() {
                     localStorage.setItem('mahasen_gas_url', (this.gasUrl || '').trim());
                     localStorage.setItem('mahasen_gas_auto', this.autoDriveSync ? 'true' : 'false');
@@ -4506,7 +4534,7 @@
                     this.driveSyncBusy = true;
                     try {
                         const fetchUrl = `${url}${url.includes('?') ? '&' : '?'}email=${encodeURIComponent(this.currentUser)}`;
-                        const res = await fetch(fetchUrl, { redirect: 'follow' });
+                        const res = await fetch(fetchUrl, { redirect: 'follow', credentials: 'omit' });
                         const text = await res.text();
                         try {
                             const data = JSON.parse(text);
@@ -4542,6 +4570,7 @@
                         const res = await fetch(url, {
                             method: 'POST',
                             redirect: 'follow',
+                            credentials: 'omit',
                             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                             body: bodyStr
                         });
@@ -4586,7 +4615,7 @@
                     this.driveSyncBusy = true;
                     try {
                         const fetchUrl = `${url}${url.includes('?') ? '&' : '?'}email=${encodeURIComponent(this.currentUser)}`;
-                        const res = await fetch(fetchUrl, { redirect: 'follow' });
+                        const res = await fetch(fetchUrl, { redirect: 'follow', credentials: 'omit' });
                         const text = await res.text();
                         let data = null;
                         try {
