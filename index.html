@@ -521,37 +521,63 @@
                 <span>أنت تتصفح الحساب بوضع الضيف (للقراءة والاستعراض فقط — التعديل والحذف والحفظ معطل).</span>
             </div>
 
-            <!-- 3. شريط التبويبات الأفقي (Tabs Bar) -->
-            <div class="bg-slate-200 px-4 pt-2 flex flex-wrap gap-1 border-b-2 border-blue-900 text-xs">
-                <button @click="openSection('home')" :class="activeSection === 'home' ? 'active' : ''" class="ameen-tab px-4 py-2">الرئيسية</button>
-                <button @click="openSection('accounts_tree')" :class="activeSection === 'accounts_tree' ? 'active' : ''" class="ameen-tab px-4 py-2">الحسابات والشجرة</button>
-                <button @click="openSection('party_balances')" :class="activeSection === 'party_balances' ? 'active' : ''" class="ameen-tab px-4 py-2">أرصدة الزبائن والموردين</button>
-                <button @click="openSection('materials')" :class="activeSection === 'materials' ? 'active' : ''" class="ameen-tab px-4 py-2">المخازن والمواد</button>
-                <button @click="openSection('inventory_count')" :class="activeSection === 'inventory_count' ? 'active' : ''" class="ameen-tab px-4 py-2">جرد المواد</button>
-                <button @click="openSection('sales')" :class="activeSection === 'sales' ? 'active' : ''" class="ameen-tab px-4 py-2">الفواتير والمرتجعات</button>
-                <button @click="openSection('vouchers')" :class="activeSection === 'vouchers' ? 'active' : ''" class="ameen-tab px-4 py-2">السندات وقيود اليومية</button>
-                <button x-show="userRole === 'admin'" @click="openSection('payroll')" :class="activeSection === 'payroll' ? 'active' : ''" class="ameen-tab px-4 py-2">الرواتب والأجور</button>
-                <button x-show="userRole === 'admin'" @click="openSection('manufacturing')" :class="activeSection === 'manufacturing' ? 'active' : ''" class="ameen-tab px-4 py-2">التصنيع وحساب الكلف</button>
-                <button @click="openSection('statements')" :class="activeSection === 'statements' ? 'active' : ''" class="ameen-tab px-4 py-2">كشوف الحسابات</button>
-                <button x-show="userRole === 'admin'" @click="openSection('financial_analysis')" :class="activeSection === 'financial_analysis' ? 'active' : ''" class="ameen-tab px-4 py-2">التحاليل والقوائم المالية</button>
-                <button @click="openSection('settings')" :class="activeSection === 'settings' ? 'active' : ''" class="ameen-tab px-4 py-2">المزامنة وتدوير السنة</button>
+            <!-- شريط البحث السريع عن مادة أو حساب تحت الخط البرتقالي مباشرة -->
+            <div class="bg-white border-b border-slate-300 px-4 py-2 flex flex-wrap items-center gap-2 text-xs shadow-sm">
+                <label class="font-bold text-slate-700 whitespace-nowrap flex items-center gap-1.5">
+                    <i class="fa-solid fa-magnifying-glass text-amber-500"></i>
+                    <span>ابحث عن مادة أو حساب:</span>
+                </label>
+                <div class="relative flex-1 min-w-[200px] max-w-md flex border border-slate-300 rounded-md overflow-hidden focus-within:ring-2 focus-within:ring-blue-800 focus-within:border-blue-800">
+                    <input type="text" x-model="quickSearch" placeholder="بحث سريع..." class="w-full px-3 py-1.5 text-xs outline-none bg-white">
+                    <button type="button" x-show="quickSearch" @click="quickSearch = ''" class="px-2 text-slate-400 hover:text-red-500 font-bold">✕</button>
+                    <span class="bg-slate-100 px-2.5 py-1.5 text-slate-500 text-xs border-r border-slate-200"><i class="fa-solid fa-magnifying-glass"></i></span>
+                </div>
+            </div>
+
+            <!-- 3. قائمة الأقسام الجانبية المخفية على الطرف الأيسر مع سهم صغير -->
+            <div class="fixed left-0 top-1/2 -translate-y-1/2 z-[75] flex items-center" @click.outside="leftTabsOpen = false">
+                <!-- العمود الصغير العمودي للأقسام عند الفتح -->
+                <div x-show="leftTabsOpen" x-cloak
+                     x-transition:enter="transition ease-out duration-150"
+                     x-transition:enter-start="-translate-x-full opacity-0"
+                     x-transition:enter-end="translate-x-0 opacity-100"
+                     x-transition:leave="transition ease-in duration-100"
+                     x-transition:leave-start="translate-x-0 opacity-100"
+                     x-transition:leave-end="-translate-x-full opacity-0"
+                     class="w-48 sm:w-52 max-h-[82vh] overflow-y-auto bg-white border-r-2 border-y-2 border-blue-900 rounded-r-xl shadow-2xl py-1.5 text-xs">
+                    <div class="px-3 py-1.5 bg-blue-900 text-white font-bold flex items-center justify-between text-[11px] mb-1">
+                        <span>الأقسام السريعة</span>
+                        <button type="button" @click="leftTabsOpen = false" class="text-white/80 hover:text-white font-bold">✕</button>
+                    </div>
+                    <button type="button" @click="openSection('home'); leftTabsOpen = false" :class="activeSection === 'home' ? 'bg-blue-50 text-blue-900 font-extrabold border-r-4 border-blue-900' : 'text-slate-700 hover:bg-slate-100'" class="w-full text-right px-3 py-2 border-b border-slate-100 transition">الرئيسية</button>
+                    <button type="button" @click="openSection('accounts_tree'); leftTabsOpen = false" :class="activeSection === 'accounts_tree' ? 'bg-blue-50 text-blue-900 font-extrabold border-r-4 border-blue-900' : 'text-slate-700 hover:bg-slate-100'" class="w-full text-right px-3 py-2 border-b border-slate-100 transition">الحسابات والشجرة</button>
+                    <button type="button" @click="openSection('party_balances'); leftTabsOpen = false" :class="activeSection === 'party_balances' ? 'bg-blue-50 text-blue-900 font-extrabold border-r-4 border-blue-900' : 'text-slate-700 hover:bg-slate-100'" class="w-full text-right px-3 py-2 border-b border-slate-100 transition">أرصدة الزبائن والموردين</button>
+                    <button type="button" @click="openSection('materials'); leftTabsOpen = false" :class="activeSection === 'materials' ? 'bg-blue-50 text-blue-900 font-extrabold border-r-4 border-blue-900' : 'text-slate-700 hover:bg-slate-100'" class="w-full text-right px-3 py-2 border-b border-slate-100 transition">المخازن والمواد</button>
+                    <button type="button" @click="openSection('inventory_count'); leftTabsOpen = false" :class="activeSection === 'inventory_count' ? 'bg-blue-50 text-blue-900 font-extrabold border-r-4 border-blue-900' : 'text-slate-700 hover:bg-slate-100'" class="w-full text-right px-3 py-2 border-b border-slate-100 transition">جرد المواد</button>
+                    <button type="button" @click="openMaterialMovement(); leftTabsOpen = false" :class="materialMovementModal.show ? 'bg-blue-50 text-blue-900 font-extrabold border-r-4 border-blue-900' : 'text-slate-700 hover:bg-slate-100'" class="w-full text-right px-3 py-2 border-b border-slate-100 transition">حركة المادة</button>
+                    <button type="button" @click="openSection('sales'); leftTabsOpen = false" :class="activeSection === 'sales' ? 'bg-blue-50 text-blue-900 font-extrabold border-r-4 border-blue-900' : 'text-slate-700 hover:bg-slate-100'" class="w-full text-right px-3 py-2 border-b border-slate-100 transition">الفواتير والمرتجعات</button>
+                    <button type="button" @click="openSection('vouchers'); leftTabsOpen = false" :class="activeSection === 'vouchers' ? 'bg-blue-50 text-blue-900 font-extrabold border-r-4 border-blue-900' : 'text-slate-700 hover:bg-slate-100'" class="w-full text-right px-3 py-2 border-b border-slate-100 transition">السندات وقيود اليومية</button>
+                    <button type="button" x-show="userRole === 'admin'" @click="openSection('payroll'); leftTabsOpen = false" :class="activeSection === 'payroll' ? 'bg-blue-50 text-blue-900 font-extrabold border-r-4 border-blue-900' : 'text-slate-700 hover:bg-slate-100'" class="w-full text-right px-3 py-2 border-b border-slate-100 transition">الرواتب والأجور</button>
+                    <button type="button" x-show="userRole === 'admin'" @click="openSection('manufacturing'); leftTabsOpen = false" :class="activeSection === 'manufacturing' ? 'bg-blue-50 text-blue-900 font-extrabold border-r-4 border-blue-900' : 'text-slate-700 hover:bg-slate-100'" class="w-full text-right px-3 py-2 border-b border-slate-100 transition">التصنيع وحساب الكلف</button>
+                    <button type="button" @click="openSection('statements'); leftTabsOpen = false" :class="activeSection === 'statements' ? 'bg-blue-50 text-blue-900 font-extrabold border-r-4 border-blue-900' : 'text-slate-700 hover:bg-slate-100'" class="w-full text-right px-3 py-2 border-b border-slate-100 transition">كشوف الحسابات</button>
+                    <button type="button" x-show="userRole === 'admin'" @click="openSection('financial_analysis'); leftTabsOpen = false" :class="activeSection === 'financial_analysis' ? 'bg-blue-50 text-blue-900 font-extrabold border-r-4 border-blue-900' : 'text-slate-700 hover:bg-slate-100'" class="w-full text-right px-3 py-2 border-b border-slate-100 transition">التحاليل والقوائم المالية</button>
+                    <button type="button" @click="openSection('settings'); leftTabsOpen = false" :class="activeSection === 'settings' ? 'bg-blue-50 text-blue-900 font-extrabold border-r-4 border-blue-900' : 'text-slate-700 hover:bg-slate-100'" class="w-full text-right px-3 py-2 transition">المزامنة وتدوير السنة</button>
+                </div>
+
+                <!-- السهم الصغير على الطرف الأيسر -->
+                <button type="button" @click="leftTabsOpen = !leftTabsOpen" title="إظهار / إخفاء قائمة الأقسام"
+                        class="bg-blue-900 hover:bg-blue-800 text-amber-300 w-6 h-12 rounded-r-lg shadow-lg border border-l-0 border-amber-400 flex items-center justify-center transition">
+                    <i class="fa-solid text-xs" :class="leftTabsOpen ? 'fa-chevron-left' : 'fa-chevron-right'"></i>
+                </button>
             </div>
 
             <!-- 4. جسم التطبيق الرئيسي (Sidebar المفضلة + منطقة العمل) -->
             <div class="flex-1 flex flex-col md:flex-row md:min-h-0 md:overflow-hidden">
                 
                 <!-- القائمة الجانبية اليمنى (المفضلة والوصول السريع) -->
-                <aside class="w-full md:w-60 bg-white border-b md:border-b-0 md:border-l border-slate-300 flex flex-col justify-between p-3 overflow-y-auto shrink-0">
+                <aside class="order-2 md:order-1 w-full md:w-60 bg-white border-t md:border-t-0 md:border-l border-slate-300 flex flex-col justify-between p-3 overflow-y-auto shrink-0">
                     <div>
-                        <div class="mb-3">
-                            <div class="text-[11px] font-bold text-slate-500 mb-1">ابحث عن مادة أو حساب:</div>
-                            <div class="flex border border-slate-300 rounded overflow-hidden">
-                                <input type="text" x-model="quickSearch" placeholder="بحث سريع..." class="w-full px-2 py-1 text-xs outline-none">
-                                <span class="bg-slate-100 px-2 py-1 text-slate-500 text-xs"><i class="fa-solid fa-magnifying-glass"></i></span>
-                            </div>
-                        </div>
-
-                        <div class="border-t border-slate-200 pt-2">
+                        <div class="pt-1">
                             <div class="flex items-center gap-1.5 text-xs font-extrabold text-amber-600 mb-2">
                                 <i class="fa-solid fa-star"></i>
                                 <span>المفضلة والاختصارات</span>
@@ -565,6 +591,7 @@
                                 <li><button @click="openSection('party_balances')" class="w-full text-right hover:bg-blue-50 hover:text-blue-900 p-1.5 rounded flex items-center gap-2"><i class="fa-solid fa-users-viewfinder text-amber-500"></i> أرصدة الزبائن والموردين</button></li>
                                 <li><button @click="openSection('statements')" class="w-full text-right hover:bg-blue-50 hover:text-blue-900 p-1.5 rounded flex items-center gap-2"><i class="fa-solid fa-file-lines text-amber-500"></i> كشف حساب تفصيلي</button></li>
                                 <li><button @click="openSection('inventory_count')" class="w-full text-right hover:bg-blue-50 hover:text-blue-900 p-1.5 rounded flex items-center gap-2"><i class="fa-solid fa-clipboard-check text-amber-500"></i> جرد المواد</button></li>
+                                <li><button @click="openMaterialMovement()" class="w-full text-right hover:bg-blue-50 hover:text-blue-900 p-1.5 rounded flex items-center gap-2"><i class="fa-solid fa-boxes-stacked text-amber-500"></i> حركة المادة</button></li>
                                 <li x-show="userRole === 'admin'"><button @click="openSection('payroll')" class="w-full text-right hover:bg-blue-50 hover:text-blue-900 p-1.5 rounded flex items-center gap-2"><i class="fa-solid fa-money-check-dollar text-amber-500"></i> الرواتب والأجور</button></li>
                                 <li x-show="userRole === 'admin'"><button @click="openSection('manufacturing')" class="w-full text-right hover:bg-blue-50 hover:text-blue-900 p-1.5 rounded flex items-center gap-2"><i class="fa-solid fa-industry text-amber-500"></i> التصنيع وحساب الكلف</button></li>
                                 <li><button @click="openSection('financial_analysis')" class="w-full text-right hover:bg-blue-50 hover:text-blue-900 p-1.5 rounded flex items-center gap-2"><i class="fa-solid fa-chart-pie text-amber-500"></i> التحاليل والقوائم المالية</button></li>
@@ -580,7 +607,7 @@
                 </aside>
 
                 <!-- منطقة المحتوى الرئيسية -->
-                <main class="flex-1 min-h-0 overflow-y-auto p-4 pb-10 bg-[#e8eef5]">
+                <main class="order-1 md:order-2 flex-1 min-h-0 overflow-y-auto p-4 pb-10 bg-[#e8eef5]">
                     
                     <!-- شريط أزرق علوي للواجهة الرئيسية -->
                     <div class="bg-blue-900 text-white px-4 py-2 rounded-t-lg flex items-center justify-between text-xs font-bold shadow">
@@ -670,6 +697,13 @@
                                         <i class="fa-solid fa-clipboard-check text-3xl mb-2 text-amber-300"></i>
                                         <span class="font-bold text-sm">جرد المواد</span>
                                         <span class="text-[10px] opacity-80">جرد كلي أو حسب الفئة والتاريخ</span>
+                                    </div>
+
+                                    <!-- حركة المادة -->
+                                    <div @click="openMaterialMovement()" class="ameen-tile p-4 flex flex-col items-center justify-center text-center h-28">
+                                        <i class="fa-solid fa-boxes-stacked text-3xl mb-2 text-amber-300"></i>
+                                        <span class="font-bold text-sm">حركة المادة</span>
+                                        <span class="text-[10px] opacity-80">كاردكس الوارد والصادر والفلاتر</span>
                                     </div>
 
                                     <!-- التصنيع وحساب الكلف -->
@@ -3544,6 +3578,12 @@
                     <!-- فلاتر حركة المادة: الزبون/المورد + المندوب + التواريخ -->
                     <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
                         <div class="flex flex-wrap items-center gap-2">
+                            <select :value="materialMovementModal.matId" @change="selectMaterialMovement($event.target.value)" class="border border-indigo-400 rounded px-2.5 py-1.5 font-bold bg-indigo-50 text-indigo-950">
+                                <option value="">-- اختر المادة --</option>
+                                <template x-for="m in materials" :key="'mvmat-' + m.id">
+                                    <option :value="m.id" x-text="m.name + ' (رصيد: ' + m.qty + ')'"></option>
+                                </template>
+                            </select>
                             <select x-model="mvPartyFilter" class="border border-slate-300 rounded px-2.5 py-1.5 font-bold bg-white">
                                 <option value="">كل الزبائن والموردين</option>
                                 <template x-for="acc in accounts.filter(a => a.category.includes('الزبائن') || a.category.includes('الموردون'))" :key="'mvacc-' + acc.id">
@@ -3918,6 +3958,7 @@
 
                 handleBrowserBack() {
                     // إغلاق الطبقة الأعلى أولاً خطوة بخطوة بدلاً من الخروج من التطبيق
+                    if (this.leftTabsOpen) { this.leftTabsOpen = false; this.pushNavHistory(); return; }
                     if (this.materialMovementModal && this.materialMovementModal.show) { this.materialMovementModal.show = false; this.pushNavHistory(); return; }
                     if (this.scannerModal && this.scannerModal.show) {
                         this.closeBarcodeScanner();
@@ -4036,6 +4077,7 @@
                     } catch (_) {}
                 },
                 activeSection: 'home',
+                leftTabsOpen: false,
                 activeMenu: '',
                 windowMaximized: true,
                 windowMinimized: false,
@@ -6683,7 +6725,11 @@
                 },
 
                 openMaterialMovement(matId) {
-                    const mat = this.materials.find(m => m.id === matId);
+                    if (!this.materials || this.materials.length === 0) {
+                        this.notify('لا توجد مواد مسجلة بعد لعرض حركتها.', 'error');
+                        return;
+                    }
+                    const mat = matId ? this.materials.find(m => m.id === matId) : this.materials[0];
                     if (!mat) return;
                     this.mvPartyFilter = '';
                     this.mvRepFilter = '';
@@ -6698,6 +6744,19 @@
                         currentQty: mat.qty
                     };
                     this.pushNavHistory();
+                },
+
+                selectMaterialMovement(matId) {
+                    const mat = this.materials.find(m => m.id === matId);
+                    if (!mat) {
+                        this.materialMovementModal.matId = '';
+                        this.materialMovementModal.matName = 'اختر مادة';
+                        this.materialMovementModal.currentQty = 0;
+                        return;
+                    }
+                    this.materialMovementModal.matId = mat.id;
+                    this.materialMovementModal.matName = mat.name;
+                    this.materialMovementModal.currentQty = mat.qty;
                 },
 
                 filteredMaterialMovementRows() {
