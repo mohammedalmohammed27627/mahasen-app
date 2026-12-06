@@ -99,6 +99,28 @@
         </div>
     </div>
 
+    <!-- قائمة الزر الأيمن على اسم المادة في الفاتورة (حركة المادة / تعديل البطاقة) -->
+    <div x-show="matContextPopup.show" x-cloak @click.outside="matContextPopup.show = false"
+         :style="`top: ${matContextPopup.y}px; left: ${matContextPopup.x}px;`"
+         class="fixed z-[115] bg-white text-slate-800 rounded-lg shadow-2xl border-2 border-indigo-800 text-xs min-w-[200px] overflow-hidden">
+        <div class="bg-indigo-900 text-white px-3 py-1.5 font-bold flex items-center justify-between gap-2">
+            <span class="truncate" x-text="matContextPopup.matName"></span>
+            <button type="button" @click="matContextPopup.show = false" class="text-white/80 hover:text-white font-bold">✕</button>
+        </div>
+        <div class="divide-y divide-slate-100">
+            <button type="button" @click="const mid = matContextPopup.matId; matContextPopup.show = false; openMaterialMovement(mid)"
+                    class="w-full text-right px-3 py-2.5 hover:bg-indigo-50 flex items-center gap-2 font-bold text-indigo-950">
+                <i class="fa-solid fa-clock-rotate-left text-indigo-700"></i>
+                <span>حركة المادة التفصيلية</span>
+            </button>
+            <button type="button" x-show="accessMode !== 'guest'" @click="const mat = materials.find(m => m.id === matContextPopup.matId); matContextPopup.show = false; if (mat) openEditMaterialModal(mat)"
+                    class="w-full text-right px-3 py-2.5 hover:bg-blue-50 flex items-center gap-2 font-bold text-blue-900">
+                <i class="fa-solid fa-pen-to-square text-blue-700"></i>
+                <span>فتح / تعديل بطاقة المادة</span>
+            </button>
+        </div>
+    </div>
+
     <!-- نافذة إدخال سريعة مخصصة (بديل prompt) لإضافة فئة / مجموعة / مندوب -->
     <div x-show="quickInputModal.show" x-cloak class="fixed inset-0 bg-black/60 flex items-center justify-center z-[105] p-4">
         <div class="bg-white rounded-lg max-w-sm w-full p-5 space-y-3 text-xs shadow-2xl border-t-4 border-blue-900">
@@ -2700,7 +2722,9 @@
                     </div>
                     <div>
                         <label class="block font-bold mb-1">اسم المادة / المستحضر</label>
-                        <input type="text" x-model="newMat.name" placeholder="اكتب اسم المادة..." class="w-full border border-slate-300 rounded p-2 focus:ring-2 focus:ring-blue-800 outline-none">
+                        <input type="text" x-model="newMat.name" @contextmenu.prevent="openMaterialContextMenu($event, row)"
+                                                                   title="انقر بالزر الأيمن للماوس لعرض حركة المادة"
+                                                                   placeholder="اكتب اسم المادة..." class="w-full border border-slate-300 rounded p-2 focus:ring-2 focus:ring-blue-800 outline-none">
                         <template x-if="newMat.name.trim().length > 0 && smartFilter(materials, newMat.name, m => m.name).length > 0">
                             <div class="mt-1.5 bg-amber-50 border border-amber-200 rounded p-2 text-[11px]">
                                 <div class="font-bold text-amber-800 mb-1">مواد مسجلة مطابقة للأحرف المكتوبة:</div>
@@ -3481,47 +3505,101 @@
                 </div>
             </div>
 
-            <!-- نافذة حركة المادة التفصيلية (كاردكس المستودع) -->
-            <div x-show="materialMovementModal.show" x-cloak class="fixed inset-0 bg-black/60 flex items-center justify-center z-[85] p-3 sm:p-4">
-                <div class="bg-white rounded-xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl border-t-4 border-indigo-700 text-xs">
+            <!-- شريط حركة المادة المصغرة -->
+            <div x-show="materialMovementModal.show && materialMovementModal.minimized" x-cloak
+                 class="fixed bottom-4 left-4 z-[95] bg-indigo-900 text-white px-4 py-2.5 rounded-lg shadow-2xl border-2 border-amber-400 flex items-center gap-3 text-xs font-bold">
+                <button type="button" @click="materialMovementModal.minimized = false" class="flex items-center gap-2 hover:text-amber-300">
+                    <i class="fa-solid fa-boxes-stacked text-amber-300"></i>
+                    <span x-text="'حركة: ' + materialMovementModal.matName"></span>
+                </button>
+                <button type="button" @click="materialMovementModal.minimized = false; materialMovementModal.show = false" class="text-slate-200 hover:text-red-300 font-bold">✕</button>
+            </div>
+
+            <!-- نافذة حركة المادة التفصيلية مع فلاتر الزبون والمندوب والتواريخ -->
+            <div x-show="materialMovementModal.show && !materialMovementModal.minimized" x-cloak
+                 class="fixed inset-0 bg-black/60 flex items-center justify-center z-[95] transition-all"
+                 :class="materialMovementModal.maximized ? 'p-0' : 'p-2 sm:p-4'">
+                <div class="bg-white flex flex-col overflow-hidden shadow-2xl border-t-4 border-indigo-700 text-xs transition-all"
+                     :class="materialMovementModal.maximized ? 'w-full h-full max-w-full max-h-full rounded-none' : 'rounded-xl max-w-4xl w-full max-h-[90vh]'">
                     <div class="bg-indigo-900 text-white px-5 py-3 flex items-center justify-between shrink-0">
                         <h3 class="font-bold text-sm flex items-center gap-2">
                             <i class="fa-solid fa-boxes-stacked text-amber-300"></i>
                             <span x-text="'حركة المادة التفصيلية: ' + materialMovementModal.matName"></span>
                         </h3>
-                        <button type="button" @click="materialMovementModal.show = false" class="text-white/80 hover:text-white font-bold text-base">✕</button>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" @click="materialMovementModal.minimized = true" title="تصغير" class="w-7 h-7 rounded bg-indigo-800 hover:bg-indigo-700 flex items-center justify-center"><i class="fa-solid fa-minus text-[11px]"></i></button>
+                            <button type="button" @click="materialMovementModal.maximized = !materialMovementModal.maximized" :title="materialMovementModal.maximized ? 'توسيط' : 'تكبير'" class="w-7 h-7 rounded bg-indigo-800 hover:bg-indigo-700 flex items-center justify-center"><i class="fa-solid" :class="materialMovementModal.maximized ? 'fa-compress' : 'fa-expand'"></i></button>
+                            <button type="button" @click="materialMovementModal.show = false" title="إغلاق" class="w-7 h-7 rounded bg-red-600 hover:bg-red-700 flex items-center justify-center font-bold">✕</button>
+                        </div>
                     </div>
+
+                    <!-- فلاتر حركة المادة: الزبون/المورد + المندوب + التواريخ -->
+                    <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select x-model="mvPartyFilter" class="border border-slate-300 rounded px-2.5 py-1.5 font-bold bg-white">
+                                <option value="">كل الزبائن والموردين</option>
+                                <template x-for="acc in accounts.filter(a => a.category.includes('الزبائن') || a.category.includes('الموردون'))" :key="'mvacc-' + acc.id">
+                                    <option :value="acc.id" x-text="acc.name"></option>
+                                </template>
+                            </select>
+                            <select x-model="mvRepFilter" class="border border-slate-300 rounded px-2.5 py-1.5 font-bold bg-white text-indigo-900">
+                                <option value="">جميع المناديب</option>
+                                <template x-for="rep in salesReps" :key="'mvrep-' + rep">
+                                    <option :value="rep" x-text="'مندوب: ' + rep"></option>
+                                </template>
+                            </select>
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-bold text-slate-600">من:</span>
+                                <input type="date" x-model="mvFromDate" class="border border-slate-300 rounded px-2 py-1 bg-white">
+                                <span class="font-bold text-slate-600">إلى:</span>
+                                <input type="date" x-model="mvToDate" class="border border-slate-300 rounded px-2 py-1 bg-white">
+                                <button type="button" x-show="mvPartyFilter || mvRepFilter || mvFromDate || mvToDate" @click="mvPartyFilter = ''; mvRepFilter = ''; mvFromDate = ''; mvToDate = ''" class="text-rose-600 font-bold underline px-1">مسح الفلاتر</button>
+                            </div>
+                        </div>
+                        <button type="button" @click="exportMaterialMovementCSV()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded font-bold flex items-center gap-1">
+                            <i class="fa-solid fa-file-excel"></i> تصدير Excel
+                        </button>
+                    </div>
+
                     <div class="flex-1 min-h-0 overflow-y-auto p-4">
                         <table class="w-full text-right border border-slate-200">
                             <thead class="bg-slate-100 border-b font-bold text-slate-700">
                                 <tr>
                                     <th class="p-2">التاريخ</th>
                                     <th class="p-2">البيان / المصدر</th>
-                                    <th class="p-2">الطرف / الملاحظة</th>
+                                    <th class="p-2">الزبون / المورد</th>
+                                    <th class="p-2">المندوب</th>
                                     <th class="p-2 text-center">وارد (+)</th>
                                     <th class="p-2 text-center">صادر (-)</th>
                                     <th class="p-2 text-center">الرصيد التراكمي</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-200">
-                                <template x-for="mv in materialMovementModal.rows" :key="mv.key">
-                                    <tr class="hover:bg-blue-50/40">
+                                <template x-for="mv in filteredMaterialMovementRows().rows" :key="mv.key">
+                                    <tr @click="if (mv.invoiceId) { materialMovementModal.show = false; openSavedInvoiceById(mv.invoiceId); }"
+                                        :class="mv.invoiceId ? 'hover:bg-blue-50 cursor-pointer' : ''"
+                                        class="transition">
                                         <td class="p-2 font-mono text-[11px]" x-text="mv.date"></td>
                                         <td class="p-2 font-bold text-blue-950" x-text="mv.source"></td>
-                                        <td class="p-2 text-slate-600" x-text="mv.party"></td>
+                                        <td class="p-2 text-slate-700" x-text="mv.party"></td>
+                                        <td class="p-2 text-indigo-800 font-semibold" x-text="mv.salesRep || '-'"></td>
                                         <td class="p-2 text-center font-bold text-emerald-700" x-text="mv.inQty > 0 ? mv.inQty : '-'"></td>
                                         <td class="p-2 text-center font-bold text-red-600" x-text="mv.outQty > 0 ? mv.outQty : '-'"></td>
                                         <td class="p-2 text-center font-extrabold text-indigo-900" x-text="mv.runningQty"></td>
                                     </tr>
                                 </template>
-                                <template x-if="materialMovementModal.rows.length === 0">
-                                    <tr><td colspan="6" class="p-5 text-center text-slate-400">لا توجد حركات مسجلة لهذه المادة حتى الآن.</td></tr>
+                                <template x-if="filteredMaterialMovementRows().rows.length === 0">
+                                    <tr><td colspan="7" class="p-5 text-center text-slate-400">لا توجد حركات مطابقة للفلاتر المحددة.</td></tr>
                                 </template>
                             </tbody>
                         </table>
                     </div>
-                    <div class="bg-slate-100 px-5 py-2.5 flex justify-between items-center border-t shrink-0">
-                        <span class="font-bold text-indigo-950">الرصيد الحالي بالمستودع: <strong x-text="materialMovementModal.currentQty"></strong></span>
+                    <div class="bg-slate-100 px-5 py-2.5 flex flex-wrap justify-between items-center gap-3 border-t shrink-0">
+                        <div class="flex flex-wrap gap-4 font-bold">
+                            <span>إجمالي الوارد: <strong class="text-emerald-700" x-text="filteredMaterialMovementRows().totalIn"></strong></span>
+                            <span>إجمالي الصادر: <strong class="text-red-600" x-text="filteredMaterialMovementRows().totalOut"></strong></span>
+                            <span>الرصيد الحالي بالمستودع: <strong class="text-indigo-950" x-text="materialMovementModal.currentQty"></strong></span>
+                        </div>
                         <button type="button" @click="materialMovementModal.show = false" class="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 rounded font-bold">إغلاق</button>
                     </div>
                 </div>
@@ -3978,7 +4056,12 @@
                 repToDate: '',
                 invCountCategory: '',
                 invCountBranch: '',
-                materialMovementModal: { show: false, matName: '', currentQty: 0, rows: [] },
+                materialMovementModal: { show: false, minimized: false, maximized: false, matId: '', matName: '', currentQty: 0 },
+                mvPartyFilter: '',
+                mvRepFilter: '',
+                mvFromDate: '',
+                mvToDate: '',
+                matContextPopup: { show: false, x: 0, y: 0, matId: '', matName: '' },
                 invCountFromDate: '',
                 invCountToDate: '',
                 invCountSearch: '',
@@ -6573,39 +6656,84 @@
                     this.notify(`تم اعتماد تسوية الجرد الفعلي وتحديث أرصدة ${adjusted} مادة بنجاح.`);
                 },
 
+                openMaterialContextMenu(event, row) {
+                    if (!row || !row.matId) {
+                        this.notify('يرجى اختيار المادة في السطر أولاً.', 'error');
+                        return;
+                    }
+                    const mat = this.materials.find(m => m.id === row.matId);
+                    if (!mat) return;
+                    const x = Math.min(event.clientX, window.innerWidth - 220);
+                    const y = Math.min(event.clientY, window.innerHeight - 130);
+                    this.matContextPopup = {
+                        show: true,
+                        x: Math.max(10, x),
+                        y: Math.max(10, y),
+                        matId: mat.id,
+                        matName: mat.name
+                    };
+                },
+
                 openMaterialMovement(matId) {
                     const mat = this.materials.find(m => m.id === matId);
                     if (!mat) return;
+                    this.mvPartyFilter = '';
+                    this.mvRepFilter = '';
+                    this.mvFromDate = '';
+                    this.mvToDate = '';
+                    this.materialMovementModal = {
+                        show: true,
+                        minimized: false,
+                        maximized: false,
+                        matId: mat.id,
+                        matName: mat.name,
+                        currentQty: mat.qty
+                    };
+                    this.pushNavHistory();
+                },
+
+                filteredMaterialMovementRows() {
+                    const matId = this.materialMovementModal.matId;
+                    if (!matId) return { rows: [], totalIn: 0, totalOut: 0 };
                     const events = [];
-                    // Invoices are newest-first, iterate oldest-first
                     for (let i = this.invoices.length - 1; i >= 0; i--) {
                         const inv = this.invoices[i];
+                        if (this.mvPartyFilter && inv.partyId !== this.mvPartyFilter) continue;
+                        if (this.mvRepFilter && (inv.salesRep || 'مندوب عام') !== this.mvRepFilter) continue;
+                        if (!this.isDateInRange(inv.date, this.mvFromDate, this.mvToDate)) continue;
                         (inv.items || []).forEach(it => {
                             if (it.matId !== matId) return;
                             const q = Number(it.qty) || 0;
                             const isIn = (inv.type === 'purchase' || inv.type === 'sale_return');
                             events.push({
                                 key: `inv_${inv.id}_${Math.random()}`,
+                                invoiceId: inv.id,
                                 date: inv.date,
                                 source: `${this.invoiceTypeLabel(inv.type)} #${inv.id}`,
                                 party: inv.partyName || '-',
+                                salesRep: inv.salesRep || '-',
                                 inQty: isIn ? q : 0,
                                 outQty: isIn ? 0 : q
                             });
                         });
                     }
                     let running = 0;
+                    let totalIn = 0;
+                    let totalOut = 0;
                     const rows = events.map(ev => {
                         running += (ev.inQty - ev.outQty);
+                        totalIn += ev.inQty;
+                        totalOut += ev.outQty;
                         return { ...ev, runningQty: running };
                     });
-                    this.materialMovementModal = {
-                        show: true,
-                        matName: mat.name,
-                        currentQty: mat.qty,
-                        rows: rows.reverse()
-                    };
-                    this.pushNavHistory();
+                    return { rows: rows.reverse(), totalIn, totalOut };
+                },
+
+                exportMaterialMovementCSV() {
+                    const rows = this.filteredMaterialMovementRows().rows.map(r => [
+                        r.date, r.source, r.party, r.salesRep, r.inQty, r.outQty, r.runningQty
+                    ]);
+                    this.exportToCSV(`Movement_${this.materialMovementModal.matName}.csv`, ['التاريخ', 'البيان', 'الزبون/المورد', 'المندوب', 'وارد (+)', 'صادر (-)', 'الرصيد التراكمي'], rows);
                 },
 
                 inventoryCountSummary() {
