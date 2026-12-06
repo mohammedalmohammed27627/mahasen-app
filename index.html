@@ -535,7 +535,7 @@
             </div>
 
             <!-- 3. قائمة الأقسام الجانبية المخفية على الطرف الأيسر مع سهم صغير -->
-            <div class="fixed left-0 top-1/2 -translate-y-1/2 z-[75] flex items-center" @click.outside="leftTabsOpen = false">
+            <div class="fixed left-0 top-1/2 -translate-y-1/2 z-[65] flex items-center" @click.outside="leftTabsOpen = false">
                 <!-- العمود الصغير العمودي للأقسام عند الفتح -->
                 <div x-show="leftTabsOpen" x-cloak
                      x-transition:enter="transition ease-out duration-150"
@@ -806,7 +806,7 @@
 
             <!-- نافذة منبثقة مستقلة للنتائج والأقسام (شاشة كاملة مع أزرار تصغير / تغيير الحجم / إغلاق) -->
             <div x-show="activeSection !== 'home' && !windowMinimized" x-cloak
-                 class="fixed inset-0 z-40 bg-black/55 flex items-center justify-center transition-all"
+                 class="fixed inset-0 z-[80] bg-black/55 flex items-center justify-center transition-all"
                  :class="windowMaximized ? 'p-0' : 'p-3 sm:p-6'">
                 <div class="bg-white flex flex-col overflow-hidden shadow-2xl border border-slate-300 transition-all"
                      :class="windowMaximized ? 'w-full h-full rounded-none' : 'w-full max-w-5xl h-[86vh] rounded-xl'">
@@ -2624,7 +2624,7 @@
             </div>
 
             <!-- نافذة إضافة/تعديل بطاقة حساب -->
-            <div x-show="showAccountModal && !accountModalMinimized" x-cloak class="fixed inset-0 bg-black/50 flex items-center justify-center z-[70] transition-all" :class="accountModalMaximized ? 'p-0' : 'p-4'">
+            <div x-show="showAccountModal && !accountModalMinimized" x-cloak class="fixed inset-0 bg-black/50 flex items-center justify-center z-[90] transition-all" :class="accountModalMaximized ? 'p-0' : 'p-4'">
                 <div class="bg-white overflow-y-auto p-5 space-y-3 text-xs shadow-2xl transition-all" :class="accountModalMaximized ? 'w-full h-full max-w-full max-h-full rounded-none' : 'rounded-lg max-w-md w-full max-h-[90vh]'">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
                         <h3 class="font-bold text-sm text-blue-950" x-text="editingAccountId ? 'تعديل بطاقة الحساب / الزبون / المورد' : 'إضافة حساب / بطاقة زبون أو مورد جديدة'"></h3>
@@ -2740,7 +2740,7 @@
             </div>
 
             <!-- نافذة إضافة/تعديل بطاقة مادة -->
-            <div x-show="showMaterialModal && !materialModalMinimized" x-cloak class="fixed inset-0 bg-black/50 flex items-center justify-center z-[70] transition-all" :class="materialModalMaximized ? 'p-0' : 'p-4'">
+            <div x-show="showMaterialModal && !materialModalMinimized" x-cloak class="fixed inset-0 bg-black/50 flex items-center justify-center z-[90] transition-all" :class="materialModalMaximized ? 'p-0' : 'p-4'">
                 <div class="bg-white overflow-y-auto p-5 space-y-3 text-xs shadow-2xl transition-all" :class="materialModalMaximized ? 'w-full h-full max-w-full max-h-full rounded-none' : 'rounded-lg max-w-md w-full max-h-[90vh]'">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
                         <h3 class="font-bold text-sm text-blue-950" x-text="editingMaterialId ? 'تعديل بطاقة المادة' : 'إضافة بطاقة مادة جديدة'"></h3>
@@ -2859,7 +2859,7 @@
                 <button type="button" @click="invoiceMinimized = false; attemptCloseInvoice()" title="إغلاق" class="text-slate-200 hover:text-red-300 px-1 font-bold">✕</button>
             </div>
 
-            <div x-show="showInvoiceModal && !invoiceMinimized" x-cloak class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 transition-all" :class="invoiceMaximized ? 'p-0' : 'p-2 sm:p-4'">
+            <div x-show="showInvoiceModal && !invoiceMinimized" x-cloak class="fixed inset-0 bg-black/60 flex items-center justify-center z-[85] transition-all" :class="invoiceMaximized ? 'p-0' : 'p-2 sm:p-4'">
                 <div id="invoice-printable-area" class="bg-white space-y-5 overflow-y-auto shadow-2xl border border-slate-200 transition-all" :class="[invoiceSettings.fontSize, invoiceMaximized ? 'w-full h-full max-w-full max-h-full rounded-none p-5 sm:p-8' : 'rounded-lg max-w-4xl w-full p-5 sm:p-8 max-h-[94vh]']">
                     
                     <!-- شريط أدوات علوي (لا يظهر عند الطباعة) -->
@@ -3319,7 +3319,7 @@
             </div>
 
             <!-- نافذة إعدادات شكل الفاتورة والطباعة الشاملة -->
-            <div x-show="showInvoiceSettingsModal && !invoiceSettingsMinimized" x-cloak class="fixed inset-0 bg-black/60 flex items-center justify-center z-[75] transition-all" :class="invoiceSettingsMaximized ? 'p-0' : 'p-3 sm:p-4'">
+            <div x-show="showInvoiceSettingsModal && !invoiceSettingsMinimized" x-cloak class="fixed inset-0 bg-black/60 flex items-center justify-center z-[92] transition-all" :class="invoiceSettingsMaximized ? 'p-0' : 'p-3 sm:p-4'">
                 <div class="bg-white flex flex-col overflow-hidden shadow-2xl border-t-4 border-blue-900 text-xs transition-all" :class="invoiceSettingsMaximized ? 'w-full h-full max-w-full max-h-full rounded-none' : 'rounded-xl max-w-3xl w-full max-h-[90vh]'">
                     <div class="bg-blue-900 text-white px-5 py-3 flex items-center justify-between shrink-0">
                         <h3 class="font-bold text-sm flex items-center gap-2">
@@ -3694,7 +3694,7 @@
             </div>
 
             <!-- نافذة تعديل أسعار المواد بشكل جماعي -->
-            <div x-show="showBulkPriceModal && !bulkPriceMinimized" x-cloak class="fixed inset-0 bg-black/60 flex items-center justify-center z-[80] transition-all" :class="bulkPriceMaximized ? 'p-0' : 'p-2 sm:p-4'">
+            <div x-show="showBulkPriceModal && !bulkPriceMinimized" x-cloak class="fixed inset-0 bg-black/60 flex items-center justify-center z-[92] transition-all" :class="bulkPriceMaximized ? 'p-0' : 'p-2 sm:p-4'">
                 <div class="bg-white flex flex-col overflow-hidden shadow-2xl border-t-4 border-emerald-700 text-xs transition-all" :class="bulkPriceMaximized ? 'w-full h-full max-w-full max-h-full rounded-none' : 'rounded-xl max-w-5xl w-full max-h-[92vh]'">
                     <div class="bg-emerald-800 text-white px-5 py-3 flex items-center justify-between shrink-0">
                         <h3 class="font-bold text-sm flex items-center gap-2">
@@ -4106,7 +4106,7 @@
                 repToDate: '',
                 invCountCategory: '',
                 invCountBranch: '',
-                materialMovementModal: { show: false, minimized: false, maximized: false, matId: '', matName: '', currentQty: 0 },
+                materialMovementModal: { show: false, minimized: false, maximized: true, matId: '', matName: '', currentQty: 0 },
                 mvPartyFilter: '',
                 mvRepFilter: '',
                 mvFromDate: '',
@@ -4245,13 +4245,13 @@
                 showInvoiceModal: false,
                 invoiceMaximized: true,
                 invoiceMinimized: false,
-                accountModalMaximized: false,
+                accountModalMaximized: true,
                 accountModalMinimized: false,
-                materialModalMaximized: false,
+                materialModalMaximized: true,
                 materialModalMinimized: false,
-                bulkPriceMaximized: false,
+                bulkPriceMaximized: true,
                 bulkPriceMinimized: false,
-                invoiceSettingsMaximized: false,
+                invoiceSettingsMaximized: true,
                 invoiceSettingsMinimized: false,
                 lastBackPressAt: 0,
                 currentInvoice: { id: '', date: '', type: 'sale', currency: 'USD', partyId: '', paymentAccountId: 'credit', items: [] },
@@ -6738,7 +6738,7 @@
                     this.materialMovementModal = {
                         show: true,
                         minimized: false,
-                        maximized: false,
+                        maximized: true,
                         matId: mat.id,
                         matName: mat.name,
                         currentQty: mat.qty
