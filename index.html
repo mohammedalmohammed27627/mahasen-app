@@ -11,6 +11,8 @@
     <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
     <!-- تحميل أيقونات FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- مكتبة مسح الباركود و QR بالكاميرا (احتياطية عند عدم توفر BarcodeDetector) -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
         html, body { font-family: 'Cairo', sans-serif; background-color: #eef2f6; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
@@ -233,10 +235,11 @@
                 <button @click="openSection('sales')" class="hover:text-blue-800 py-0.5">الفواتير</button>
                 <button @click="openSection('vouchers')" class="hover:text-blue-800 py-0.5">السندات وقيود اليومية</button>
                 <button @click="openSection('statements')" class="hover:text-blue-800 py-0.5">التقارير وكشوف الحساب</button>
-                <button @click="openSection('financial_analysis')" class="hover:text-blue-800 py-0.5">التحاليل والقوائم المالية</button>
+                <button x-show="userRole === 'admin'" @click="openSection('financial_analysis')" class="hover:text-blue-800 py-0.5">التحاليل والقوائم المالية</button>
                 <button @click="openSection('settings')" class="hover:text-blue-800 py-0.5">أدوات مساعدة والمزامنة</button>
                 <div class="mr-auto flex flex-wrap items-center gap-2 sm:gap-3">
                     <span class="text-blue-900 font-bold" x-text="'المستخدم: ' + currentUser"></span>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-extrabold" :class="userRole === 'admin' ? 'bg-blue-100 text-blue-900' : 'bg-emerald-100 text-emerald-800'" x-text="userRole === 'admin' ? 'مدير' : 'مندوب / بائع'"></span>
                     <button @click="logout()" title="تسجيل خروج أو تبديل الحساب" class="bg-slate-200 hover:bg-red-100 hover:text-red-700 text-slate-700 px-2 py-0.5 rounded border border-slate-300 font-bold flex items-center gap-1 transition">
                         <i class="fa-solid fa-right-from-bracket text-[10px]"></i>
                         <span>تبديل / خروج</span>
@@ -334,7 +337,7 @@
                 <button @click="openSection('sales')" :class="activeSection === 'sales' ? 'active' : ''" class="ameen-tab px-4 py-2">الفواتير والمرتجعات</button>
                 <button @click="openSection('vouchers')" :class="activeSection === 'vouchers' ? 'active' : ''" class="ameen-tab px-4 py-2">السندات وقيود اليومية</button>
                 <button @click="openSection('statements')" :class="activeSection === 'statements' ? 'active' : ''" class="ameen-tab px-4 py-2">كشوف الحسابات</button>
-                <button @click="openSection('financial_analysis')" :class="activeSection === 'financial_analysis' ? 'active' : ''" class="ameen-tab px-4 py-2">التحاليل والقوائم المالية</button>
+                <button x-show="userRole === 'admin'" @click="openSection('financial_analysis')" :class="activeSection === 'financial_analysis' ? 'active' : ''" class="ameen-tab px-4 py-2">التحاليل والقوائم المالية</button>
                 <button @click="openSection('settings')" :class="activeSection === 'settings' ? 'active' : ''" class="ameen-tab px-4 py-2">المزامنة وتدوير السنة</button>
             </div>
 
@@ -464,7 +467,7 @@
                                     </div>
 
                                     <!-- التحاليل والقوائم المالية -->
-                                    <div @click="openSection('financial_analysis')" class="ameen-tile p-4 flex flex-col items-center justify-center text-center h-28">
+                                    <div x-show="userRole === 'admin'" @click="openSection('financial_analysis')" class="ameen-tile p-4 flex flex-col items-center justify-center text-center h-28">
                                         <i class="fa-solid fa-chart-line text-3xl mb-2 text-amber-300"></i>
                                         <span class="font-bold text-sm">التحاليل والقوائم المالية</span>
                                         <span class="text-[10px] opacity-80">السيولة، الأرباح، المناديب</span>
@@ -492,9 +495,41 @@
                                         <div class="text-xs text-slate-500">قيمة المخزون الحالي (جرد مستمر)</div>
                                         <div class="text-lg font-extrabold text-indigo-800" x-text="formatMoney(totalInventoryUSD())"></div>
                                     </div>
-                                    <div class="bg-slate-50 p-3 rounded border border-slate-200">
+                                    <div x-show="userRole === 'admin'" class="bg-slate-50 p-3 rounded border border-slate-200">
                                         <div class="text-xs text-slate-500">صافي الربح التقديري</div>
                                         <div class="text-lg font-extrabold text-amber-600" x-text="formatMoney(calculateNetProfit())"></div>
+                                    </div>
+                                </div>
+
+                                <!-- تنبيهات الصلاحية ونواقص المخزون -->
+                                <div x-show="expiringMaterials().length > 0 || lowStockMaterials().length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                                    <div x-show="expiringMaterials().length > 0" class="bg-rose-50 border border-rose-200 rounded-lg p-3.5 text-xs space-y-2">
+                                        <div class="font-extrabold text-rose-900 flex items-center justify-between">
+                                            <span><i class="fa-solid fa-clock-rotate-left ml-1"></i> تنبيهات انتهاء الصلاحية (خلال 60 يوماً أو منتهية)</span>
+                                            <span class="px-2 py-0.5 rounded-full bg-rose-200 text-rose-950" x-text="expiringMaterials().length"></span>
+                                        </div>
+                                        <ul class="space-y-1 max-h-28 overflow-y-auto">
+                                            <template x-for="m in expiringMaterials()" :key="'exp-' + m.id">
+                                                <li class="flex justify-between bg-white px-2.5 py-1 rounded border border-rose-100">
+                                                    <span class="font-bold text-slate-800" x-text="m.name"></span>
+                                                    <span class="font-mono font-bold" :class="m.daysLeft <= 0 ? 'text-red-700' : 'text-amber-700'" x-text="m.daysLeft <= 0 ? ('منتهي (' + m.expiryDate + ')') : ('متبقي ' + m.daysLeft + ' يوم')"></span>
+                                                </li>
+                                            </template>
+                                        </ul>
+                                    </div>
+                                    <div x-show="lowStockMaterials().length > 0" class="bg-amber-50 border border-amber-200 rounded-lg p-3.5 text-xs space-y-2">
+                                        <div class="font-extrabold text-amber-900 flex items-center justify-between">
+                                            <span><i class="fa-solid fa-triangle-exclamation ml-1"></i> تنبيهات نواقص المخزون (الحد الأدنى)</span>
+                                            <span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-950" x-text="lowStockMaterials().length"></span>
+                                        </div>
+                                        <ul class="space-y-1 max-h-28 overflow-y-auto">
+                                            <template x-for="m in lowStockMaterials()" :key="'low-' + m.id">
+                                                <li class="flex justify-between bg-white px-2.5 py-1 rounded border border-amber-100">
+                                                    <span class="font-bold text-slate-800" x-text="m.name"></span>
+                                                    <span class="font-bold text-rose-700" x-text="'متوفر: ' + m.qty + ' (الحد: ' + (m.minQty || 5) + ')'"></span>
+                                                </li>
+                                            </template>
+                                        </ul>
                                     </div>
                                 </div>
                             </div>
@@ -626,9 +661,11 @@
                                         <thead class="bg-slate-100 border-b border-slate-300 font-bold text-slate-700">
                                             <tr>
                                                 <th class="p-2.5">اسم المادة</th>
+                                                <th class="p-2.5">الباركود / QR</th>
                                                 <th class="p-2.5">التصنيف</th>
                                                 <th class="p-2.5">الكمية المتوفرة</th>
-                                                <th class="p-2.5">آخر سعر شراء ($)</th>
+                                                <th class="p-2.5">الصلاحية / التشغيلة</th>
+                                                <th x-show="userRole === 'admin'" class="p-2.5">آخر سعر شراء ($)</th>
                                                 <th class="p-2.5">سعر المبيع ($)</th>
                                                 <th class="p-2.5">سعر المبيع (ل.س)</th>
                                             </tr>
@@ -640,15 +677,28 @@
                                                         <span x-text="mat.name"></span>
                                                         <span class="mr-1 text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600" x-text="mat.baseCurrency === 'SYP' ? 'أساسي: ل.س' : 'أساسي: $'"></span>
                                                     </td>
+                                                    <td class="p-2.5">
+                                                        <div class="flex items-center gap-1.5">
+                                                            <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700" x-text="mat.barcode || '-'"></span>
+                                                            <button type="button" @click="editMaterialBarcode(mat)" title="تعديل أو مسح باركود للمادة" class="text-blue-700 hover:text-blue-950 text-[11px]">
+                                                                <i class="fa-solid fa-qrcode"></i>
+                                                            </button>
+                                                        </div>
+                                                    </td>
                                                     <td class="p-2.5" x-text="mat.category"></td>
-                                                    <td class="p-2.5 font-bold text-indigo-700" x-text="mat.qty"></td>
-                                                    <td class="p-2.5 font-bold text-slate-700" x-text="getMaterialPriceInCurrency(mat, true, 'USD').toFixed(2) + ' $'"></td>
+                                                    <td class="p-2.5 font-bold" :class="mat.qty <= (mat.minQty ?? 5) ? 'text-red-600' : 'text-indigo-700'" x-text="mat.qty"></td>
+                                                    <td class="p-2.5 text-[11px]">
+                                                        <span x-show="mat.expiryDate" class="px-1.5 py-0.5 rounded font-bold" :class="expiryBadgeClass(mat.expiryDate)" x-text="mat.expiryDate"></span>
+                                                        <span x-show="!mat.expiryDate" class="text-slate-400">-</span>
+                                                        <span x-show="mat.batchNo" class="text-slate-500 mr-1" x-text="'(' + mat.batchNo + ')'"></span>
+                                                    </td>
+                                                    <td x-show="userRole === 'admin'" class="p-2.5 font-bold text-slate-700" x-text="getMaterialPriceInCurrency(mat, true, 'USD').toFixed(2) + ' $'"></td>
                                                     <td class="p-2.5 font-bold text-emerald-700" x-text="getMaterialPriceInCurrency(mat, false, 'USD').toFixed(2) + ' $'"></td>
                                                     <td class="p-2.5 font-bold text-amber-700" x-text="Math.round(getMaterialPriceInCurrency(mat, false, 'SYP')).toLocaleString() + ' ل.س'"></td>
                                                 </tr>
                                             </template>
                                             <template x-if="filteredMaterials().length === 0">
-                                                <tr><td colspan="6" class="p-6 text-center text-slate-400">لا توجد مواد مسجلة بعد. أضف مادة جديدة للبدء.</td></tr>
+                                                <tr><td colspan="7" class="p-6 text-center text-slate-400">لا توجد مواد مسجلة بعد. أضف مادة جديدة للبدء.</td></tr>
                                             </template>
                                         </tbody>
                                     </table>
@@ -1035,8 +1085,16 @@
                                         </div>
                                     </div>
                                     <template x-if="selectedStatementAccountId">
-                                        <div class="text-xs font-extrabold bg-blue-50 text-blue-950 px-3 py-1.5 rounded border border-blue-200">
-                                            الرصيد الختامي: <span x-text="formatMoney(getAccountBalance(selectedStatementAccountId))"></span>
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <button type="button" @click="exportStatementCSV()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1.5 rounded font-bold text-xs flex items-center gap-1">
+                                                <i class="fa-solid fa-file-excel"></i> تصدير Excel
+                                            </button>
+                                            <button type="button" @click="shareStatementViaWhatsApp()" class="bg-green-600 hover:bg-green-700 text-white px-2.5 py-1.5 rounded font-bold text-xs flex items-center gap-1">
+                                                <i class="fa-brands fa-whatsapp"></i> واتساب
+                                            </button>
+                                            <div class="text-xs font-extrabold bg-blue-50 text-blue-950 px-3 py-1.5 rounded border border-blue-200">
+                                                الرصيد الختامي: <span x-text="formatMoney(getAccountBalance(selectedStatementAccountId))"></span>
+                                            </div>
                                         </div>
                                     </template>
                                 </div>
@@ -1175,6 +1233,13 @@
                                             <input type="password" x-model="pwForm.confirm" placeholder="••••••••" class="w-full border border-slate-300 rounded p-2 bg-white">
                                         </div>
                                     </div>
+                                    <div class="flex flex-wrap items-center gap-3 pt-1 border-t border-slate-200">
+                                        <label class="font-bold text-slate-700">مستوى صلاحية هذا الحساب:</label>
+                                        <select x-model="userRole" @change="saveUserRole()" class="border border-slate-300 rounded px-3 py-1.5 bg-white font-bold text-blue-950">
+                                            <option value="admin">مدير كامل (كافة الصلاحيات والتقارير والأرباح والحذف)</option>
+                                            <option value="sales">مندوب / بائع (فواتير وجرد الكميات وكشف الحساب بدون الأرباح أو الحذف)</option>
+                                        </select>
+                                    </div>
                                     <div class="flex flex-wrap items-center gap-2 pt-1">
                                         <button type="button" @click="updateAccountPassword()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded font-bold">
                                             <i class="fa-solid fa-key ml-1"></i>
@@ -1277,6 +1342,11 @@
                                                 class="px-3.5 py-2 rounded font-bold text-xs flex items-center gap-1.5 transition">
                                             <i class="fa-solid fa-user-tie"></i> مبيعات المناديب والمجموعات
                                         </button>
+                                        <button type="button" @click="analysisTab = 'debts'"
+                                                :class="analysisTab === 'debts' ? 'bg-blue-900 text-white shadow' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                                                class="px-3.5 py-2 rounded font-bold text-xs flex items-center gap-1.5 transition">
+                                            <i class="fa-solid fa-hand-holding-dollar"></i> متابعة الديون والتحصيل
+                                        </button>
                                     </div>
                                     <button type="button" @click="window.print()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-1.5 rounded font-bold text-xs flex items-center gap-1">
                                         <i class="fa-solid fa-print"></i> طباعة التقرير
@@ -1369,12 +1439,17 @@
                                     <div class="space-y-3">
                                         <div class="flex flex-wrap items-center justify-between gap-2">
                                             <h4 class="font-bold text-blue-950 text-xs">تقرير أرباح المواد التجميعي (حسب فواتير المبيع والمرتجعات)</h4>
-                                            <select x-model="analysisCategoryFilter" class="border border-slate-300 rounded px-2.5 py-1.5 text-xs font-bold bg-white">
+                                            <div class="flex items-center gap-2">
+                                                <button type="button" @click="exportMaterialProfitCSV()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1.5 rounded font-bold text-xs flex items-center gap-1">
+                                                    <i class="fa-solid fa-file-excel"></i> تصدير Excel
+                                                </button>
+                                                <select x-model="analysisCategoryFilter" class="border border-slate-300 rounded px-2.5 py-1.5 text-xs font-bold bg-white">
                                                 <option value="">كل فئات المواد</option>
                                                 <template x-for="cat in materialCategories" :key="cat">
                                                     <option :value="cat" x-text="cat"></option>
                                                 </template>
                                             </select>
+                                            </div>
                                         </div>
                                         <div class="overflow-x-auto border border-slate-300 rounded">
                                             <table class="w-full text-right text-xs">
@@ -1497,6 +1572,77 @@
                                         </div>
                                     </div>
                                 </template>
+
+                                <!-- 5. متابعة الديون والتحصيل السريع -->
+                                <template x-if="analysisTab === 'debts'">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
+                                        <!-- ديون الزبائن (لنا) -->
+                                        <div class="border border-slate-300 rounded-lg overflow-hidden">
+                                            <div class="bg-emerald-800 text-white px-4 py-2.5 font-bold flex justify-between items-center">
+                                                <span>ذمم الزبائن المدينة (مستحقة لنا)</span>
+                                                <span class="font-mono" x-text="formatMoney(debtReport().totalReceivables)"></span>
+                                            </div>
+                                            <table class="w-full text-right">
+                                                <thead class="bg-slate-100 border-b font-bold">
+                                                    <tr>
+                                                        <th class="p-2">الزبون</th>
+                                                        <th class="p-2">المبلغ المستحق</th>
+                                                        <th class="p-2 text-center">تحصيل سريع</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody class="divide-y divide-slate-200">
+                                                    <template x-for="c in debtReport().customers" :key="'dc-' + c.id">
+                                                        <tr class="hover:bg-emerald-50/40">
+                                                            <td class="p-2 font-bold text-blue-950" x-text="c.name"></td>
+                                                            <td class="p-2 font-mono font-bold text-emerald-700" x-text="formatMoney(c.balance)"></td>
+                                                            <td class="p-2 text-center">
+                                                                <button type="button" @click="quickSettleAccount(c, 'receipt')" class="bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1 rounded font-bold text-[11px]">
+                                                                    سند قبض
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    </template>
+                                                    <template x-if="debtReport().customers.length === 0">
+                                                        <tr><td colspan="3" class="p-4 text-center text-slate-400">لا توجد ذمم مدينة على الزبائن.</td></tr>
+                                                    </template>
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                        <!-- مستحقات الموردين (علينا) -->
+                                        <div class="border border-slate-300 rounded-lg overflow-hidden">
+                                            <div class="bg-rose-800 text-white px-4 py-2.5 font-bold flex justify-between items-center">
+                                                <span>ذمم الموردين الدائنة (مستحقة علينا)</span>
+                                                <span class="font-mono" x-text="formatMoney(debtReport().totalPayables)"></span>
+                                            </div>
+                                            <table class="w-full text-right">
+                                                <thead class="bg-slate-100 border-b font-bold">
+                                                    <tr>
+                                                        <th class="p-2">المورد</th>
+                                                        <th class="p-2">المبلغ المستحق</th>
+                                                        <th class="p-2 text-center">تسديد سريع</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody class="divide-y divide-slate-200">
+                                                    <template x-for="s in debtReport().suppliers" :key="'ds-' + s.id">
+                                                        <tr class="hover:bg-rose-50/40">
+                                                            <td class="p-2 font-bold text-blue-950" x-text="s.name"></td>
+                                                            <td class="p-2 font-mono font-bold text-red-600" x-text="formatMoney(Math.abs(s.balance))"></td>
+                                                            <td class="p-2 text-center">
+                                                                <button type="button" @click="quickSettleAccount(s, 'payment')" class="bg-blue-900 hover:bg-blue-800 text-white px-2.5 py-1 rounded font-bold text-[11px]">
+                                                                    سند دفع
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    </template>
+                                                    <template x-if="debtReport().suppliers.length === 0">
+                                                        <tr><td colspan="3" class="p-4 text-center text-slate-400">لا توجد ذمم دائنة للموردين.</td></tr>
+                                                    </template>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </template>
                             </div>
                         </template>
 
@@ -1527,9 +1673,14 @@
                                             <i class="fa-solid fa-magnifying-glass text-slate-400 text-[11px] absolute right-2.5 top-2"></i>
                                         </div>
                                     </div>
-                                    <button type="button" @click="window.print()" class="bg-blue-900 hover:bg-blue-800 text-white px-3 py-1.5 rounded font-bold flex items-center gap-1.5">
-                                        <i class="fa-solid fa-print"></i> طباعة الجرد
-                                    </button>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" @click="exportInventoryCountCSV()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded font-bold flex items-center gap-1.5">
+                                            <i class="fa-solid fa-file-excel"></i> تصدير Excel
+                                        </button>
+                                        <button type="button" @click="window.print()" class="bg-blue-900 hover:bg-blue-800 text-white px-3 py-1.5 rounded font-bold flex items-center gap-1.5">
+                                            <i class="fa-solid fa-print"></i> طباعة الجرد
+                                        </button>
+                                    </div>
                                 </div>
 
                                 <!-- ملخص الجرد -->
@@ -1679,6 +1830,15 @@
                         </template>
                     </div>
                     <div>
+                        <label class="block font-bold mb-1">الباركود / رمز QR (اختياري)</label>
+                        <div class="flex gap-1.5">
+                            <input type="text" x-model="newMat.barcode" placeholder="امسح الكود أو اكتبه يدوياً..." class="flex-1 border border-slate-300 rounded p-2 font-mono text-xs bg-white outline-none focus:ring-2 focus:ring-blue-800">
+                            <button type="button" @click="openBarcodeScanner('material')" class="bg-indigo-700 hover:bg-indigo-800 text-white px-3 py-1.5 rounded font-bold flex items-center gap-1.5 shrink-0">
+                                <i class="fa-solid fa-camera"></i> مسح بالكاميرا
+                            </button>
+                        </div>
+                    </div>
+                    <div>
                         <label class="block font-bold mb-1">الفئة / التصنيف</label>
                         <div class="flex gap-1">
                             <select x-model="newMat.category" class="flex-1 border border-slate-300 rounded p-2 bg-white">
@@ -1706,6 +1866,20 @@
                             <label class="block font-bold mb-1" x-text="newMat.baseCurrency === 'SYP' ? 'سعر المبيع (ل.س)' : 'سعر المبيع ($)'"></label>
                             <input type="number" :step="newMat.baseCurrency === 'SYP' ? '1' : '0.01'" min="0" x-model.number="newMat.baseSellPrice" class="w-full border border-slate-300 rounded p-2">
                             <div class="text-[10px] text-slate-500 mt-1" x-text="newMat.baseCurrency === 'SYP' ? ('يعادل: ' + ((Number(newMat.baseSellPrice)||0) / (exchangeRate||1)).toFixed(2) + ' $') : ('يعادل: ' + Math.round((Number(newMat.baseSellPrice)||0) * exchangeRate).toLocaleString() + ' ل.س')"></div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div>
+                            <label class="block font-bold mb-1">تاريخ الصلاحية</label>
+                            <input type="date" x-model="newMat.expiryDate" class="w-full border border-slate-300 rounded p-2 bg-white">
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">رقم التشغيلة (Batch)</label>
+                            <input type="text" x-model="newMat.batchNo" placeholder="اختياري..." class="w-full border border-slate-300 rounded p-2 bg-white">
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">الحد الأدنى للتنبيه</label>
+                            <input type="number" min="0" x-model.number="newMat.minQty" class="w-full border border-slate-300 rounded p-2 bg-white">
                         </div>
                     </div>
                     <div class="flex justify-end gap-2 pt-2">
@@ -1771,6 +1945,9 @@
                             </button>
                             <button type="button" @click="showInvoiceSettingsModal = true" title="إعدادات شكل الفاتورة والطباعة" class="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded font-bold flex items-center gap-1">
                                 <i class="fa-solid fa-sliders"></i> إعدادات الفاتورة
+                            </button>
+                            <button type="button" @click="shareInvoiceViaWhatsApp()" title="إرسال ملخص الفاتورة عبر واتساب" class="px-3 py-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 rounded font-bold flex items-center gap-1">
+                                <i class="fa-brands fa-whatsapp"></i> واتساب
                             </button>
                             <button type="button" @click="printInvoice()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded font-bold flex items-center gap-1">
                                 <i class="fa-solid fa-print"></i> طباعة
@@ -1910,7 +2087,7 @@
                                                                    @input="row.dropdownOpen = true; row.highlightIndex = 0; row.matId = ''; row.name = row.search"
                                                                    @keydown.arrow-down.prevent="row.dropdownOpen = true; row.highlightIndex = Math.min(row.highlightIndex + 1, filteredRowMaterials(row.search).length - 1)"
                                                                    @keydown.arrow-up.prevent="row.highlightIndex = Math.max(row.highlightIndex - 1, 0)"
-                                                                   @keydown.enter.prevent="if (row.dropdownOpen && filteredRowMaterials(row.search)[row.highlightIndex]) selectRowMaterial(row, filteredRowMaterials(row.search)[row.highlightIndex])"
+                                                                   @keydown.enter.prevent="handleRowMaterialEnter(row)"
                                                                    @keydown.escape="row.dropdownOpen = false"
                                                                    placeholder="اكتب اسم المادة..."
                                                                    class="w-full bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-800 focus:bg-white rounded px-2 py-1 outline-none font-semibold text-slate-800">
@@ -1989,15 +2166,40 @@
                             </tbody>
                         </table>
 
-                        <!-- أزرار إضافة سطر مادة جديد أو تعريف مادة جديدة -->
+                        <!-- أزرار إضافة سطر مادة جديد أو مسح باركود أو تعريف مادة جديدة -->
                         <div class="no-print flex flex-wrap items-center justify-between gap-2 pt-3">
-                            <button type="button" @click="addInvoiceRow()" class="bg-blue-900 hover:bg-blue-800 text-white px-3 py-1.5 rounded font-bold text-xs flex items-center gap-1.5">
-                                <i class="fa-solid fa-plus"></i> إضافة سطر مادة جديد
-                            </button>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" @click="addInvoiceRow()" class="bg-blue-900 hover:bg-blue-800 text-white px-3 py-1.5 rounded font-bold text-xs flex items-center gap-1.5">
+                                    <i class="fa-solid fa-plus"></i> إضافة سطر مادة جديد
+                                </button>
+                                <button type="button" @click="openBarcodeScanner('invoice')" class="bg-indigo-700 hover:bg-indigo-800 text-white px-3 py-1.5 rounded font-bold text-xs flex items-center gap-1.5">
+                                    <i class="fa-solid fa-qrcode"></i> مسح باركود / QR
+                                </button>
+                            </div>
                             <button type="button" @click="showMaterialModal = true" class="text-blue-800 hover:text-blue-950 underline font-bold text-xs">
                                 + تعريف مادة جديدة غير موجودة
                             </button>
                         </div>
+
+                        <!-- مقارنة آخر أسعار الشراء للمادة بين الموردين (تظهر في فواتير الشراء) -->
+                        <template x-if="currentInvoice.type === 'purchase' && latestPurchasePriceComparison().length > 0">
+                            <div class="no-print mt-3 bg-indigo-50 border border-indigo-200 rounded p-2.5 text-[11px] space-y-1">
+                                <div class="font-extrabold text-indigo-950 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-tags text-indigo-700"></i>
+                                    <span>مقارنة آخر أسعار الشراء للمواد المضافة (من الموردين):</span>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <template x-for="h in latestPurchasePriceComparison()" :key="h.key">
+                                        <span class="bg-white border border-indigo-100 rounded px-2 py-1 text-slate-700">
+                                            <strong class="text-indigo-900" x-text="h.matName"></strong>:
+                                            <span x-text="h.partyName"></span> —
+                                            <strong class="text-emerald-700" x-text="formatMoney(h.priceUSD)"></strong>
+                                            <span class="text-slate-400" x-text="'(' + h.date + ')'"></span>
+                                        </span>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
                     </div>
 
                     <!-- خط فاصل سفلي -->
@@ -2087,7 +2289,7 @@
                             وضع تعديل / استعراض فاتورة محفوظة
                         </span>
                         <div class="flex flex-wrap justify-end gap-2 mr-auto">
-                            <button type="button" x-show="viewingInvoiceIndex !== -1" @click="confirmDeleteInvoice()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded font-bold flex items-center gap-1.5">
+                            <button type="button" x-show="viewingInvoiceIndex !== -1 && userRole === 'admin'" @click="confirmDeleteInvoice()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded font-bold flex items-center gap-1.5">
                                 <i class="fa-solid fa-trash-can"></i> حذف الفاتورة
                             </button>
                             <button type="button" @click="attemptCloseInvoice()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded font-bold" x-text="viewingInvoiceIndex === -1 ? 'إلغاء' : 'إغلاق'"></button>
@@ -2314,6 +2516,36 @@
                 </div>
             </div>
 
+            <!-- نافذة مسح الباركود و QR بالكاميرا -->
+            <div x-show="scannerModal.show" x-cloak class="fixed inset-0 bg-black/75 flex items-center justify-center z-[120] p-4">
+                <div class="bg-white rounded-xl max-w-md w-full p-4 space-y-3 text-xs shadow-2xl border-t-4 border-indigo-700">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                        <h3 class="font-extrabold text-sm text-indigo-950 flex items-center gap-2">
+                            <i class="fa-solid fa-qrcode text-indigo-700"></i>
+                            <span>مسح الباركود أو رمز QR بالكاميرا</span>
+                        </h3>
+                        <button type="button" @click="closeBarcodeScanner()" class="text-slate-500 hover:text-red-600 font-bold text-base">✕</button>
+                    </div>
+                    <div class="relative bg-slate-900 rounded-lg overflow-hidden min-h-[240px] flex items-center justify-center">
+                        <video id="mahasen-scanner-video" x-show="scannerModal.usingNative" playsinline muted autoplay class="w-full max-h-64 object-cover"></video>
+                        <div id="mahasen-html5-qr-reader" x-show="!scannerModal.usingNative" class="w-full"></div>
+                        <div x-show="scannerModal.status" class="absolute bottom-2 inset-x-2 bg-black/70 text-white text-center py-1 px-2 rounded text-[11px]" x-text="scannerModal.status"></div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="w-full bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 rounded font-bold text-center cursor-pointer flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-camera"></i>
+                            <span>التقاط صورة للباركود / اختيار صورة (يعمل محلياً وعلى HTTPS)</span>
+                            <input type="file" accept="image/*" capture="environment" @change="scanBarcodeFromImage($event)" class="hidden">
+                        </label>
+                    </div>
+                    <div class="flex items-center gap-2 pt-1">
+                        <input type="text" x-model="scannerModal.manualCode" @keydown.enter.prevent="onBarcodeScanned(scannerModal.manualCode)" placeholder="أو أدخل الكود يدوياً / بقارئ الباركود واضغط Enter..."
+                               class="flex-1 border border-slate-300 rounded p-2 font-mono outline-none focus:ring-2 focus:ring-indigo-700">
+                        <button type="button" @click="onBarcodeScanned(scannerModal.manualCode)" class="bg-indigo-700 hover:bg-indigo-800 text-white px-3 py-2 rounded font-bold">تأكيد</button>
+                    </div>
+                </div>
+            </div>
+
         </div>
     </template>
 
@@ -2322,6 +2554,7 @@
             return {
                 isLoggedIn: false,
                 currentUser: '',
+                userRole: 'admin',
                 loginEmail: '',
                 loginPassword: '',
                 showLoginPassword: false,
@@ -2590,7 +2823,8 @@
                 newAccount: { name: '', category: 'الأصول النقدية والمصارف', group: '', salesRep: '', currency: 'USD' },
 
                 showMaterialModal: false,
-                newMat: { name: '', category: 'أدوية', baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0 },
+                newMat: { name: '', barcode: '', category: 'أدوية', baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0, expiryDate: '', batchNo: '', minQty: 5 },
+                scannerModal: { show: false, target: 'invoice', targetMatId: null, usingNative: true, status: '', manualCode: '', stream: null, rafId: null, html5Scanner: null },
 
                 companyInfo: JSON.parse(localStorage.getItem('mahasen_company_info') || 'null') || {
                     name: 'شركة محمد جسري',
@@ -2702,6 +2936,7 @@
                     }
 
                     this.currentUser = email;
+                    this.userRole = localStorage.getItem(`mahasen_role_${email}`) || 'admin';
                     this.loginPassword = '';
                     this.pwForm = { current: '', next: '', confirm: '' };
                     localStorage.setItem('mahasen_current_user', this.currentUser);
@@ -2916,7 +3151,7 @@
                     if (!q) return list;
                     const normQ = this.normalizeArabic(q);
                     return this.smartFilter(
-                        list.filter(m => this.normalizeArabic(m.name).includes(normQ) || this.normalizeArabic(m.category).includes(normQ)),
+                        list.filter(m => this.normalizeArabic(m.name).includes(normQ) || this.normalizeArabic(m.category).includes(normQ) || (m.barcode && m.barcode.toLowerCase().includes(normQ))),
                         q,
                         m => m.name
                     );
@@ -3122,7 +3357,31 @@
                 },
 
                 filteredRowMaterials(query) {
+                    const q = (query || '').trim().toLowerCase();
+                    if (q) {
+                        const exactBarcode = this.materials.filter(m => m.barcode && m.barcode.toLowerCase() === q);
+                        if (exactBarcode.length > 0) return exactBarcode;
+                        const prefixOrBarcode = this.materials.filter(m => (m.barcode && m.barcode.toLowerCase().includes(q)));
+                        const byName = this.smartFilter(this.materials, query, m => m.name);
+                        const merged = [...prefixOrBarcode];
+                        byName.forEach(m => { if (!merged.some(x => x.id === m.id)) merged.push(m); });
+                        return merged;
+                    }
                     return this.smartFilter(this.materials, query || '', m => m.name);
+                },
+
+                handleRowMaterialEnter(row) {
+                    const q = (row.search || '').trim().toLowerCase();
+                    if (q) {
+                        const exactMat = this.materials.find(m => m.barcode && m.barcode.toLowerCase() === q);
+                        if (exactMat) {
+                            this.selectRowMaterial(row, exactMat);
+                            return;
+                        }
+                    }
+                    if (row.dropdownOpen && this.filteredRowMaterials(row.search)[row.highlightIndex]) {
+                        this.selectRowMaterial(row, this.filteredRowMaterials(row.search)[row.highlightIndex]);
+                    }
                 },
 
                 ensureTrailingEmptyRow() {
@@ -3265,6 +3524,180 @@
                     this.notify('تمت إضافة الحساب بنجاح.');
                 },
 
+                editMaterialBarcode(mat) {
+                    this.openBarcodeScanner('edit_material', mat.id);
+                },
+
+                async openBarcodeScanner(target = 'invoice', targetMatId = null) {
+                    this.scannerModal = {
+                        show: true,
+                        target,
+                        targetMatId,
+                        usingNative: ('BarcodeDetector' in window),
+                        status: 'وجّه الكاميرا نحو الباركود أو رمز QR...',
+                        manualCode: '',
+                        stream: null,
+                        rafId: null,
+                        html5Scanner: null
+                    };
+
+                    await this.$nextTick();
+
+                    if ('BarcodeDetector' in window) {
+                        try {
+                            const stream = await navigator.mediaDevices.getUserMedia({
+                                video: { facingMode: { ideal: 'environment' } },
+                                audio: false
+                            });
+                            this.scannerModal.stream = stream;
+                            const videoEl = document.getElementById('mahasen-scanner-video');
+                            if (videoEl) {
+                                videoEl.srcObject = stream;
+                                await videoEl.play();
+                            }
+                            const detector = new BarcodeDetector({
+                                formats: ['qr_code', 'ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'itf', 'codabar', 'data_matrix']
+                            });
+                            const scanLoop = async () => {
+                                if (!this.scannerModal.show) return;
+                                try {
+                                    if (videoEl && videoEl.readyState >= 2) {
+                                        const codes = await detector.detect(videoEl);
+                                        if (codes && codes.length > 0 && codes[0].rawValue) {
+                                            this.onBarcodeScanned(codes[0].rawValue);
+                                            return;
+                                        }
+                                    }
+                                } catch (_) {}
+                                this.scannerModal.rafId = requestAnimationFrame(scanLoop);
+                            };
+                            this.scannerModal.rafId = requestAnimationFrame(scanLoop);
+                            return;
+                        } catch (err) {
+                            this.scannerModal.status = 'تعذر فتح الكاميرا مباشرة — تأكد من منح إذن الكاميرا أو أدخل الكود يدوياً.';
+                        }
+                    }
+
+                    // Fallback to Html5Qrcode library
+                    this.scannerModal.usingNative = false;
+                    await this.$nextTick();
+                    if (typeof Html5Qrcode !== 'undefined') {
+                        try {
+                            const qr = new Html5Qrcode('mahasen-html5-qr-reader');
+                            this.scannerModal.html5Scanner = qr;
+                            await qr.start(
+                                { facingMode: 'environment' },
+                                { fps: 10, qrbox: { width: 220, height: 160 } },
+                                (decodedText) => {
+                                    this.onBarcodeScanned(decodedText);
+                                },
+                                () => {}
+                            );
+                        } catch (err2) {
+                            this.scannerModal.status = (location.protocol !== 'https:' && location.hostname !== 'localhost') ? 'البث المباشر للكاميرا يتطلب فتح الموقع عبر رابط HTTPS (مثل GitHub) — يمكنك استخدام زر التقاط صورة أدناه.' : 'تعذر تشغيل الكاميرا — تأكد من منح الإذن أو استخدم زر التقاط صورة أدناه.';
+                        }
+                    } else {
+                        this.scannerModal.status = 'أدخل الكود يدوياً أو استخدم قارئ الباركود السلكي/اللاسلكي أدناه.';
+                    }
+                },
+
+                async scanBarcodeFromImage(e) {
+                    const file = e.target && e.target.files && e.target.files[0];
+                    if (!file) return;
+                    this.scannerModal.status = 'جاري قراءة الكود من الصورة...';
+                    try {
+                        if ('BarcodeDetector' in window) {
+                            const bmp = await createImageBitmap(file);
+                            const detector = new BarcodeDetector({
+                                formats: ['qr_code', 'ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e', 'itf', 'codabar', 'data_matrix']
+                            });
+                            const codes = await detector.detect(bmp);
+                            if (codes && codes.length > 0 && codes[0].rawValue) {
+                                e.target.value = '';
+                                await this.onBarcodeScanned(codes[0].rawValue);
+                                return;
+                            }
+                        }
+                        if (typeof Html5Qrcode !== 'undefined') {
+                            const qr = new Html5Qrcode('mahasen-html5-qr-reader');
+                            const decoded = await qr.scanFile(file, true);
+                            if (decoded) {
+                                e.target.value = '';
+                                await this.onBarcodeScanned(decoded);
+                                return;
+                            }
+                        }
+                        this.scannerModal.status = 'لم يتم التعرف على باركود واضح في الصورة — جرّب تقريب الكاميرا أو الإضاءة.';
+                    } catch (err) {
+                        this.scannerModal.status = 'تعذر قراءة الكود من الصورة — تأكد من وضوح الباركود/QR.';
+                    }
+                    e.target.value = '';
+                },
+
+                async closeBarcodeScanner() {
+                    if (this.scannerModal.rafId) {
+                        cancelAnimationFrame(this.scannerModal.rafId);
+                        this.scannerModal.rafId = null;
+                    }
+                    if (this.scannerModal.stream) {
+                        this.scannerModal.stream.getTracks().forEach(t => t.stop());
+                        this.scannerModal.stream = null;
+                    }
+                    if (this.scannerModal.html5Scanner) {
+                        try { await this.scannerModal.html5Scanner.stop(); } catch (_) {}
+                        try { this.scannerModal.html5Scanner.clear(); } catch (_) {}
+                        this.scannerModal.html5Scanner = null;
+                    }
+                    this.scannerModal.show = false;
+                },
+
+                async onBarcodeScanned(rawCode) {
+                    const code = String(rawCode || '').trim();
+                    if (!code) return;
+                    const target = this.scannerModal.target;
+                    const targetMatId = this.scannerModal.targetMatId;
+                    await this.closeBarcodeScanner();
+
+                    if (target === 'material') {
+                        this.newMat.barcode = code;
+                        this.notify(`تمت قراءة الكود: ${code}`);
+                        return;
+                    }
+
+                    if (target === 'edit_material' && targetMatId) {
+                        const mat = this.materials.find(m => m.id === targetMatId);
+                        if (mat) {
+                            mat.barcode = code;
+                            this.saveState();
+                            this.notify(`تم حفظ الكود (${code}) للمادة: ${mat.name}`);
+                        }
+                        return;
+                    }
+
+                    if (target === 'invoice') {
+                        const mat = this.materials.find(m => m.barcode && m.barcode.toLowerCase() === code.toLowerCase());
+                        if (mat) {
+                            const existingRow = this.currentInvoice.items.find(r => r.matId === mat.id);
+                            if (existingRow) {
+                                existingRow.qty = (Number(existingRow.qty) || 0) + 1;
+                                this.notify(`تمت زيادة كمية (${mat.name}) +1`);
+                            } else {
+                                let emptyRow = this.currentInvoice.items.find(r => !r.matId);
+                                if (!emptyRow) {
+                                    emptyRow = this.createEmptyInvoiceRow();
+                                    this.currentInvoice.items.push(emptyRow);
+                                }
+                                this.selectRowMaterial(emptyRow, mat);
+                                this.notify(`تمت إضافة (${mat.name}) للفاتورة`);
+                            }
+                        } else {
+                            this.newMat.barcode = code;
+                            this.showMaterialModal = true;
+                            this.notify(`الكود (${code}) غير مسجل — يمكنك تعريف المادة وحفظها الآن.`, 'error');
+                        }
+                    }
+                },
+
                 addMaterial() {
                     if (!this.newMat.name) {
                         this.notify('يرجى إدخال اسم المادة.', 'error');
@@ -3280,13 +3713,17 @@
                     this.materials.push({
                         id: newId,
                         name: this.newMat.name,
+                        barcode: (this.newMat.barcode || '').trim(),
                         category: this.newMat.category,
                         qty: 0,
                         baseCurrency: baseCurr,
                         baseBuyPrice: baseBuy,
                         baseSellPrice: baseSell,
                         lastBuyUSD: buyUSD,
-                        sellUSD: sellUSD
+                        sellUSD: sellUSD,
+                        expiryDate: this.newMat.expiryDate || '',
+                        batchNo: (this.newMat.batchNo || '').trim(),
+                        minQty: Number(this.newMat.minQty ?? 5)
                     });
                     if (this.showInvoiceModal) {
                         const createdMat = this.materials.find(m => m.id === newId);
@@ -3299,7 +3736,7 @@
                             this.selectRowMaterial(targetRow, createdMat);
                         }
                     }
-                    this.newMat = { name: '', category: 'أدوية', baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0 };
+                    this.newMat = { name: '', barcode: '', category: 'أدوية', baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0, expiryDate: '', batchNo: '', minQty: 5 };
                     this.showMaterialModal = false;
                     this.saveState();
                     this.notify('تمت إضافة بطاقة المادة بنجاح.');
@@ -4416,6 +4853,162 @@
                         });
                     });
                     return Object.entries(map).map(([name, totalUSD]) => ({ name, totalUSD })).sort((a, b) => b.totalUSD - a.totalUSD);
+                },
+
+                saveUserRole() {
+                    if (!this.currentUser) return;
+                    localStorage.setItem(`mahasen_role_${this.currentUser}`, this.userRole);
+                    this.notify(`تم تحديث صلاحية الحساب إلى: ${this.userRole === 'admin' ? 'مدير كامل' : 'مندوب / بائع'}`);
+                },
+
+                daysUntilDate(ymd) {
+                    if (!ymd) return 9999;
+                    const target = new Date(ymd + 'T00:00:00');
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+                },
+
+                expiryBadgeClass(ymd) {
+                    const days = this.daysUntilDate(ymd);
+                    if (days <= 0) return 'bg-red-100 text-red-800';
+                    if (days <= 60) return 'bg-amber-100 text-amber-800';
+                    return 'bg-emerald-50 text-emerald-700';
+                },
+
+                expiringMaterials() {
+                    return this.materials
+                        .filter(m => m.expiryDate)
+                        .map(m => ({ ...m, daysLeft: this.daysUntilDate(m.expiryDate) }))
+                        .filter(m => m.daysLeft <= 60)
+                        .sort((a, b) => a.daysLeft - b.daysLeft);
+                },
+
+                lowStockMaterials() {
+                    return this.materials.filter(m => (Number(m.qty) || 0) <= (Number(m.minQty ?? 5)));
+                },
+
+                latestPurchasePriceComparison() {
+                    const matIds = [...new Set((this.currentInvoice.items || []).map(i => i.matId).filter(Boolean))];
+                    const results = [];
+                    matIds.forEach(mid => {
+                        const mat = this.materials.find(m => m.id === mid);
+                        if (!mat) return;
+                        let count = 0;
+                        for (const inv of this.invoices) {
+                            if (inv.type !== 'purchase') continue;
+                            const found = (inv.items || []).find(it => it.matId === mid);
+                            if (found) {
+                                results.push({
+                                    key: `${inv.id}_${mid}`,
+                                    matName: mat.name,
+                                    partyName: inv.partyName,
+                                    priceUSD: Number(found.priceUSD) || 0,
+                                    date: inv.date
+                                });
+                                count++;
+                                if (count >= 2) break;
+                            }
+                        }
+                    });
+                    return results;
+                },
+
+                debtReport() {
+                    const customers = this.accounts
+                        .filter(a => a.category === 'الزبائن والذمم المدينة' && a.balance > 0.01)
+                        .sort((a, b) => b.balance - a.balance);
+                    const suppliers = this.accounts
+                        .filter(a => a.category === 'الموردون والذمم الدائنة' && a.balance < -0.01)
+                        .sort((a, b) => a.balance - b.balance);
+                    return {
+                        customers,
+                        suppliers,
+                        totalReceivables: customers.reduce((s, a) => s + a.balance, 0),
+                        totalPayables: suppliers.reduce((s, a) => s + Math.abs(a.balance), 0)
+                    };
+                },
+
+                quickSettleAccount(acc, voucherType) {
+                    this.resetVoucherForm();
+                    this.newVoucher.type = voucherType;
+                    this.newVoucher.targetAccountId = acc.id;
+                    this.newVoucher.amountUSD = Number(Math.abs(acc.balance).toFixed(2));
+                    this.newVoucher.note = (voucherType === 'receipt' ? 'تحصيل دفعة من: ' : 'تسديد دفعة إلى: ') + acc.name;
+                    this.openSection('vouchers');
+                    this.voucherSubTab = 'voucher';
+                },
+
+                exportToCSV(filename, headers, rows) {
+                    const escapeCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+                    const lines = [headers.map(escapeCell).join(','), ...rows.map(r => r.map(escapeCell).join(','))];
+                    const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    this.notify('تم تصدير ملف Excel (CSV) بنجاح.');
+                },
+
+                exportStatementCSV() {
+                    const acc = this.accounts.find(a => a.id == this.selectedStatementAccountId);
+                    if (!acc) return;
+                    const rows = this.statementEntriesWithRunningBalance().map(e => [
+                        e.date, e.desc, e.debit.toFixed(2), e.credit.toFixed(2), e.runningBalance.toFixed(2)
+                    ]);
+                    this.exportToCSV(`Statement_${acc.name}.csv`, ['التاريخ', 'البيان', 'مدين ($)', 'دائن ($)', 'الرصيد التراكمي ($)'], rows);
+                },
+
+                exportInventoryCountCSV() {
+                    const rows = this.inventoryCountRows().map(r => [
+                        r.name, r.category, r.boughtQty, r.soldQty, r.qty, r.valueUSD.toFixed(2)
+                    ]);
+                    this.exportToCSV('Inventory_Count.csv', ['المادة', 'الفئة', 'مشتريات الفترة', 'مبيعات الفترة', 'الرصيد الدفتري', 'القيمة ($)'], rows);
+                },
+
+                exportMaterialProfitCSV() {
+                    const rows = this.materialProfitReport().map(r => [
+                        r.name, r.category, r.soldQty, r.revenueUSD.toFixed(2), r.costUSD.toFixed(2), r.profitUSD.toFixed(2), r.marginPct.toFixed(1) + '%'
+                    ]);
+                    this.exportToCSV('Material_Profits.csv', ['المادة', 'الفئة', 'الكمية المباعة', 'المبيعات ($)', 'التكلفة ($)', 'الربح ($)', 'الهامش %'], rows);
+                },
+
+                shareViaWhatsApp(text) {
+                    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+                },
+
+                shareInvoiceViaWhatsApp() {
+                    const party = this.accounts.find(a => a.id === this.currentInvoice.partyId);
+                    const lines = (this.currentInvoice.items || [])
+                        .filter(i => i.matId || i.name)
+                        .map((i, idx) => `${idx + 1}. ${i.name} × ${i.qty} = ${this.formatInvoiceMoney(this.rowNetTotal(i))}`);
+                    const msg = [
+                        `*${this.companyInfo.name || 'محاسن'}*`,
+                        `${this.invoiceTypeLabel(this.currentInvoice.type)} #${this.currentInvoice.id}`,
+                        `التاريخ: ${this.currentInvoice.date}`,
+                        party ? `إلى: ${party.name}` : '',
+                        '---',
+                        ...lines,
+                        '---',
+                        `الإجمالي النهائي: *${this.formatInvoiceMoney(this.invoiceTotalInCurrency())}*`,
+                        this.currentInvoice.notes ? `ملاحظات: ${this.currentInvoice.notes}` : ''
+                    ].filter(Boolean).join('\n');
+                    this.shareViaWhatsApp(msg);
+                },
+
+                shareStatementViaWhatsApp() {
+                    const acc = this.accounts.find(a => a.id == this.selectedStatementAccountId);
+                    if (!acc) return;
+                    const recent = this.statementEntriesWithRunningBalance().slice(-10);
+                    const lines = recent.map(e => `• ${e.date} | ${e.desc} | ${e.debit > 0 ? '+' + this.formatMoney(e.debit) : '-' + this.formatMoney(e.credit)}`);
+                    const msg = [
+                        `*كشف حساب: ${acc.name}*`,
+                        ...lines,
+                        `الرصيد الختامي: *${this.formatMoney(acc.balance)}*`
+                    ].join('\n');
+                    this.shareViaWhatsApp(msg);
                 },
 
                 calculateNetProfit() {
