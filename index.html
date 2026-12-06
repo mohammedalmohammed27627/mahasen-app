@@ -1810,7 +1810,12 @@
                                                 <tbody class="divide-y divide-slate-200">
                                                     <template x-for="row in materialProfitReport()" :key="row.matId">
                                                         <tr class="hover:bg-blue-50/40">
-                                                            <td class="p-2.5 font-bold text-blue-950" x-text="row.name"></td>
+                                                            <td class="p-2.5">
+                                                        <button type="button" @click="openMaterialMovement(row.id)" class="font-bold text-blue-950 hover:text-blue-700 underline text-right flex items-center gap-1" title="عرض حركة المادة التفصيلية (كاردكس)">
+                                                            <span x-text="row.name"></span>
+                                                            <i class="fa-solid fa-clock-rotate-left text-[10px] text-blue-600"></i>
+                                                        </button>
+                                                    </td>
                                                             <td class="p-2.5" x-text="row.category"></td>
                                                             <td class="p-2.5 font-bold" x-text="row.soldQty"></td>
                                                             <td class="p-2.5 font-mono" x-text="formatMoney(row.revenueUSD)"></td>
@@ -2067,6 +2072,15 @@
                                             </select>
                                         </div>
                                         <div class="flex items-center gap-1.5">
+                                            <label class="font-bold text-blue-950">الفرع:</label>
+                                            <select x-model="invCountBranch" class="border border-slate-300 rounded px-2.5 py-1.5 font-bold bg-white">
+                                                <option value="">كل الفروع</option>
+                                                <template x-for="br in branches" :key="br">
+                                                    <option :value="br" x-text="br"></option>
+                                                </template>
+                                            </select>
+                                        </div>
+                                        <div class="flex items-center gap-1.5">
                                             <span class="font-bold text-slate-600">من تاريخ:</span>
                                             <input type="date" x-model="invCountFromDate" class="border border-slate-300 rounded px-2 py-1 bg-white">
                                             <span class="font-bold text-slate-600">إلى تاريخ:</span>
@@ -2078,7 +2092,10 @@
                                             <i class="fa-solid fa-magnifying-glass text-slate-400 text-[11px] absolute right-2.5 top-2"></i>
                                         </div>
                                     </div>
-                                    <div class="flex items-center gap-2">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <button type="button" x-show="hasPendingInventoryAdjustments() && !isReadOnly()" @click="applyInventoryCountAdjustments()" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded font-bold flex items-center gap-1.5 shadow">
+                                            <i class="fa-solid fa-check-double"></i> اعتماد تسوية الجرد الفعلي
+                                        </button>
                                         <button type="button" @click="exportInventoryCountCSV()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded font-bold flex items-center gap-1.5">
                                             <i class="fa-solid fa-file-excel"></i> تصدير Excel
                                         </button>
@@ -3464,6 +3481,52 @@
                 </div>
             </div>
 
+            <!-- نافذة حركة المادة التفصيلية (كاردكس المستودع) -->
+            <div x-show="materialMovementModal.show" x-cloak class="fixed inset-0 bg-black/60 flex items-center justify-center z-[85] p-3 sm:p-4">
+                <div class="bg-white rounded-xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl border-t-4 border-indigo-700 text-xs">
+                    <div class="bg-indigo-900 text-white px-5 py-3 flex items-center justify-between shrink-0">
+                        <h3 class="font-bold text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-boxes-stacked text-amber-300"></i>
+                            <span x-text="'حركة المادة التفصيلية: ' + materialMovementModal.matName"></span>
+                        </h3>
+                        <button type="button" @click="materialMovementModal.show = false" class="text-white/80 hover:text-white font-bold text-base">✕</button>
+                    </div>
+                    <div class="flex-1 min-h-0 overflow-y-auto p-4">
+                        <table class="w-full text-right border border-slate-200">
+                            <thead class="bg-slate-100 border-b font-bold text-slate-700">
+                                <tr>
+                                    <th class="p-2">التاريخ</th>
+                                    <th class="p-2">البيان / المصدر</th>
+                                    <th class="p-2">الطرف / الملاحظة</th>
+                                    <th class="p-2 text-center">وارد (+)</th>
+                                    <th class="p-2 text-center">صادر (-)</th>
+                                    <th class="p-2 text-center">الرصيد التراكمي</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                <template x-for="mv in materialMovementModal.rows" :key="mv.key">
+                                    <tr class="hover:bg-blue-50/40">
+                                        <td class="p-2 font-mono text-[11px]" x-text="mv.date"></td>
+                                        <td class="p-2 font-bold text-blue-950" x-text="mv.source"></td>
+                                        <td class="p-2 text-slate-600" x-text="mv.party"></td>
+                                        <td class="p-2 text-center font-bold text-emerald-700" x-text="mv.inQty > 0 ? mv.inQty : '-'"></td>
+                                        <td class="p-2 text-center font-bold text-red-600" x-text="mv.outQty > 0 ? mv.outQty : '-'"></td>
+                                        <td class="p-2 text-center font-extrabold text-indigo-900" x-text="mv.runningQty"></td>
+                                    </tr>
+                                </template>
+                                <template x-if="materialMovementModal.rows.length === 0">
+                                    <tr><td colspan="6" class="p-5 text-center text-slate-400">لا توجد حركات مسجلة لهذه المادة حتى الآن.</td></tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="bg-slate-100 px-5 py-2.5 flex justify-between items-center border-t shrink-0">
+                        <span class="font-bold text-indigo-950">الرصيد الحالي بالمستودع: <strong x-text="materialMovementModal.currentQty"></strong></span>
+                        <button type="button" @click="materialMovementModal.show = false" class="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 rounded font-bold">إغلاق</button>
+                    </div>
+                </div>
+            </div>
+
             <!-- نافذة مسح الباركود و QR بالكاميرا -->
             <div x-show="scannerModal.show" x-cloak class="fixed inset-0 bg-black/75 flex items-center justify-center z-[120] p-4">
                 <div class="bg-white rounded-xl max-w-md w-full p-4 space-y-3 text-xs shadow-2xl border-t-4 border-indigo-700">
@@ -3769,6 +3832,7 @@
 
                 handleBrowserBack() {
                     // إغلاق الطبقة الأعلى أولاً خطوة بخطوة بدلاً من الخروج من التطبيق
+                    if (this.materialMovementModal && this.materialMovementModal.show) { this.materialMovementModal.show = false; this.pushNavHistory(); return; }
                     if (this.scannerModal && this.scannerModal.show) {
                         this.closeBarcodeScanner();
                         this.pushNavHistory();
@@ -3913,6 +3977,8 @@
                 repFromDate: '',
                 repToDate: '',
                 invCountCategory: '',
+                invCountBranch: '',
+                materialMovementModal: { show: false, matName: '', currentQty: 0, rows: [] },
                 invCountFromDate: '',
                 invCountToDate: '',
                 invCountSearch: '',
@@ -6456,6 +6522,7 @@
                         let boughtQty = 0;
                         let soldQty = 0;
                         this.invoices.forEach(inv => {
+                            if (this.invCountBranch && (inv.branch || this.branches[0]) !== this.invCountBranch) return;
                             if (!this.isDateInRange(inv.date, this.invCountFromDate, this.invCountToDate)) return;
                             (inv.items || []).forEach(it => {
                                 if (it.matId !== m.id) return;
@@ -6476,6 +6543,69 @@
                             valueUSD: (Number(m.qty) || 0) * (Number(m.lastBuyUSD) || 0)
                         };
                     });
+                },
+
+                hasPendingInventoryAdjustments() {
+                    return Object.entries(this.invActualCounts || {}).some(([id, val]) => {
+                        if (val === undefined || val === '') return false;
+                        const mat = this.materials.find(m => m.id === id);
+                        return mat && Number(val) !== Number(mat.qty);
+                    });
+                },
+
+                applyInventoryCountAdjustments() {
+                    if (this.guardWriteAction()) return;
+                    let adjusted = 0;
+                    Object.entries(this.invActualCounts || {}).forEach(([id, val]) => {
+                        if (val === undefined || val === '') return;
+                        const mat = this.materials.find(m => m.id === id);
+                        if (!mat) return;
+                        const actual = Math.max(0, Number(val) || 0);
+                        const diff = actual - (Number(mat.qty) || 0);
+                        if (diff !== 0) {
+                            mat.qty = actual;
+                            this.logActivity('تعديل', 'جرد', `تسوية جرد (${mat.name}): فرق ${diff > 0 ? '+' + diff : diff} -> الرصيد الجديد ${actual}`);
+                            adjusted++;
+                        }
+                    });
+                    this.invActualCounts = {};
+                    this.saveState();
+                    this.notify(`تم اعتماد تسوية الجرد الفعلي وتحديث أرصدة ${adjusted} مادة بنجاح.`);
+                },
+
+                openMaterialMovement(matId) {
+                    const mat = this.materials.find(m => m.id === matId);
+                    if (!mat) return;
+                    const events = [];
+                    // Invoices are newest-first, iterate oldest-first
+                    for (let i = this.invoices.length - 1; i >= 0; i--) {
+                        const inv = this.invoices[i];
+                        (inv.items || []).forEach(it => {
+                            if (it.matId !== matId) return;
+                            const q = Number(it.qty) || 0;
+                            const isIn = (inv.type === 'purchase' || inv.type === 'sale_return');
+                            events.push({
+                                key: `inv_${inv.id}_${Math.random()}`,
+                                date: inv.date,
+                                source: `${this.invoiceTypeLabel(inv.type)} #${inv.id}`,
+                                party: inv.partyName || '-',
+                                inQty: isIn ? q : 0,
+                                outQty: isIn ? 0 : q
+                            });
+                        });
+                    }
+                    let running = 0;
+                    const rows = events.map(ev => {
+                        running += (ev.inQty - ev.outQty);
+                        return { ...ev, runningQty: running };
+                    });
+                    this.materialMovementModal = {
+                        show: true,
+                        matName: mat.name,
+                        currentQty: mat.qty,
+                        rows: rows.reverse()
+                    };
+                    this.pushNavHistory();
                 },
 
                 inventoryCountSummary() {
