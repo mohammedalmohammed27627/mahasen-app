@@ -242,12 +242,14 @@
                 <button @click="openSection('inventory_count')" class="hover:text-blue-800 py-0.5">جرد المواد</button>
                 <button @click="openSection('sales')" class="hover:text-blue-800 py-0.5">الفواتير</button>
                 <button @click="openSection('vouchers')" class="hover:text-blue-800 py-0.5">السندات وقيود اليومية</button>
+                <button x-show="userRole === 'admin'" @click="openSection('payroll')" class="hover:text-blue-800 py-0.5">الرواتب والأجور</button>
                 <button @click="openSection('statements')" class="hover:text-blue-800 py-0.5">التقارير وكشوف الحساب</button>
-                <button x-show="userRole === 'admin'" @click="openSection('financial_analysis')" class="hover:text-blue-800 py-0.5">التحاليل والقوائم المالية</button>
+                <button x-show="userRole === 'admin' && accessMode !== 'guest'" @click="openSection('financial_analysis')" class="hover:text-blue-800 py-0.5">التحاليل والقوائم المالية</button>
+                <button x-show="accessMode !== 'guest'" @click="openSection('financial_analysis'); analysisTab = 'activity_log'" class="hover:text-blue-800 py-0.5">سجل الاستخدام</button>
                 <button @click="openSection('settings')" class="hover:text-blue-800 py-0.5">أدوات مساعدة والمزامنة</button>
                 <div class="mr-auto flex flex-wrap items-center gap-2 sm:gap-3">
                     <span class="text-blue-900 font-bold" x-text="'المستخدم: ' + currentUser"></span>
-                    <span class="px-2 py-0.5 rounded text-[10px] font-extrabold" :class="userRole === 'admin' ? 'bg-blue-100 text-blue-900' : 'bg-emerald-100 text-emerald-800'" x-text="userRole === 'admin' ? 'مدير' : 'مندوب / بائع'"></span>
+                    <span class="px-2 py-0.5 rounded text-[10px] font-extrabold" :class="accessMode === 'guest' ? 'bg-amber-100 text-amber-900' : (userRole === 'admin' ? 'bg-blue-100 text-blue-900' : 'bg-emerald-100 text-emerald-800')" x-text="accessMode === 'guest' ? 'ضيف (قراءة فقط)' : (userRole === 'admin' ? 'مدير' : 'مندوب / بائع')"></span>
                     <button @click="logout()" title="تسجيل خروج أو تبديل الحساب" class="bg-slate-200 hover:bg-red-100 hover:text-red-700 text-slate-700 px-2 py-0.5 rounded border border-slate-300 font-bold flex items-center gap-1 transition">
                         <i class="fa-solid fa-right-from-bracket text-[10px]"></i>
                         <span>تبديل / خروج</span>
@@ -341,6 +343,11 @@
                 </div>
             </div>
 
+            <div x-show="accessMode === 'guest'" x-cloak class="bg-amber-100 border-b border-amber-300 text-amber-950 px-4 py-1.5 text-xs font-bold flex items-center justify-center gap-2">
+                <i class="fa-solid fa-eye"></i>
+                <span>أنت تتصفح الحساب بوضع الضيف (للقراءة والاستعراض فقط — التعديل والحذف والحفظ معطل).</span>
+            </div>
+
             <!-- 3. شريط التبويبات الأفقي (Tabs Bar) -->
             <div class="bg-slate-200 px-4 pt-2 flex flex-wrap gap-1 border-b-2 border-blue-900 text-xs">
                 <button @click="openSection('home')" :class="activeSection === 'home' ? 'active' : ''" class="ameen-tab px-4 py-2">الرئيسية</button>
@@ -350,6 +357,7 @@
                 <button @click="openSection('inventory_count')" :class="activeSection === 'inventory_count' ? 'active' : ''" class="ameen-tab px-4 py-2">جرد المواد</button>
                 <button @click="openSection('sales')" :class="activeSection === 'sales' ? 'active' : ''" class="ameen-tab px-4 py-2">الفواتير والمرتجعات</button>
                 <button @click="openSection('vouchers')" :class="activeSection === 'vouchers' ? 'active' : ''" class="ameen-tab px-4 py-2">السندات وقيود اليومية</button>
+                <button x-show="userRole === 'admin'" @click="openSection('payroll')" :class="activeSection === 'payroll' ? 'active' : ''" class="ameen-tab px-4 py-2">الرواتب والأجور</button>
                 <button @click="openSection('statements')" :class="activeSection === 'statements' ? 'active' : ''" class="ameen-tab px-4 py-2">كشوف الحسابات</button>
                 <button x-show="userRole === 'admin'" @click="openSection('financial_analysis')" :class="activeSection === 'financial_analysis' ? 'active' : ''" class="ameen-tab px-4 py-2">التحاليل والقوائم المالية</button>
                 <button @click="openSection('settings')" :class="activeSection === 'settings' ? 'active' : ''" class="ameen-tab px-4 py-2">المزامنة وتدوير السنة</button>
@@ -383,6 +391,7 @@
                                 <li><button @click="openSection('party_balances')" class="w-full text-right hover:bg-blue-50 hover:text-blue-900 p-1.5 rounded flex items-center gap-2"><i class="fa-solid fa-users-viewfinder text-amber-500"></i> أرصدة الزبائن والموردين</button></li>
                                 <li><button @click="openSection('statements')" class="w-full text-right hover:bg-blue-50 hover:text-blue-900 p-1.5 rounded flex items-center gap-2"><i class="fa-solid fa-file-lines text-amber-500"></i> كشف حساب تفصيلي</button></li>
                                 <li><button @click="openSection('inventory_count')" class="w-full text-right hover:bg-blue-50 hover:text-blue-900 p-1.5 rounded flex items-center gap-2"><i class="fa-solid fa-clipboard-check text-amber-500"></i> جرد المواد</button></li>
+                                <li x-show="userRole === 'admin'"><button @click="openSection('payroll')" class="w-full text-right hover:bg-blue-50 hover:text-blue-900 p-1.5 rounded flex items-center gap-2"><i class="fa-solid fa-money-check-dollar text-amber-500"></i> الرواتب والأجور</button></li>
                                 <li><button @click="openSection('financial_analysis')" class="w-full text-right hover:bg-blue-50 hover:text-blue-900 p-1.5 rounded flex items-center gap-2"><i class="fa-solid fa-chart-pie text-amber-500"></i> التحاليل والقوائم المالية</button></li>
                                 <li><button @click="showAccountModal = true" class="w-full text-right hover:bg-blue-50 hover:text-blue-900 p-1.5 rounded flex items-center gap-2"><i class="fa-solid fa-plus-circle text-amber-500"></i> إضافة حساب جديد</button></li>
                             </ul>
@@ -486,6 +495,13 @@
                                         <i class="fa-solid fa-clipboard-check text-3xl mb-2 text-amber-300"></i>
                                         <span class="font-bold text-sm">جرد المواد</span>
                                         <span class="text-[10px] opacity-80">جرد كلي أو حسب الفئة والتاريخ</span>
+                                    </div>
+
+                                    <!-- الرواتب والأجور -->
+                                    <div x-show="userRole === 'admin'" @click="openSection('payroll')" class="ameen-tile p-4 flex flex-col items-center justify-center text-center h-28">
+                                        <i class="fa-solid fa-money-check-dollar text-3xl mb-2 text-amber-300"></i>
+                                        <span class="font-bold text-sm">الرواتب والأجور</span>
+                                        <span class="text-[10px] opacity-80">نسب مبيعات المناديب والفئات</span>
                                     </div>
 
                                     <!-- التحاليل والقوائم المالية -->
@@ -1271,6 +1287,29 @@
                                             إلغاء كلمة المرور
                                         </button>
                                     </div>
+
+                                    <!-- كلمة مرور الضيف (للقراءة فقط) -->
+                                    <div x-show="accessMode !== 'guest'" class="pt-3 mt-2 border-t border-slate-300 space-y-2">
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                            <span class="font-bold text-slate-800 flex items-center gap-1.5">
+                                                <i class="fa-solid fa-eye text-amber-600"></i>
+                                                <span>كلمة مرور الضيف (للدخول بوضع القراءة فقط):</span>
+                                            </span>
+                                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold"
+                                                  :class="accountHasGuestPassword(currentUser) ? 'bg-amber-100 text-amber-900' : 'bg-slate-200 text-slate-600'"
+                                                  x-text="accountHasGuestPassword(currentUser) ? 'مفعّلة ✓' : 'غير مفعّلة'"></span>
+                                        </div>
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <input type="password" x-model="guestPwInput" placeholder="أدخل كلمة مرور للضيف (قراءة فقط)..."
+                                                   class="flex-1 min-w-[180px] border border-slate-300 rounded p-2 bg-white">
+                                            <button type="button" @click="saveGuestPassword()" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 rounded font-bold">
+                                                حفظ كلمة مرور الضيف
+                                            </button>
+                                            <button type="button" x-show="accountHasGuestPassword(currentUser)" @click="removeGuestPassword()" class="bg-rose-100 hover:bg-rose-200 text-rose-800 px-3 py-2 rounded font-bold">
+                                                إلغاء
+                                            </button>
+                                        </div>
+                                    </div>
                                 </div>
 
                                 <div class="md:col-span-2 bg-rose-50/60 p-4 rounded border border-rose-200 space-y-3">
@@ -1368,6 +1407,11 @@
                                                 :class="analysisTab === 'debts' ? 'bg-blue-900 text-white shadow' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
                                                 class="px-3.5 py-2 rounded font-bold text-xs flex items-center gap-1.5 transition">
                                             <i class="fa-solid fa-hand-holding-dollar"></i> متابعة الديون والتحصيل
+                                        </button>
+                                        <button type="button" @click="analysisTab = 'activity_log'"
+                                                :class="analysisTab === 'activity_log' ? 'bg-blue-900 text-white shadow' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
+                                                class="px-3.5 py-2 rounded font-bold text-xs flex items-center gap-1.5 transition">
+                                            <i class="fa-solid fa-clock-rotate-left"></i> سجل الاستخدام
                                         </button>
                                     </div>
                                     <button type="button" @click="window.print()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-1.5 rounded font-bold text-xs flex items-center gap-1">
@@ -1665,6 +1709,68 @@
                                         </div>
                                     </div>
                                 </template>
+
+                                <!-- 6. سجل الاستخدام (التعديلات والإضافات والحذف) -->
+                                <template x-if="analysisTab === 'activity_log'">
+                                    <div class="space-y-4 text-xs">
+                                        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded border border-slate-200">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <select x-model="activityTypeFilter" class="border border-slate-300 rounded px-2.5 py-1.5 font-bold bg-white">
+                                                    <option value="">كل العمليات</option>
+                                                    <option value="إضافة">إضافة</option>
+                                                    <option value="تعديل">تعديل</option>
+                                                    <option value="حذف">حذف</option>
+                                                    <option value="استعادة">استعادة</option>
+                                                    <option value="إعدادات">إعدادات / أمان</option>
+                                                </select>
+                                                <div class="relative">
+                                                    <input type="text" x-model="activitySearch" placeholder="بحث في سجل الاستخدام..." class="border border-slate-300 rounded px-3 py-1.5 pr-7 bg-white outline-none focus:ring-2 focus:ring-blue-800 w-52">
+                                                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-[11px] absolute right-2.5 top-2"></i>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <button type="button" @click="exportActivityLogCSV()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded font-bold flex items-center gap-1">
+                                                    <i class="fa-solid fa-file-excel"></i> تصدير Excel
+                                                </button>
+                                                <button type="button" x-show="activityLogs.length > 0 && accessMode !== 'guest'" @click="clearActivityLogs()" class="bg-rose-100 hover:bg-rose-200 text-rose-800 px-3 py-1.5 rounded font-bold">
+                                                    مسح السجل
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div class="overflow-x-auto border border-slate-300 rounded">
+                                            <table class="w-full text-right">
+                                                <thead class="bg-slate-100 border-b border-slate-300 font-bold text-slate-700">
+                                                    <tr>
+                                                        <th class="p-2.5">التاريخ والوقت</th>
+                                                        <th class="p-2.5">العملية</th>
+                                                        <th class="p-2.5">القسم</th>
+                                                        <th class="p-2.5">التفاصيل</th>
+                                                        <th class="p-2.5">المستخدم</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody class="divide-y divide-slate-200">
+                                                    <template x-for="log in filteredActivityLogs()" :key="log.id">
+                                                        <tr class="hover:bg-blue-50/40">
+                                                            <td class="p-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap" x-text="log.timestamp"></td>
+                                                            <td class="p-2.5">
+                                                                <span class="px-2 py-0.5 rounded font-bold text-[11px]"
+                                                                      :class="log.action === 'حذف' ? 'bg-red-100 text-red-800' : (log.action === 'تعديل' ? 'bg-amber-100 text-amber-800' : (log.action === 'استعادة' ? 'bg-indigo-100 text-indigo-800' : 'bg-emerald-100 text-emerald-800'))"
+                                                                      x-text="log.action"></span>
+                                                            </td>
+                                                            <td class="p-2.5 font-bold text-blue-950" x-text="log.category"></td>
+                                                            <td class="p-2.5 text-slate-700" x-text="log.details"></td>
+                                                            <td class="p-2.5 text-[11px] text-slate-500" x-text="log.user"></td>
+                                                        </tr>
+                                                    </template>
+                                                    <template x-if="filteredActivityLogs().length === 0">
+                                                        <tr><td colspan="5" class="p-6 text-center text-slate-400">لا توجد سجلات مطابقة حتى الآن.</td></tr>
+                                                    </template>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </template>
                             </div>
                         </template>
 
@@ -1886,6 +1992,144 @@
                                             </template>
                                         </tbody>
                                     </table>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- 11. الرواتب والأجور وحساب عمولات المناديب حسب فئات المواد -->
+                        <template x-if="activeSection === 'payroll'">
+                            <div class="space-y-5 text-xs">
+                                <!-- شريط الفلترة: المندوب + التواريخ + التصدير والطباعة -->
+                                <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                                    <div class="flex flex-wrap items-center gap-2.5">
+                                        <div class="flex items-center gap-1.5">
+                                            <label class="font-bold text-blue-950">المندوب:</label>
+                                            <select x-model="payrollRepFilter" class="border border-slate-300 rounded px-2.5 py-1.5 font-bold bg-white">
+                                                <option value="">جميع المناديب</option>
+                                                <template x-for="rep in salesReps" :key="rep">
+                                                    <option :value="rep" x-text="rep"></option>
+                                                </template>
+                                            </select>
+                                        </div>
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="font-bold text-slate-600">من:</span>
+                                            <input type="date" x-model="payrollFromDate" class="border border-slate-300 rounded px-2 py-1 bg-white">
+                                            <span class="font-bold text-slate-600">إلى:</span>
+                                            <input type="date" x-model="payrollToDate" class="border border-slate-300 rounded px-2 py-1 bg-white">
+                                            <button type="button" x-show="payrollFromDate || payrollToDate" @click="payrollFromDate = ''; payrollToDate = ''" class="text-rose-600 hover:text-rose-800 font-bold underline px-1">مسح</button>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" @click="exportPayrollCSV()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded font-bold flex items-center gap-1.5">
+                                            <i class="fa-solid fa-file-excel"></i> تصدير Excel
+                                        </button>
+                                        <button type="button" @click="window.print()" class="bg-blue-900 hover:bg-blue-800 text-white px-3 py-1.5 rounded font-bold flex items-center gap-1.5">
+                                            <i class="fa-solid fa-print"></i> طباعة
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- إعداد نسب العمولة لكل فئة من المواد -->
+                                <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-4 space-y-2.5">
+                                    <div class="font-extrabold text-blue-950 flex items-center justify-between">
+                                        <span><i class="fa-solid fa-percent text-blue-700 ml-1"></i> تحديد نسبة العمولة من المبيع لكل فئة من المواد (%)</span>
+                                        <span class="text-[11px] font-normal text-slate-600">تُحفظ تلقائياً عند التعديل</span>
+                                    </div>
+                                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                                        <template x-for="cat in materialCategories" :key="'comm-' + cat">
+                                            <div class="bg-white border border-blue-100 rounded p-2.5 flex items-center justify-between gap-2">
+                                                <span class="font-bold text-slate-800" x-text="cat"></span>
+                                                <div class="flex items-center gap-1">
+                                                    <input type="number" step="0.1" min="0" max="100"
+                                                           :value="getCategoryCommission(cat)"
+                                                           @change="setCategoryCommission(cat, $event.target.value)"
+                                                           class="w-16 text-center border border-slate-300 rounded px-1.5 py-1 font-bold text-blue-950 outline-none focus:ring-2 focus:ring-blue-800">
+                                                    <span class="font-bold text-slate-500">%</span>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+
+                                <!-- ملخص إجمالي الرواتب والعمولات -->
+                                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                                    <div class="bg-slate-50 border border-slate-200 rounded p-3">
+                                        <div class="text-slate-600 font-bold">إجمالي المبيعات المشمولة</div>
+                                        <div class="text-lg font-extrabold text-blue-950" x-text="formatMoney(payrollGrandTotals().totalSalesUSD)"></div>
+                                    </div>
+                                    <div class="bg-indigo-50 border border-indigo-200 rounded p-3">
+                                        <div class="text-slate-600 font-bold">إجمالي الرواتب الثابتة</div>
+                                        <div class="text-lg font-extrabold text-indigo-900" x-text="formatMoney(payrollGrandTotals().totalBaseUSD)"></div>
+                                    </div>
+                                    <div class="bg-emerald-50 border border-emerald-200 rounded p-3">
+                                        <div class="text-slate-600 font-bold">إجمالي عمولات المبيع</div>
+                                        <div class="text-lg font-extrabold text-emerald-800" x-text="formatMoney(payrollGrandTotals().totalCommissionUSD)"></div>
+                                    </div>
+                                    <div class="bg-amber-50 border border-amber-300 rounded p-3">
+                                        <div class="text-amber-900 font-extrabold">المجموع النهائي للرواتب والأجور</div>
+                                        <div class="text-xl font-extrabold text-amber-950" x-text="formatMoney(payrollGrandTotals().grandTotalUSD)"></div>
+                                    </div>
+                                </div>
+
+                                <!-- بطاقات تفصيل راتب كل مندوب حسب الفئات -->
+                                <div class="space-y-4">
+                                    <template x-for="repRow in payrollReport()" :key="'pr-' + repRow.rep">
+                                        <div class="border border-slate-300 rounded-lg overflow-hidden bg-white shadow-sm">
+                                            <div class="bg-[#2c3545] text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                                                <div class="flex items-center gap-2 font-extrabold text-sm">
+                                                    <i class="fa-solid fa-user-tie text-amber-300"></i>
+                                                    <span x-text="repRow.rep"></span>
+                                                </div>
+                                                <div class="flex flex-wrap items-center gap-3 text-xs">
+                                                    <div class="flex items-center gap-1.5 bg-slate-700/80 px-2.5 py-1 rounded">
+                                                        <span>راتب ثابت ($):</span>
+                                                        <input type="number" min="0" step="1"
+                                                               :value="repRow.baseSalaryUSD"
+                                                               @change="setRepBaseSalary(repRow.rep, $event.target.value)"
+                                                               class="w-20 text-center bg-white text-slate-900 rounded px-1.5 py-0.5 font-bold outline-none">
+                                                    </div>
+                                                    <span class="font-extrabold text-amber-300">
+                                                        المستحق النهائي: <span x-text="formatMoney(repRow.finalTotalUSD)"></span>
+                                                    </span>
+                                                    <button type="button" x-show="repRow.finalTotalUSD > 0 && !isReadOnly()" @click="postRepSalaryVoucher(repRow)"
+                                                            class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded font-bold text-[11px]">
+                                                        صرف كسند مصاريف
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <table class="w-full text-right">
+                                                <thead class="bg-slate-100 border-b border-slate-200 font-bold text-slate-700">
+                                                    <tr>
+                                                        <th class="p-2.5">فئة المادة</th>
+                                                        <th class="p-2.5">صافي المبيعات</th>
+                                                        <th class="p-2.5 text-center">نسبة العمولة %</th>
+                                                        <th class="p-2.5">العمولة المستحقة</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody class="divide-y divide-slate-200">
+                                                    <template x-for="cRow in repRow.categories" :key="repRow.rep + '_' + cRow.category">
+                                                        <tr class="hover:bg-blue-50/30">
+                                                            <td class="p-2.5 font-bold text-blue-950" x-text="cRow.category"></td>
+                                                            <td class="p-2.5 font-mono" x-text="formatMoney(cRow.salesUSD)"></td>
+                                                            <td class="p-2.5 text-center font-bold text-indigo-800" x-text="cRow.ratePct + '%'"></td>
+                                                            <td class="p-2.5 font-mono font-bold text-emerald-700" x-text="formatMoney(cRow.commissionUSD)"></td>
+                                                        </tr>
+                                                    </template>
+                                                    <template x-if="repRow.categories.length === 0">
+                                                        <tr><td colspan="4" class="p-4 text-center text-slate-400">لا توجد مبيعات مسجلة لهذا المندوب في الفترة المحددة.</td></tr>
+                                                    </template>
+                                                </tbody>
+                                                <tfoot class="bg-slate-50 border-t-2 border-slate-300 font-extrabold">
+                                                    <tr>
+                                                        <td class="p-2.5 text-blue-950">مجموع المبيعات والعمولات</td>
+                                                        <td class="p-2.5 font-mono" x-text="formatMoney(repRow.totalSalesUSD)"></td>
+                                                        <td class="p-2.5 text-center text-slate-500">+ الراتب الثابت (<span x-text="formatMoney(repRow.baseSalaryUSD)"></span>)</td>
+                                                        <td class="p-2.5 font-mono text-amber-800 text-sm" x-text="formatMoney(repRow.finalTotalUSD)"></td>
+                                                    </tr>
+                                                </tfoot>
+                                            </table>
+                                        </div>
+                                    </template>
                                 </div>
                             </div>
                         </template>
@@ -2697,6 +2941,11 @@
                 isLoggedIn: false,
                 currentUser: '',
                 userRole: 'admin',
+                accessMode: 'admin', // 'admin' or 'guest'
+                guestPwInput: '',
+                activityLogs: [],
+                activityTypeFilter: '',
+                activitySearch: '',
                 deferredInstallPrompt: null,
                 loginEmail: '',
                 loginPassword: '',
@@ -2912,6 +3161,11 @@
                 partyBalGroupFilter: '',
                 partyBalSearch: '',
                 partyBalShowZero: true,
+                payrollRepFilter: '',
+                payrollFromDate: '',
+                payrollToDate: '',
+                categoryCommissions: {},
+                repBaseSalaries: {},
                 partySearch: '',
                 partyDropdownOpen: false,
                 partyHighlightIndex: 0,
@@ -2940,6 +3194,7 @@
                     settings: 'المزامنة السحابية وتدوير السنة المالية',
                     inventory_count: 'جرد المواد والمستودع (كلي / حسب الفئة والتاريخ)',
                     party_balances: 'أرصدة الزبائن والموردين حسب المندوب والمجموعة',
+                    payroll: 'الرواتب والأجور وحساب عمولات المناديب',
                     financial_analysis: 'التحاليل والقوائم المالية وتقارير المناديب'
                 },
 
@@ -3048,6 +3303,93 @@
                     return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
                 },
 
+                isReadOnly() {
+                    return this.accessMode === 'guest';
+                },
+
+                guardWriteAction() {
+                    if (this.isReadOnly()) {
+                        this.notify('وضع الضيف: للقراءة فقط — لا يمكنك التعديل أو الحفظ أو الحذف.', 'error');
+                        return true;
+                    }
+                    return false;
+                },
+
+                logActivity(action, category, details) {
+                    if (!this.currentUser) return;
+                    this.activityLogs.unshift({
+                        id: 'log_' + Date.now() + Math.random(),
+                        timestamp: new Date().toLocaleString('ar-SY'),
+                        action,
+                        category,
+                        details,
+                        user: this.currentUser + (this.accessMode === 'guest' ? ' (ضيف)' : '')
+                    });
+                    if (this.activityLogs.length > 500) {
+                        this.activityLogs = this.activityLogs.slice(0, 500);
+                    }
+                },
+
+                filteredActivityLogs() {
+                    let list = this.activityLogs || [];
+                    if (this.activityTypeFilter) {
+                        list = list.filter(l => l.action === this.activityTypeFilter);
+                    }
+                    if (this.activitySearch && this.activitySearch.trim() !== '') {
+                        const q = this.normalizeArabic(this.activitySearch);
+                        list = list.filter(l =>
+                            this.normalizeArabic(l.details).includes(q) ||
+                            this.normalizeArabic(l.category).includes(q) ||
+                            this.normalizeArabic(l.timestamp).includes(q)
+                        );
+                    }
+                    return list;
+                },
+
+                exportActivityLogCSV() {
+                    const rows = this.filteredActivityLogs().map(l => [l.timestamp, l.action, l.category, l.details, l.user]);
+                    this.exportToCSV('Activity_Log.csv', ['التاريخ والوقت', 'العملية', 'القسم', 'التفاصيل', 'المستخدم'], rows);
+                },
+
+                clearActivityLogs() {
+                    if (this.guardWriteAction()) return;
+                    this.activityLogs = [];
+                    this.saveState();
+                    this.notify('تم مسح سجل الاستخدام.');
+                },
+
+                accountHasGuestPassword(email) {
+                    if (!email) return false;
+                    return Boolean(localStorage.getItem(`mahasen_guest_pw_${email.trim().toLowerCase()}`));
+                },
+
+                saveGuestPassword() {
+                    if (this.guardWriteAction()) return;
+                    if (!this.guestPwInput || this.guestPwInput.length < 3) {
+                        this.notify('يرجى إدخال كلمة مرور للضيف (3 أحرف على الأقل).', 'error');
+                        return;
+                    }
+                    const adminHash = localStorage.getItem(`mahasen_pw_${this.currentUser}`);
+                    const gHash = this.hashPassword(this.guestPwInput);
+                    if (adminHash && adminHash === gHash) {
+                        this.notify('يجب أن تختلف كلمة مرور الضيف عن كلمة مرور المدير.', 'error');
+                        return;
+                    }
+                    localStorage.setItem(`mahasen_guest_pw_${this.currentUser}`, gHash);
+                    this.guestPwInput = '';
+                    this.logActivity('إعدادات', 'أمان', 'تعيين/تحديث كلمة مرور الضيف (للقراءة فقط)');
+                    this.saveState();
+                    this.notify('تم حفظ كلمة مرور الضيف بنجاح.');
+                },
+
+                removeGuestPassword() {
+                    if (this.guardWriteAction()) return;
+                    localStorage.removeItem(`mahasen_guest_pw_${this.currentUser}`);
+                    this.logActivity('إعدادات', 'أمان', 'إلغاء كلمة مرور الضيف');
+                    this.saveState();
+                    this.notify('تم إلغاء كلمة مرور الضيف.');
+                },
+
                 accountHasPassword(email) {
                     if (!email) return false;
                     return Boolean(localStorage.getItem(`mahasen_pw_${email.trim().toLowerCase()}`));
@@ -3070,24 +3412,35 @@
                     if (!this.loginEmail) return;
                     const email = this.loginEmail.trim().toLowerCase();
                     const storedHash = localStorage.getItem(`mahasen_pw_${email}`);
+                    const guestHash = localStorage.getItem(`mahasen_guest_pw_${email}`);
+                    let mode = 'admin';
 
                     if (!silent) {
-                        if (storedHash) {
+                        if (storedHash || guestHash) {
                             if (!this.loginPassword) {
                                 this.notify('يرجى إدخال كلمة المرور الخاصة بهذا الحساب.', 'error');
                                 return;
                             }
-                            if (this.hashPassword(this.loginPassword) !== storedHash) {
+                            const enteredHash = this.hashPassword(this.loginPassword);
+                            if (storedHash && enteredHash === storedHash) {
+                                mode = 'admin';
+                            } else if (guestHash && enteredHash === guestHash) {
+                                mode = 'guest';
+                            } else {
                                 this.notify('كلمة المرور غير صحيحة لهذا الحساب.', 'error');
                                 return;
                             }
                         } else if (this.loginPassword && this.loginPassword.trim() !== '') {
                             localStorage.setItem(`mahasen_pw_${email}`, this.hashPassword(this.loginPassword));
                         }
+                        localStorage.setItem(`mahasen_mode_${email}`, mode);
+                    } else {
+                        mode = localStorage.getItem(`mahasen_mode_${email}`) || 'admin';
                     }
 
+                    this.accessMode = mode;
                     this.currentUser = email;
-                    this.userRole = localStorage.getItem(`mahasen_role_${email}`) || 'admin';
+                    this.userRole = mode === 'guest' ? 'sales' : (localStorage.getItem(`mahasen_role_${email}`) || 'admin');
                     this.loginPassword = '';
                     this.pwForm = { current: '', next: '', confirm: '' };
                     localStorage.setItem('mahasen_current_user', this.currentUser);
@@ -3106,6 +3459,7 @@
                 },
 
                 updateAccountPassword() {
+                    if (this.guardWriteAction()) return;
                     const email = this.currentUser;
                     if (!email) return;
                     const storedHash = localStorage.getItem(`mahasen_pw_${email}`);
@@ -3127,6 +3481,7 @@
                 },
 
                 removeAccountPassword() {
+                    if (this.guardWriteAction()) return;
                     const email = this.currentUser;
                     if (!email) return;
                     const storedHash = localStorage.getItem(`mahasen_pw_${email}`);
@@ -3163,6 +3518,9 @@
                         this.vouchers = d.vouchers || [];
                         this.journalEntries = d.journalEntries || [];
                         this.deletedItems = d.deletedItems || [];
+                        this.activityLogs = d.activityLogs || [];
+                        this.categoryCommissions = d.categoryCommissions || {};
+                        this.repBaseSalaries = d.repBaseSalaries || {};
                         this.materialCategories = d.materialCategories && d.materialCategories.length ? d.materialCategories : ['أدوية', 'مستلزمات طبية', 'مستحضرات تجميل'];
                         this.partyGroups = d.partyGroups && d.partyGroups.length ? d.partyGroups : ['عملاء التجزئة', 'عملاء الجملة', 'الصيدليات', 'المستشفيات', 'موردون محليون'];
                         this.salesReps = d.salesReps && d.salesReps.length ? d.salesReps : ['مندوب عام'];
@@ -3175,6 +3533,9 @@
                         this.vouchers = [];
                         this.journalEntries = [];
                         this.deletedItems = [];
+                        this.activityLogs = [];
+                        this.categoryCommissions = {};
+                        this.repBaseSalaries = {};
                         this.saveState();
                     }
                 },
@@ -3190,6 +3551,9 @@
                         vouchers: this.vouchers,
                         journalEntries: this.journalEntries,
                         deletedItems: this.deletedItems,
+                        activityLogs: this.activityLogs,
+                        categoryCommissions: this.categoryCommissions,
+                        repBaseSalaries: this.repBaseSalaries,
                         materialCategories: this.materialCategories,
                         partyGroups: this.partyGroups,
                         salesReps: this.salesReps,
@@ -3431,6 +3795,7 @@
                 },
 
                 saveInvoiceSettings() {
+                    if (this.guardWriteAction()) return;
                     this.saveCompanyInfo();
                     localStorage.setItem('mahasen_invoice_settings', JSON.stringify(this.invoiceSettings));
                     this.showInvoiceSettingsModal = false;
@@ -3438,6 +3803,7 @@
                 },
 
                 resetInvoiceSettings() {
+                    if (this.guardWriteAction()) return;
                     this.invoiceSettings = {
                         headerTitle: 'INVOICE',
                         accentColor: '#e11d48',
@@ -3648,6 +4014,7 @@
                 },
 
                 addAccount() {
+                    if (this.guardWriteAction()) return;
                     if (!this.newAccount.name) {
                         this.notify('يرجى إدخال اسم الحساب.', 'error');
                         return;
@@ -3671,6 +4038,8 @@
                     }
                     this.newAccount = { name: '', category: 'الأصول النقدية والمصارف', group: '', salesRep: '', currency: 'USD' };
                     this.showAccountModal = false;
+                    this.saveState();
+                    this.logActivity('إضافة', 'حساب', `حساب: ${this.accounts[this.accounts.length - 1]?.name || ''}`);
                     this.saveState();
                     this.notify('تمت إضافة الحساب بنجاح.');
                 },
@@ -3850,6 +4219,7 @@
                 },
 
                 addMaterial() {
+                    if (this.guardWriteAction()) return;
                     if (!this.newMat.name) {
                         this.notify('يرجى إدخال اسم المادة.', 'error');
                         return;
@@ -3889,6 +4259,8 @@
                     }
                     this.newMat = { name: '', barcode: '', category: 'أدوية', baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0, expiryDate: '', batchNo: '', minQty: 5 };
                     this.showMaterialModal = false;
+                    this.saveState();
+                    this.logActivity('إضافة', 'مادة', `مادة: ${this.materials[this.materials.length - 1]?.name || ''}`);
                     this.saveState();
                     this.notify('تمت إضافة بطاقة المادة بنجاح.');
                 },
@@ -4050,6 +4422,7 @@
                 },
 
                 saveInvoice() {
+                    if (this.guardWriteAction()) return;
                     const rate = this.exchangeRate || 1;
                     const invCurr = this.currentInvoice.currency || 'USD';
                     const validItems = this.currentInvoice.items
@@ -4176,6 +4549,8 @@
                     this.invoiceDirty = false;
                     this.showInvoiceModal = false;
                     this.saveState();
+                    this.logActivity(isEdit ? 'تعديل' : 'إضافة', 'فاتورة', `${this.invoiceTypeLabel(invRecord.type)} #${invRecord.id} (${invRecord.partyName}) - ${this.formatMoney(invRecord.totalUSD)}`);
+                    this.saveState();
                     this.notify('تم حفظ وترحيل الفاتورة وتحديث الجرد والحسابات.');
                     return true;
                 },
@@ -4228,6 +4603,7 @@
                 },
 
                 executePendingDelete() {
+                    if (this.guardWriteAction()) return;
                     const { type, targetId } = this.deleteConfirm;
                     this.deleteConfirm.show = false;
                     const nowStr = new Date().toLocaleString('ar-SY');
@@ -4261,6 +4637,8 @@
                         this.showInvoiceModal = false;
                         this.viewingInvoiceIndex = -1;
                         this.saveState();
+                        this.logActivity('حذف', 'فاتورة', `حذف ${this.invoiceTypeLabel(inv.type)} #${inv.id} (${inv.partyName})`);
+                        this.saveState();
                         this.notify('تم حذف الفاتورة ونقلها إلى سلة المحذوفات.');
                     } else if (type === 'voucher') {
                         const idx = this.vouchers.findIndex(v => v.id === targetId);
@@ -4280,6 +4658,8 @@
                         });
                         this.vouchers.splice(idx, 1);
                         if (this.editingVoucherId === v.id) this.resetVoucherForm();
+                        this.saveState();
+                        this.logActivity('حذف', 'سند مالي', `حذف سند #${v.id} (${v.note})`);
                         this.saveState();
                         this.notify('تم حذف السند المالي ونقله إلى سلة المحذوفات.');
                     } else if (type === 'journal') {
@@ -4301,11 +4681,14 @@
                         this.journalEntries.splice(idx, 1);
                         if (this.editingJournalId === j.id) this.resetJournalForm();
                         this.saveState();
+                        this.logActivity('حذف', 'قيد يومية', `حذف قيد #${j.id} (${j.note})`);
+                        this.saveState();
                         this.notify('تم حذف قيد اليومية ونقله إلى سلة المحذوفات.');
                     }
                 },
 
                 restoreDeletedItem(dIdx) {
+                    if (this.guardWriteAction()) return;
                     const item = this.deletedItems[dIdx];
                     if (!item) return;
 
@@ -4338,17 +4721,22 @@
 
                     this.deletedItems.splice(dIdx, 1);
                     this.saveState();
+                    this.logActivity('استعادة', 'محذوفات', `استعادة ${item.typeLabel} #${item.data.id} (${item.summary})`);
+                    this.saveState();
                     this.notify(`تمت استعادة (${item.typeLabel} #${item.data.id}) وإرجاع أثرها بنجاح.`);
                 },
 
                 permanentlyDeleteItem(dIdx) {
+                    if (this.guardWriteAction()) return;
                     this.deletedItems.splice(dIdx, 1);
                     this.saveState();
                     this.notify('تم الحذف النهائي من السلة.');
                 },
 
                 emptyTrash() {
+                    if (this.guardWriteAction()) return;
                     this.deletedItems = [];
+                    this.activityLogs = [];
                     this.saveState();
                     this.notify('تم إفراغ سلة المحذوفات.');
                 },
@@ -4359,6 +4747,7 @@
                 },
 
                 saveVoucher() {
+                    if (this.guardWriteAction()) return;
                     if (!this.newVoucher.targetAccountId || this.newVoucher.amountUSD <= 0) {
                         this.notify('يرجى اختيار الحساب المقابل وإدخال مبلغ صحيح.', 'error');
                         return;
@@ -4404,6 +4793,8 @@
                     }
 
                     this.resetVoucherForm();
+                    this.saveState();
+                    this.logActivity(isEdit ? 'تعديل' : 'إضافة', 'سند مالي', `سند #${vRecord.id} (${vRecord.note}) - ${this.formatMoney(vRecord.amountUSD)}`);
                     this.saveState();
                     this.notify(isEdit ? 'تم تحديث السند المالي وكشوف الحساب بنجاح.' : 'تم ترحيل السند المالي وتحديث كشوف الحساب بنجاح.');
                 },
@@ -4501,6 +4892,7 @@
                 },
 
                 saveJournalEntry() {
+                    if (this.guardWriteAction()) return;
                     const activeLines = this.newJournal.lines.filter(l => (Number(l.debit) || 0) > 0 || (Number(l.credit) || 0) > 0);
                     if (activeLines.length < 2) {
                         this.notify('يجب إدخال سطرين على الأقل (مدين ودائن) في قيد اليومية.', 'error');
@@ -4576,6 +4968,8 @@
                     }
 
                     this.resetJournalForm();
+                    this.saveState();
+                    this.logActivity(isEdit ? 'تعديل' : 'إضافة', 'قيد يومية', `قيد #${jRecord.id} (${jRecord.note}) - ${this.formatMoney(jRecord.totalUSD)}`);
                     this.saveState();
                     this.notify(isEdit ? 'تم تحديث قيد اليومية والأرصدة بنجاح.' : 'تم حفظ وترحيل قيد اليومية وتحديث الأرصدة وكشوف الحسابات.');
                 },
@@ -5017,6 +5411,7 @@
                 },
 
                 saveUserRole() {
+                    if (this.guardWriteAction()) return;
                     if (!this.currentUser) return;
                     localStorage.setItem(`mahasen_role_${this.currentUser}`, this.userRole);
                     this.notify(`تم تحديث صلاحية الحساب إلى: ${this.userRole === 'admin' ? 'مدير كامل' : 'مندوب / بائع'}`);
@@ -5233,6 +5628,97 @@
                     this.shareViaWhatsApp(msg);
                 },
 
+                getCategoryCommission(cat) {
+                    const val = this.categoryCommissions && this.categoryCommissions[cat];
+                    return val !== undefined ? Number(val) : 2;
+                },
+
+                setCategoryCommission(cat, val) {
+                    if (this.guardWriteAction()) return;
+                    if (!this.categoryCommissions) this.categoryCommissions = {};
+                    this.categoryCommissions[cat] = Math.max(0, Math.min(100, Number(val) || 0));
+                    this.saveState();
+                    this.notify(`تم تحديث نسبة العمولة لفئة (${cat}) إلى ${this.categoryCommissions[cat]}%`);
+                },
+
+                getRepBaseSalary(rep) {
+                    return Number((this.repBaseSalaries && this.repBaseSalaries[rep]) || 0);
+                },
+
+                setRepBaseSalary(rep, val) {
+                    if (this.guardWriteAction()) return;
+                    if (!this.repBaseSalaries) this.repBaseSalaries = {};
+                    this.repBaseSalaries[rep] = Math.max(0, Number(val) || 0);
+                    this.saveState();
+                    this.notify(`تم حفظ الراتب الثابت للمندوب: ${rep}`);
+                },
+
+                payrollReport() {
+                    const reps = this.payrollRepFilter ? [this.payrollRepFilter] : this.salesReps;
+                    return reps.map(rep => {
+                        const catSalesMap = {};
+                        this.invoices.forEach(inv => {
+                            if (inv.type !== 'sale' && inv.type !== 'sale_return') return;
+                            if (!this.isDateInRange(inv.date, this.payrollFromDate, this.payrollToDate)) return;
+                            const invRep = inv.salesRep || 'مندوب عام';
+                            if (invRep !== rep) return;
+                            const sign = inv.type === 'sale' ? 1 : -1;
+                            (inv.items || []).forEach(it => {
+                                const mat = this.materials.find(m => m.id === it.matId);
+                                const cat = mat ? mat.category : 'غير مصنف';
+                                const rev = it.netUSD !== undefined ? Number(it.netUSD) : ((Number(it.qty) || 0) * (Number(it.priceUSD) || 0));
+                                catSalesMap[cat] = (catSalesMap[cat] || 0) + sign * rev;
+                            });
+                        });
+
+                        const categories = Object.entries(catSalesMap).map(([category, salesUSD]) => {
+                            const ratePct = this.getCategoryCommission(category);
+                            const commissionUSD = Math.max(0, salesUSD) * (ratePct / 100);
+                            return { category, salesUSD, ratePct, commissionUSD };
+                        });
+
+                        const totalSalesUSD = categories.reduce((s, c) => s + c.salesUSD, 0);
+                        const totalCommissionUSD = categories.reduce((s, c) => s + c.commissionUSD, 0);
+                        const baseSalaryUSD = this.getRepBaseSalary(rep);
+                        const finalTotalUSD = baseSalaryUSD + totalCommissionUSD;
+
+                        return { rep, categories, totalSalesUSD, totalCommissionUSD, baseSalaryUSD, finalTotalUSD };
+                    });
+                },
+
+                payrollGrandTotals() {
+                    const rows = this.payrollReport();
+                    return {
+                        totalSalesUSD: rows.reduce((s, r) => s + r.totalSalesUSD, 0),
+                        totalBaseUSD: rows.reduce((s, r) => s + r.baseSalaryUSD, 0),
+                        totalCommissionUSD: rows.reduce((s, r) => s + r.totalCommissionUSD, 0),
+                        grandTotalUSD: rows.reduce((s, r) => s + r.finalTotalUSD, 0)
+                    };
+                },
+
+                postRepSalaryVoucher(repRow) {
+                    if (this.guardWriteAction()) return;
+                    this.resetVoucherForm();
+                    this.newVoucher.type = 'expense';
+                    const expAcc = this.accounts.find(a => a.category === 'المصاريف التشغيلية');
+                    if (expAcc) this.newVoucher.targetAccountId = expAcc.id;
+                    this.newVoucher.amountUSD = Number(repRow.finalTotalUSD.toFixed(2));
+                    this.newVoucher.note = `صرف راتب وعمولات المندوب: ${repRow.rep}`;
+                    this.openSection('vouchers');
+                    this.voucherSubTab = 'voucher';
+                },
+
+                exportPayrollCSV() {
+                    const rows = this.payrollReport().map(r => [
+                        r.rep,
+                        r.totalSalesUSD.toFixed(2),
+                        r.baseSalaryUSD.toFixed(2),
+                        r.totalCommissionUSD.toFixed(2),
+                        r.finalTotalUSD.toFixed(2)
+                    ]);
+                    this.exportToCSV('Payroll_Commissions.csv', ['المندوب', 'إجمالي المبيعات ($)', 'الراتب الثابت ($)', 'العمولة ($)', 'المجموع النهائي ($)'], rows);
+                },
+
                 calculateNetProfit() {
                     const sales = this.sumInvoices('sale') - this.sumInvoices('sale_return');
                     const purchases = this.sumInvoices('purchase') - this.sumInvoices('purchase_return');
@@ -5306,7 +5792,8 @@
                         databases,
                         companyInfo: this.companyInfo,
                         invoiceSettings: this.invoiceSettings,
-                        passwordHash: localStorage.getItem(`mahasen_pw_${this.currentUser}`) || null
+                        passwordHash: localStorage.getItem(`mahasen_pw_${this.currentUser}`) || null,
+                        guestPasswordHash: localStorage.getItem(`mahasen_guest_pw_${this.currentUser}`) || null
                     };
                 },
 
@@ -5331,6 +5818,9 @@
                     }
                     if (parsed.passwordHash) {
                         localStorage.setItem(`mahasen_pw_${this.currentUser}`, parsed.passwordHash);
+                    }
+                    if (parsed.guestPasswordHash) {
+                        localStorage.setItem(`mahasen_guest_pw_${this.currentUser}`, parsed.guestPasswordHash);
                     }
                     this.loadState();
                     return true;
@@ -5487,6 +5977,7 @@
                 },
 
                 importBackup(e) {
+                    if (this.guardWriteAction()) return;
                     const file = e.target.files[0];
                     if (!file) return;
                     const reader = new FileReader();
@@ -5531,6 +6022,7 @@
                 },
 
                 confirmRolloverFiscalYear() {
+                    if (this.guardWriteAction()) return;
                     const nextYear = String(Number(this.fiscalYear) + 1);
                     this.saveState();
                     if (!this.availableYears.includes(nextYear)) {
