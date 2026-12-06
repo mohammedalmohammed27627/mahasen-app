@@ -727,13 +727,13 @@
                             <span x-text="sectionTitles[activeSection]" class="text-sm"></span>
                         </div>
                         <div class="flex items-center gap-1.5">
-                            <button type="button" @click="windowMinimized = true" title="تصغير النافذة"
+                            <button type="button" @click="windowMinimized = true" title="تصغير لشريط المهام"
                                     class="w-7 h-7 rounded bg-blue-800 hover:bg-blue-700 flex items-center justify-center transition">
-                                <i class="fa-solid fa-window-minimize text-[11px]"></i>
+                                <i class="fa-solid fa-minus text-[11px]"></i>
                             </button>
-                            <button type="button" @click="windowMaximized = !windowMaximized" :title="windowMaximized ? 'تصغير حجم النافذة' : 'تكبير ملء الشاشة'"
+                            <button type="button" @click="windowMaximized = !windowMaximized" :title="windowMaximized ? 'توسيط النافذة (حجم وسطي)' : 'تكبير ملء الشاشة'"
                                     class="w-7 h-7 rounded bg-blue-800 hover:bg-blue-700 flex items-center justify-center transition">
-                                <i class="fa-regular" :class="windowMaximized ? 'fa-window-restore' : 'fa-square'"></i>
+                                <i class="fa-solid" :class="windowMaximized ? 'fa-compress' : 'fa-expand'"></i>
                             </button>
                             <button type="button" @click="activeSection = 'home'; windowMinimized = false" title="إغلاق"
                                     class="w-7 h-7 rounded bg-red-600 hover:bg-red-700 flex items-center justify-center transition font-bold">
@@ -2289,9 +2289,19 @@
                 </div>
             </div>
 
-            <!-- نافذة إضافة حساب جديد -->
-            <div x-show="showAccountModal" x-cloak class="fixed inset-0 bg-black/50 flex items-center justify-center z-[70] p-4">
-                <div class="bg-white rounded-lg max-w-md w-full max-h-[90vh] overflow-y-auto p-5 space-y-3 text-xs">
+            <!-- شريط بطاقة الحساب المصغرة -->
+            <div x-show="showAccountModal && accountModalMinimized" x-cloak
+                 class="fixed bottom-4 left-4 z-[70] bg-blue-900 text-white px-4 py-2.5 rounded-lg shadow-2xl border-2 border-amber-400 flex items-center gap-3 text-xs font-bold">
+                <button type="button" @click="accountModalMinimized = false" class="flex items-center gap-2 hover:text-amber-300">
+                    <i class="fa-solid fa-id-card text-amber-300"></i>
+                    <span x-text="editingAccountId ? 'بطاقة: ' + (newAccount.name || 'حساب') : 'بطاقة حساب جديد'"></span>
+                </button>
+                <button type="button" @click="accountModalMinimized = false; closeAccountModal()" class="text-slate-200 hover:text-red-300 font-bold">✕</button>
+            </div>
+
+            <!-- نافذة إضافة/تعديل بطاقة حساب -->
+            <div x-show="showAccountModal && !accountModalMinimized" x-cloak class="fixed inset-0 bg-black/50 flex items-center justify-center z-[70] transition-all" :class="accountModalMaximized ? 'p-0' : 'p-4'">
+                <div class="bg-white overflow-y-auto p-5 space-y-3 text-xs shadow-2xl transition-all" :class="accountModalMaximized ? 'w-full h-full max-w-full max-h-full rounded-none' : 'rounded-lg max-w-md w-full max-h-[90vh]'">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
                         <h3 class="font-bold text-sm text-blue-950" x-text="editingAccountId ? 'تعديل بطاقة الحساب / الزبون / المورد' : 'إضافة حساب / بطاقة زبون أو مورد جديدة'"></h3>
                         <div class="flex items-center gap-1">
@@ -2307,6 +2317,9 @@
                                 </button>
                             </div>
                             <button type="button" @click="openNewAccountModal()" title="بطاقة جديدة" class="px-2 py-1 bg-blue-900 hover:bg-blue-800 text-white rounded font-bold text-[11px]">+ جديد</button>
+                            <button type="button" @click="accountModalMinimized = true" title="تصغير لشريط المهام" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-bold"><i class="fa-solid fa-minus"></i></button>
+                            <button type="button" @click="accountModalMaximized = !accountModalMaximized" :title="accountModalMaximized ? 'توسيط البطاقة' : 'تكبير ملء الشاشة'" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-bold"><i class="fa-solid" :class="accountModalMaximized ? 'fa-compress' : 'fa-expand'"></i></button>
+                            <button type="button" @click="closeAccountModal()" title="إغلاق" class="px-2 py-1 bg-red-100 hover:bg-red-200 text-red-700 rounded font-bold">✕</button>
                         </div>
                     </div>
                     <div>
@@ -2382,9 +2395,19 @@
                 </div>
             </div>
 
-            <!-- نافذة إضافة مادة جديدة -->
-            <div x-show="showMaterialModal" x-cloak class="fixed inset-0 bg-black/50 flex items-center justify-center z-[70] p-4">
-                <div class="bg-white rounded-lg max-w-md w-full max-h-[90vh] overflow-y-auto p-5 space-y-3 text-xs">
+            <!-- شريط بطاقة المادة المصغرة -->
+            <div x-show="showMaterialModal && materialModalMinimized" x-cloak
+                 class="fixed bottom-4 left-4 z-[70] bg-blue-900 text-white px-4 py-2.5 rounded-lg shadow-2xl border-2 border-amber-400 flex items-center gap-3 text-xs font-bold">
+                <button type="button" @click="materialModalMinimized = false" class="flex items-center gap-2 hover:text-amber-300">
+                    <i class="fa-solid fa-pills text-amber-300"></i>
+                    <span x-text="editingMaterialId ? 'مادة: ' + (newMat.name || 'مادة') : 'بطاقة مادة جديدة'"></span>
+                </button>
+                <button type="button" @click="materialModalMinimized = false; closeMaterialModal()" class="text-slate-200 hover:text-red-300 font-bold">✕</button>
+            </div>
+
+            <!-- نافذة إضافة/تعديل بطاقة مادة -->
+            <div x-show="showMaterialModal && !materialModalMinimized" x-cloak class="fixed inset-0 bg-black/50 flex items-center justify-center z-[70] transition-all" :class="materialModalMaximized ? 'p-0' : 'p-4'">
+                <div class="bg-white overflow-y-auto p-5 space-y-3 text-xs shadow-2xl transition-all" :class="materialModalMaximized ? 'w-full h-full max-w-full max-h-full rounded-none' : 'rounded-lg max-w-md w-full max-h-[90vh]'">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
                         <h3 class="font-bold text-sm text-blue-950" x-text="editingMaterialId ? 'تعديل بطاقة المادة' : 'إضافة بطاقة مادة جديدة'"></h3>
                         <div class="flex items-center gap-1">
@@ -2400,6 +2423,9 @@
                                 </button>
                             </div>
                             <button type="button" @click="openNewMaterialModal()" title="بطاقة مادة جديدة" class="px-2 py-1 bg-blue-900 hover:bg-blue-800 text-white rounded font-bold text-[11px]">+ جديد</button>
+                            <button type="button" @click="materialModalMinimized = true" title="تصغير لشريط المهام" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-bold"><i class="fa-solid fa-minus"></i></button>
+                            <button type="button" @click="materialModalMaximized = !materialModalMaximized" :title="materialModalMaximized ? 'توسيط البطاقة' : 'تكبير ملء الشاشة'" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-bold"><i class="fa-solid" :class="materialModalMaximized ? 'fa-compress' : 'fa-expand'"></i></button>
+                            <button type="button" @click="closeMaterialModal()" title="إغلاق" class="px-2 py-1 bg-red-100 hover:bg-red-200 text-red-700 rounded font-bold">✕</button>
                         </div>
                     </div>
                     <div>
@@ -2484,7 +2510,17 @@
             </div>
 
             <!-- نافذة الفاتورة (تصميم احترافي بأسطر مستقلة قابلة للتعديل لكل مادة) -->
-            <div x-show="showInvoiceModal" x-cloak class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 transition-all" :class="invoiceMaximized ? 'p-0' : 'p-2 sm:p-4'">
+            <!-- شريط الفاتورة المصغرة (عند تصغير الفاتورة) -->
+            <div x-show="showInvoiceModal && invoiceMinimized" x-cloak
+                 class="fixed bottom-4 left-4 z-50 bg-emerald-800 text-white px-4 py-2.5 rounded-lg shadow-2xl border-2 border-amber-400 flex items-center gap-3 text-xs font-bold">
+                <button type="button" @click="invoiceMinimized = false" class="flex items-center gap-2 hover:text-amber-300 transition">
+                    <i class="fa-solid fa-file-invoice text-amber-300"></i>
+                    <span x-text="invoiceTypeLabel(currentInvoice.type) + ' #' + currentInvoice.id"></span>
+                </button>
+                <button type="button" @click="invoiceMinimized = false; attemptCloseInvoice()" title="إغلاق" class="text-slate-200 hover:text-red-300 px-1 font-bold">✕</button>
+            </div>
+
+            <div x-show="showInvoiceModal && !invoiceMinimized" x-cloak class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 transition-all" :class="invoiceMaximized ? 'p-0' : 'p-2 sm:p-4'">
                 <div id="invoice-printable-area" class="bg-white space-y-5 overflow-y-auto shadow-2xl border border-slate-200 transition-all" :class="[invoiceSettings.fontSize, invoiceMaximized ? 'w-full h-full max-w-full max-h-full rounded-none p-5 sm:p-8' : 'rounded-lg max-w-4xl w-full p-5 sm:p-8 max-h-[94vh]']">
                     
                     <!-- شريط أدوات علوي (لا يظهر عند الطباعة) -->
@@ -2546,8 +2582,11 @@
                             <button type="button" @click="printInvoice()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded font-bold flex items-center gap-1">
                                 <i class="fa-solid fa-print"></i> طباعة
                             </button>
-                            <button type="button" @click="invoiceMaximized = !invoiceMaximized" :title="invoiceMaximized ? 'تصغير حجم الفاتورة' : 'تكبير ملء الشاشة'" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-bold">
-                                <i class="fa-regular" :class="invoiceMaximized ? 'fa-window-restore' : 'fa-square'"></i>
+                            <button type="button" @click="invoiceMinimized = true" title="تصغير الفاتورة لشريط المهام" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-bold">
+                                <i class="fa-solid fa-minus"></i>
+                            </button>
+                            <button type="button" @click="invoiceMaximized = !invoiceMaximized" :title="invoiceMaximized ? 'توسيط الفاتورة (حجم وسطي)' : 'تكبير ملء الشاشة'" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded font-bold">
+                                <i class="fa-solid" :class="invoiceMaximized ? 'fa-compress' : 'fa-expand'"></i>
                             </button>
                             <button type="button" @click="attemptCloseInvoice()" class="text-slate-500 hover:text-red-600 font-bold text-lg px-2">✕</button>
                         </div>
@@ -2893,15 +2932,29 @@
                 </div>
             </div>
 
+            <!-- شريط إعدادات الفاتورة المصغر -->
+            <div x-show="showInvoiceSettingsModal && invoiceSettingsMinimized" x-cloak
+                 class="fixed bottom-4 left-4 z-[75] bg-blue-900 text-white px-4 py-2.5 rounded-lg shadow-2xl border-2 border-amber-400 flex items-center gap-3 text-xs font-bold">
+                <button type="button" @click="invoiceSettingsMinimized = false" class="flex items-center gap-2 hover:text-amber-300">
+                    <i class="fa-solid fa-sliders text-amber-300"></i>
+                    <span>إعدادات الفاتورة والطباعة</span>
+                </button>
+                <button type="button" @click="invoiceSettingsMinimized = false; showInvoiceSettingsModal = false" class="text-slate-200 hover:text-red-300 font-bold">✕</button>
+            </div>
+
             <!-- نافذة إعدادات شكل الفاتورة والطباعة الشاملة -->
-            <div x-show="showInvoiceSettingsModal" x-cloak class="fixed inset-0 bg-black/60 flex items-center justify-center z-[75] p-3 sm:p-4">
-                <div class="bg-white rounded-xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border-t-4 border-blue-900 text-xs">
+            <div x-show="showInvoiceSettingsModal && !invoiceSettingsMinimized" x-cloak class="fixed inset-0 bg-black/60 flex items-center justify-center z-[75] transition-all" :class="invoiceSettingsMaximized ? 'p-0' : 'p-3 sm:p-4'">
+                <div class="bg-white flex flex-col overflow-hidden shadow-2xl border-t-4 border-blue-900 text-xs transition-all" :class="invoiceSettingsMaximized ? 'w-full h-full max-w-full max-h-full rounded-none' : 'rounded-xl max-w-3xl w-full max-h-[90vh]'">
                     <div class="bg-blue-900 text-white px-5 py-3 flex items-center justify-between shrink-0">
                         <h3 class="font-bold text-sm flex items-center gap-2">
                             <i class="fa-solid fa-sliders text-amber-300"></i>
                             <span>إعدادات شكل الفاتورة والطباعة</span>
                         </h3>
-                        <button type="button" @click="showInvoiceSettingsModal = false" class="text-white/80 hover:text-white font-bold text-base">✕</button>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" @click="invoiceSettingsMinimized = true" title="تصغير لشريط المهام" class="w-7 h-7 rounded bg-blue-800 hover:bg-blue-700 flex items-center justify-center"><i class="fa-solid fa-minus text-[11px]"></i></button>
+                            <button type="button" @click="invoiceSettingsMaximized = !invoiceSettingsMaximized" :title="invoiceSettingsMaximized ? 'توسيط النافذة' : 'تكبير ملء الشاشة'" class="w-7 h-7 rounded bg-blue-800 hover:bg-blue-700 flex items-center justify-center"><i class="fa-solid" :class="invoiceSettingsMaximized ? 'fa-compress' : 'fa-expand'"></i></button>
+                            <button type="button" @click="showInvoiceSettingsModal = false" title="إغلاق" class="w-7 h-7 rounded bg-red-600 hover:bg-red-700 flex items-center justify-center font-bold">✕</button>
+                        </div>
                     </div>
 
                     <div class="p-5 flex-1 min-h-0 overflow-y-auto space-y-5">
@@ -3140,15 +3193,29 @@
                 </div>
             </div>
 
+            <!-- شريط تعديل الأسعار الجماعي المصغر -->
+            <div x-show="showBulkPriceModal && bulkPriceMinimized" x-cloak
+                 class="fixed bottom-4 left-4 z-[80] bg-emerald-800 text-white px-4 py-2.5 rounded-lg shadow-2xl border-2 border-amber-400 flex items-center gap-3 text-xs font-bold">
+                <button type="button" @click="bulkPriceMinimized = false" class="flex items-center gap-2 hover:text-amber-300">
+                    <i class="fa-solid fa-tags text-amber-300"></i>
+                    <span>تعديل الأسعار الجماعي</span>
+                </button>
+                <button type="button" @click="bulkPriceMinimized = false; showBulkPriceModal = false" class="text-slate-200 hover:text-red-300 font-bold">✕</button>
+            </div>
+
             <!-- نافذة تعديل أسعار المواد بشكل جماعي -->
-            <div x-show="showBulkPriceModal" x-cloak class="fixed inset-0 bg-black/60 flex items-center justify-center z-[80] p-2 sm:p-4">
-                <div class="bg-white rounded-xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border-t-4 border-emerald-700 text-xs">
+            <div x-show="showBulkPriceModal && !bulkPriceMinimized" x-cloak class="fixed inset-0 bg-black/60 flex items-center justify-center z-[80] transition-all" :class="bulkPriceMaximized ? 'p-0' : 'p-2 sm:p-4'">
+                <div class="bg-white flex flex-col overflow-hidden shadow-2xl border-t-4 border-emerald-700 text-xs transition-all" :class="bulkPriceMaximized ? 'w-full h-full max-w-full max-h-full rounded-none' : 'rounded-xl max-w-5xl w-full max-h-[92vh]'">
                     <div class="bg-emerald-800 text-white px-5 py-3 flex items-center justify-between shrink-0">
                         <h3 class="font-bold text-sm flex items-center gap-2">
                             <i class="fa-solid fa-tags text-amber-300"></i>
                             <span>تعديل أسعار المواد بشكل جماعي (الكل أو حسب الفئة)</span>
                         </h3>
-                        <button type="button" @click="showBulkPriceModal = false" class="text-white/80 hover:text-white font-bold text-base">✕</button>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" @click="bulkPriceMinimized = true" title="تصغير لشريط المهام" class="w-7 h-7 rounded bg-emerald-700 hover:bg-emerald-600 flex items-center justify-center"><i class="fa-solid fa-minus text-[11px]"></i></button>
+                            <button type="button" @click="bulkPriceMaximized = !bulkPriceMaximized" :title="bulkPriceMaximized ? 'توسيط النافذة' : 'تكبير ملء الشاشة'" class="w-7 h-7 rounded bg-emerald-700 hover:bg-emerald-600 flex items-center justify-center"><i class="fa-solid" :class="bulkPriceMaximized ? 'fa-compress' : 'fa-expand'"></i></button>
+                            <button type="button" @click="showBulkPriceModal = false" title="إغلاق" class="w-7 h-7 rounded bg-red-600 hover:bg-red-700 flex items-center justify-center font-bold">✕</button>
+                        </div>
                     </div>
 
                     <!-- شريط الفلترة والتعديل السريع بالنسبة المئوية -->
@@ -3388,9 +3455,93 @@
                     this.windowMinimized = false;
                 },
 
+                pushNavHistory() {
+                    try {
+                        history.pushState({ mahasenStep: Date.now() }, '');
+                    } catch (_) {}
+                },
+
+                handleBrowserBack() {
+                    // إغلاق الطبقة الأعلى أولاً خطوة بخطوة بدلاً من الخروج من التطبيق
+                    if (this.scannerModal && this.scannerModal.show) {
+                        this.closeBarcodeScanner();
+                        this.pushNavHistory();
+                        return;
+                    }
+                    if (this.unsavedPrompt && this.unsavedPrompt.show) {
+                        this.resolveUnsavedPrompt('stay');
+                        this.pushNavHistory();
+                        return;
+                    }
+                    if (this.deleteConfirm && this.deleteConfirm.show) {
+                        this.deleteConfirm.show = false;
+                        this.pushNavHistory();
+                        return;
+                    }
+                    if (this.quickInputModal && this.quickInputModal.show) {
+                        this.quickInputModal.show = false;
+                        this.pushNavHistory();
+                        return;
+                    }
+                    if (this.showRolloverConfirm) {
+                        this.showRolloverConfirm = false;
+                        this.pushNavHistory();
+                        return;
+                    }
+                    if (this.showInvoiceSettingsModal) {
+                        this.showInvoiceSettingsModal = false;
+                        this.pushNavHistory();
+                        return;
+                    }
+                    if (this.showBulkPriceModal) {
+                        this.showBulkPriceModal = false;
+                        this.pushNavHistory();
+                        return;
+                    }
+                    if (this.showAccountModal) {
+                        this.closeAccountModal();
+                        this.pushNavHistory();
+                        return;
+                    }
+                    if (this.showMaterialModal) {
+                        this.closeMaterialModal();
+                        this.pushNavHistory();
+                        return;
+                    }
+                    if (this.showInvoiceModal) {
+                        if (this.invoiceMinimized) {
+                            this.invoiceMinimized = false;
+                        }
+                        this.attemptCloseInvoice();
+                        this.pushNavHistory();
+                        return;
+                    }
+                    if (this.activeMenu) {
+                        this.activeMenu = '';
+                        this.pushNavHistory();
+                        return;
+                    }
+                    if (this.activeSection !== 'home') {
+                        if (this.windowMinimized) {
+                            this.windowMinimized = false;
+                        }
+                        this.attemptCloseSection();
+                        this.pushNavHistory();
+                        return;
+                    }
+                    // إذا كان المستخدم في الصفحة الرئيسية: تمنع الضغطة الأولى الخروج وتطلب ضغطة ثانية خلال ثانيتين
+                    const now = Date.now();
+                    if (now - (this.lastBackPressAt || 0) > 2200) {
+                        this.lastBackPressAt = now;
+                        this.pushNavHistory();
+                        this.notify('أنت في الصفحة الرئيسية — اضغط رجوع مرة أخرى للخروج.');
+                    }
+                },
+
                 openSection(sec) {
                     this.activeSection = sec;
                     this.windowMinimized = false;
+                    if (sec !== 'home') this.pushNavHistory();
                     if (sec !== 'home') {
                         this.windowMaximized = true;
                     }
@@ -3422,6 +3573,11 @@
                     window.addEventListener('offline', () => this.isOnline = false);
                     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); this.deferredInstallPrompt = e; });
                     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) { navigator.serviceWorker.register('sw.js').catch(() => {}); }
+                    try {
+                        history.replaceState({ mahasenBase: true }, '');
+                        history.pushState({ mahasenGuard: true }, '');
+                        window.addEventListener('popstate', () => this.handleBrowserBack());
+                    } catch (_) {}
                 },
                 activeSection: 'home',
                 activeMenu: '',
@@ -3571,6 +3727,16 @@
                 showColumnWidthPanel: false,
                 showInvoiceModal: false,
                 invoiceMaximized: true,
+                invoiceMinimized: false,
+                accountModalMaximized: false,
+                accountModalMinimized: false,
+                materialModalMaximized: false,
+                materialModalMinimized: false,
+                bulkPriceMaximized: false,
+                bulkPriceMinimized: false,
+                invoiceSettingsMaximized: false,
+                invoiceSettingsMinimized: false,
+                lastBackPressAt: 0,
                 currentInvoice: { id: '', date: '', type: 'sale', currency: 'USD', partyId: '', paymentAccountId: 'credit', items: [] },
 
                 newVoucher: { type: 'receipt', cashAccountId: '101', targetAccountId: '', amountUSD: 0, note: '' },
@@ -4321,6 +4487,7 @@
                     this.editingAccountId = null;
                     this.editingAccountIndex = -1;
                     this.newAccount = { name: '', category: 'الأصول النقدية والمصارف', group: '', salesRep: '', phone: '', email: '', address: '', notes: '', currency: 'USD' };
+                    this.accountModalMinimized = false;
                     this.showAccountModal = true;
                 },
 
@@ -4353,6 +4520,7 @@
                         notes: acc.notes || '',
                         currency: acc.currency || 'USD'
                     };
+                    this.accountModalMinimized = false;
                     this.showAccountModal = true;
                 },
 
@@ -4584,7 +4752,8 @@
                             }
                         } else {
                             this.newMat.barcode = code;
-                            this.showMaterialModal = true;
+                            this.materialModalMinimized = false;
+                    this.showMaterialModal = true;
                             this.notify(`الكود (${code}) غير مسجل — يمكنك تعريف المادة وحفظها الآن.`, 'error');
                         }
                     }
@@ -4595,6 +4764,7 @@
                     this.editingMaterialId = null;
                     this.editingMaterialIndex = -1;
                     this.newMat = { name: '', barcode: '', category: this.materialCategories[0] || 'أدوية', qty: 0, baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0, expiryDate: '', batchNo: '', minQty: 5 };
+                    this.materialModalMinimized = false;
                     this.showMaterialModal = true;
                 },
 
@@ -4615,6 +4785,7 @@
                         batchNo: mat.batchNo || '',
                         minQty: Number(mat.minQty ?? 5)
                     };
+                    this.materialModalMinimized = false;
                     this.showMaterialModal = true;
                 },
 
@@ -4656,6 +4827,7 @@
                             baseSellPrice: m.baseSellPrice !== undefined ? Number(m.baseSellPrice) : (baseCurr === 'SYP' ? Math.round((Number(m.sellUSD)||0) * rate) : Number(m.sellUSD || 0))
                         };
                     });
+                    this.bulkPriceMinimized = false;
                     this.showBulkPriceModal = true;
                 },
 
@@ -4815,7 +4987,9 @@
                     this.partyDropdownOpen = false;
                     this.partyHighlightIndex = 0;
                     this.invoiceDirty = false;
+                    this.invoiceMinimized = false;
                     this.showInvoiceModal = true;
+                    this.pushNavHistory();
                     this.$nextTick(() => { this.suppressInvoiceDirtyWatch = false; });
                 },
 
@@ -4856,7 +5030,9 @@
                     this.partyDropdownOpen = false;
                     this.partyHighlightIndex = 0;
                     this.invoiceDirty = false;
+                    this.invoiceMinimized = false;
                     this.showInvoiceModal = true;
+                    this.pushNavHistory();
                     this.$nextTick(() => { this.suppressInvoiceDirtyWatch = false; });
                 },
 
