@@ -272,8 +272,9 @@
                     </button>
                     <div x-show="activeMenu === 'defs'" x-transition x-cloak class="absolute right-0 mt-1 w-60 bg-white border border-slate-300 rounded-lg shadow-xl py-1.5 z-[70] divide-y divide-slate-100">
                         <div class="py-0.5" x-show="accessMode !== 'guest'">
-                            <button type="button" @click="editingAccountId = null; showAccountModal = true; activeMenu = ''" class="w-full text-right px-3 py-1.5 hover:bg-blue-50 flex items-center gap-2"><i class="fa-solid fa-user-plus text-emerald-700 w-4"></i> تعريف زبون / مورد / حساب</button>
-                            <button type="button" @click="showMaterialModal = true; activeMenu = ''" class="w-full text-right px-3 py-1.5 hover:bg-blue-50 flex items-center gap-2"><i class="fa-solid fa-pills text-blue-700 w-4"></i> تعريف مادة جديدة</button>
+                            <button type="button" @click="openNewAccountModal(); activeMenu = ''" class="w-full text-right px-3 py-1.5 hover:bg-blue-50 flex items-center gap-2"><i class="fa-solid fa-user-plus text-emerald-700 w-4"></i> تعريف زبون / مورد / حساب</button>
+                            <button type="button" @click="openNewMaterialModal(); activeMenu = ''" class="w-full text-right px-3 py-1.5 hover:bg-blue-50 flex items-center gap-2"><i class="fa-solid fa-pills text-blue-700 w-4"></i> بطاقة مادة (جديد / تعديل)</button>
+                            <button type="button" @click="openBulkPriceModal(); activeMenu = ''" class="w-full text-right px-3 py-1.5 hover:bg-blue-50 flex items-center gap-2"><i class="fa-solid fa-money-bill-trend-up text-emerald-700 w-4"></i> تعديل أسعار المواد جماعياً</button>
                             <button type="button" @click="addNewMaterialCategoryPrompt(); activeMenu = ''" class="w-full text-right px-3 py-1.5 hover:bg-blue-50 flex items-center gap-2"><i class="fa-solid fa-tags text-amber-600 w-4"></i> إضافة فئة مواد جديدة</button>
                             <button type="button" @click="addNewPartyGroupPrompt(); activeMenu = ''" class="w-full text-right px-3 py-1.5 hover:bg-blue-50 flex items-center gap-2"><i class="fa-solid fa-layer-group text-indigo-600 w-4"></i> إضافة مجموعة زبائن/موردين</button>
                             <button type="button" @click="addNewSalesRepPrompt(); activeMenu = ''" class="w-full text-right px-3 py-1.5 hover:bg-blue-50 flex items-center gap-2"><i class="fa-solid fa-user-tie text-blue-900 w-4"></i> إضافة مندوب مبيعات</button>
@@ -828,7 +829,10 @@
                                             <input type="text" x-model="materialTableSearch" placeholder="ابحث عن مادة بالحروف..." class="border border-slate-300 rounded px-3 py-1.5 pr-7 text-xs outline-none focus:ring-2 focus:ring-blue-800 w-52">
                                             <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute right-2.5 top-2.5"></i>
                                         </div>
-                                        <button @click="showMaterialModal = true" class="bg-blue-900 text-white px-3 py-1.5 rounded text-xs font-bold hover:bg-blue-800">
+                                        <button type="button" x-show="accessMode !== 'guest'" @click="openBulkPriceModal()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded text-xs font-bold">
+                                            <i class="fa-solid fa-tags ml-1"></i> تعديل الأسعار جماعياً
+                                        </button>
+                                        <button @click="openNewMaterialModal()" class="bg-blue-900 text-white px-3 py-1.5 rounded text-xs font-bold hover:bg-blue-800">
                                             <i class="fa-solid fa-plus ml-1"></i> بطاقة مادة جديدة
                                         </button>
                                     </div>
@@ -845,6 +849,7 @@
                                                 <th x-show="userRole === 'admin'" class="p-2.5">آخر سعر شراء ($)</th>
                                                 <th class="p-2.5">سعر المبيع ($)</th>
                                                 <th class="p-2.5">سعر المبيع (ل.س)</th>
+                                                <th x-show="accessMode !== 'guest'" class="p-2.5 text-center">تعديل</th>
                                             </tr>
                                         </thead>
                                         <tbody class="divide-y divide-slate-200">
@@ -872,10 +877,15 @@
                                                     <td x-show="userRole === 'admin'" class="p-2.5 font-bold text-slate-700" x-text="getMaterialPriceInCurrency(mat, true, 'USD').toFixed(2) + ' $'"></td>
                                                     <td class="p-2.5 font-bold text-emerald-700" x-text="getMaterialPriceInCurrency(mat, false, 'USD').toFixed(2) + ' $'"></td>
                                                     <td class="p-2.5 font-bold text-amber-700" x-text="Math.round(getMaterialPriceInCurrency(mat, false, 'SYP')).toLocaleString() + ' ل.س'"></td>
+                                                    <td x-show="accessMode !== 'guest'" class="p-2.5 text-center">
+                                                        <button type="button" @click="openEditMaterialModal(mat)" class="bg-blue-100 hover:bg-blue-200 text-blue-900 px-2.5 py-1 rounded font-bold text-[11px]">
+                                                            <i class="fa-solid fa-pen-to-square ml-1"></i> بطاقة
+                                                        </button>
+                                                    </td>
                                                 </tr>
                                             </template>
                                             <template x-if="filteredMaterials().length === 0">
-                                                <tr><td colspan="7" class="p-6 text-center text-slate-400">لا توجد مواد مسجلة بعد. أضف مادة جديدة للبدء.</td></tr>
+                                                <tr><td colspan="8" class="p-6 text-center text-slate-400">لا توجد مواد مسجلة بعد. أضف مادة جديدة للبدء.</td></tr>
                                             </template>
                                         </tbody>
                                     </table>
@@ -2282,7 +2292,23 @@
             <!-- نافذة إضافة حساب جديد -->
             <div x-show="showAccountModal" x-cloak class="fixed inset-0 bg-black/50 flex items-center justify-center z-[70] p-4">
                 <div class="bg-white rounded-lg max-w-md w-full max-h-[90vh] overflow-y-auto p-5 space-y-3 text-xs">
-                    <h3 class="font-bold text-sm text-blue-950 border-b pb-2" x-text="editingAccountId ? 'تعديل بطاقة الحساب / الزبون / المورد' : 'إضافة حساب / بطاقة زبون أو مورد جديدة'"></h3>
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+                        <h3 class="font-bold text-sm text-blue-950" x-text="editingAccountId ? 'تعديل بطاقة الحساب / الزبون / المورد' : 'إضافة حساب / بطاقة زبون أو مورد جديدة'"></h3>
+                        <div class="flex items-center gap-1">
+                            <div class="flex items-center border border-slate-300 rounded overflow-hidden bg-slate-50">
+                                <button type="button" @click="prevAccountCard()" :disabled="accounts.length === 0 || (editingAccountIndex >= accounts.length - 1)"
+                                        title="البطاقة السابقة" class="px-2 py-1 hover:bg-blue-100 disabled:opacity-35 text-slate-700 font-bold border-l border-slate-300">
+                                    <i class="fa-solid fa-chevron-right"></i>
+                                </button>
+                                <span class="px-2 text-[10px] font-bold text-slate-600" x-text="editingAccountIndex === -1 ? 'جديد' : ((editingAccountIndex + 1) + ' / ' + accounts.length)"></span>
+                                <button type="button" @click="nextAccountCard()" :disabled="editingAccountIndex === -1"
+                                        title="البطاقة التالية" class="px-2 py-1 hover:bg-blue-100 disabled:opacity-35 text-slate-700 font-bold border-r border-slate-300">
+                                    <i class="fa-solid fa-chevron-left"></i>
+                                </button>
+                            </div>
+                            <button type="button" @click="openNewAccountModal()" title="بطاقة جديدة" class="px-2 py-1 bg-blue-900 hover:bg-blue-800 text-white rounded font-bold text-[11px]">+ جديد</button>
+                        </div>
+                    </div>
                     <div>
                         <label class="block font-bold mb-1">اسم الحساب (مثال: مصرف بيمو دولار / صيدلية الأمل)</label>
                         <input type="text" x-model="newAccount.name" class="w-full border border-slate-300 rounded p-2">
@@ -2359,7 +2385,23 @@
             <!-- نافذة إضافة مادة جديدة -->
             <div x-show="showMaterialModal" x-cloak class="fixed inset-0 bg-black/50 flex items-center justify-center z-[70] p-4">
                 <div class="bg-white rounded-lg max-w-md w-full max-h-[90vh] overflow-y-auto p-5 space-y-3 text-xs">
-                    <h3 class="font-bold text-sm text-blue-950 border-b pb-2">إضافة بطاقة مادة جديدة</h3>
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+                        <h3 class="font-bold text-sm text-blue-950" x-text="editingMaterialId ? 'تعديل بطاقة المادة' : 'إضافة بطاقة مادة جديدة'"></h3>
+                        <div class="flex items-center gap-1">
+                            <div class="flex items-center border border-slate-300 rounded overflow-hidden bg-slate-50">
+                                <button type="button" @click="prevMaterialCard()" :disabled="materials.length === 0 || (editingMaterialIndex >= materials.length - 1)"
+                                        title="المادة السابقة" class="px-2 py-1 hover:bg-blue-100 disabled:opacity-35 text-slate-700 font-bold border-l border-slate-300">
+                                    <i class="fa-solid fa-chevron-right"></i>
+                                </button>
+                                <span class="px-2 text-[10px] font-bold text-slate-600" x-text="editingMaterialIndex === -1 ? 'جديد' : ((editingMaterialIndex + 1) + ' / ' + materials.length)"></span>
+                                <button type="button" @click="nextMaterialCard()" :disabled="editingMaterialIndex === -1"
+                                        title="المادة التالية" class="px-2 py-1 hover:bg-blue-100 disabled:opacity-35 text-slate-700 font-bold border-r border-slate-300">
+                                    <i class="fa-solid fa-chevron-left"></i>
+                                </button>
+                            </div>
+                            <button type="button" @click="openNewMaterialModal()" title="بطاقة مادة جديدة" class="px-2 py-1 bg-blue-900 hover:bg-blue-800 text-white rounded font-bold text-[11px]">+ جديد</button>
+                        </div>
+                    </div>
                     <div>
                         <label class="block font-bold mb-1">اسم المادة / المستحضر</label>
                         <input type="text" x-model="newMat.name" placeholder="اكتب اسم المادة..." class="w-full border border-slate-300 rounded p-2 focus:ring-2 focus:ring-blue-800 outline-none">
@@ -2416,7 +2458,11 @@
                             <div class="text-[10px] text-slate-500 mt-1" x-text="newMat.baseCurrency === 'SYP' ? ('يعادل: ' + ((Number(newMat.baseSellPrice)||0) / (exchangeRate||1)).toFixed(2) + ' $') : ('يعادل: ' + Math.round((Number(newMat.baseSellPrice)||0) * exchangeRate).toLocaleString() + ' ل.س')"></div>
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <div>
+                            <label class="block font-bold mb-1">الكمية (الجرد)</label>
+                            <input type="number" x-model.number="newMat.qty" class="w-full border border-slate-300 rounded p-2 bg-white font-bold text-indigo-800">
+                        </div>
                         <div>
                             <label class="block font-bold mb-1">تاريخ الصلاحية</label>
                             <input type="date" x-model="newMat.expiryDate" class="w-full border border-slate-300 rounded p-2 bg-white">
@@ -2431,8 +2477,8 @@
                         </div>
                     </div>
                     <div class="flex justify-end gap-2 pt-2">
-                        <button @click="showMaterialModal = false" class="px-3 py-1.5 bg-slate-200 rounded font-bold">إلغاء</button>
-                        <button @click="addMaterial()" class="px-3 py-1.5 bg-blue-900 text-white rounded font-bold">حفظ المادة</button>
+                        <button @click="closeMaterialModal()" class="px-3 py-1.5 bg-slate-200 rounded font-bold">إلغاء</button>
+                        <button @click="addMaterial()" class="px-4 py-1.5 bg-blue-900 text-white rounded font-bold" x-text="editingMaterialId ? 'حفظ التعديلات على المادة' : 'حفظ المادة'"></button>
                     </div>
                 </div>
             </div>
@@ -3094,6 +3140,91 @@
                 </div>
             </div>
 
+            <!-- نافذة تعديل أسعار المواد بشكل جماعي -->
+            <div x-show="showBulkPriceModal" x-cloak class="fixed inset-0 bg-black/60 flex items-center justify-center z-[80] p-2 sm:p-4">
+                <div class="bg-white rounded-xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border-t-4 border-emerald-700 text-xs">
+                    <div class="bg-emerald-800 text-white px-5 py-3 flex items-center justify-between shrink-0">
+                        <h3 class="font-bold text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-tags text-amber-300"></i>
+                            <span>تعديل أسعار المواد بشكل جماعي (الكل أو حسب الفئة)</span>
+                        </h3>
+                        <button type="button" @click="showBulkPriceModal = false" class="text-white/80 hover:text-white font-bold text-base">✕</button>
+                    </div>
+
+                    <!-- شريط الفلترة والتعديل السريع بالنسبة المئوية -->
+                    <div class="bg-slate-50 px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select x-model="bulkPriceCategory" class="border border-slate-300 rounded px-2.5 py-1.5 font-bold bg-white">
+                                <option value="">جميع المواد (كل الفئات)</option>
+                                <template x-for="cat in materialCategories" :key="cat">
+                                    <option :value="cat" x-text="cat"></option>
+                                </template>
+                            </select>
+                            <div class="relative">
+                                <input type="text" x-model="bulkPriceSearch" placeholder="بحث باسم المادة..." class="border border-slate-300 rounded px-3 py-1.5 pr-7 bg-white outline-none w-44">
+                                <i class="fa-solid fa-magnifying-glass text-slate-400 text-[11px] absolute right-2.5 top-2"></i>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 bg-amber-50 border border-amber-200 rounded px-2.5 py-1">
+                            <span class="font-bold text-amber-900">تعديل نسبة مئوية (%):</span>
+                            <input type="number" step="0.5" x-model.number="bulkPercentAdjust" placeholder="مثلاً 10 أو -5" class="w-20 text-center border border-amber-300 rounded px-1.5 py-1 bg-white font-bold">
+                            <button type="button" @click="applyBulkPercentAdjust('sell')" class="bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1 rounded font-bold">تطبيق على المبيع</button>
+                            <button type="button" @click="applyBulkPercentAdjust('buy')" class="bg-blue-800 hover:bg-blue-900 text-white px-2.5 py-1 rounded font-bold">تطبيق على الشراء</button>
+                        </div>
+                    </div>
+
+                    <!-- جدول المواد للتعديل المباشر -->
+                    <div class="flex-1 min-h-0 overflow-y-auto p-4">
+                        <div class="overflow-x-auto border border-slate-300 rounded">
+                            <table class="w-full text-right">
+                                <thead class="bg-slate-100 border-b border-slate-300 font-bold text-slate-700">
+                                    <tr>
+                                        <th class="p-2.5">المادة</th>
+                                        <th class="p-2.5">الفئة</th>
+                                        <th class="p-2.5">العملة الأساسية</th>
+                                        <th class="p-2.5">سعر الشراء الأساسي</th>
+                                        <th class="p-2.5">سعر المبيع الأساسي</th>
+                                        <th class="p-2.5">المعادل للمبيع</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200">
+                                    <template x-for="m in filteredBulkPriceRows()" :key="'bp-' + m.id">
+                                        <tr class="hover:bg-blue-50/40">
+                                            <td class="p-2 font-bold text-blue-950" x-text="m.name"></td>
+                                            <td class="p-2 text-slate-600" x-text="m.category"></td>
+                                            <td class="p-2">
+                                                <select x-model="m.baseCurrency" class="border border-slate-300 rounded px-2 py-1 bg-white font-bold">
+                                                    <option value="USD">دولار ($)</option>
+                                                    <option value="SYP">ليرة سورية</option>
+                                                </select>
+                                            </td>
+                                            <td class="p-2">
+                                                <input type="number" :step="m.baseCurrency === 'SYP' ? '1' : '0.01'" min="0" x-model.number="m.baseBuyPrice"
+                                                       class="w-24 text-center border border-slate-300 rounded p-1 bg-white font-bold text-slate-700">
+                                            </td>
+                                            <td class="p-2">
+                                                <input type="number" :step="m.baseCurrency === 'SYP' ? '1' : '0.01'" min="0" x-model.number="m.baseSellPrice"
+                                                       class="w-24 text-center border border-slate-300 rounded p-1 bg-white font-bold text-emerald-700">
+                                            </td>
+                                            <td class="p-2 font-mono text-[11px] text-slate-600"
+                                                x-text="m.baseCurrency === 'SYP' ? (((Number(m.baseSellPrice)||0) / (exchangeRate||1)).toFixed(2) + ' $') : (Math.round((Number(m.baseSellPrice)||0) * exchangeRate).toLocaleString() + ' ل.س')"></td>
+                                        </tr>
+                                    </template>
+                                    <template x-if="filteredBulkPriceRows().length === 0">
+                                        <tr><td colspan="6" class="p-6 text-center text-slate-400">لا توجد مواد مطابقة.</td></tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-100 px-5 py-3 flex justify-end gap-2 border-t border-slate-200 shrink-0">
+                        <button type="button" @click="showBulkPriceModal = false" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded font-bold">إلغاء</button>
+                        <button type="button" @click="saveBulkPrices()" class="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded font-bold shadow">حفظ جميع الأسعار المعدّلة</button>
+                    </div>
+                </div>
+            </div>
+
         </div>
     </template>
 
@@ -3390,10 +3521,18 @@
 
                 showAccountModal: false,
                 editingAccountId: null,
+                editingAccountIndex: -1,
+                editingMaterialId: null,
+                editingMaterialIndex: -1,
+                showBulkPriceModal: false,
+                bulkPriceCategory: '',
+                bulkPriceSearch: '',
+                bulkPercentAdjust: 0,
+                bulkPriceRows: [],
                 newAccount: { name: '', category: 'الأصول النقدية والمصارف', group: '', salesRep: '', phone: '', email: '', address: '', notes: '', currency: 'USD' },
 
                 showMaterialModal: false,
-                newMat: { name: '', barcode: '', category: 'أدوية', baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0, expiryDate: '', batchNo: '', minQty: 5 },
+                newMat: { name: '', barcode: '', category: 'أدوية', qty: 0, baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0, expiryDate: '', batchNo: '', minQty: 5 },
                 scannerModal: { show: false, target: 'invoice', targetMatId: null, usingNative: true, status: '', manualCode: '', stream: null, rafId: null, html5Scanner: null },
 
                 companyInfo: JSON.parse(localStorage.getItem('mahasen_company_info') || 'null') || {
@@ -4177,9 +4316,32 @@
                     return `فقط ${parts.join(' و')} لا غير`;
                 },
 
+                openNewAccountModal() {
+                    if (this.guardWriteAction()) return;
+                    this.editingAccountId = null;
+                    this.editingAccountIndex = -1;
+                    this.newAccount = { name: '', category: 'الأصول النقدية والمصارف', group: '', salesRep: '', phone: '', email: '', address: '', notes: '', currency: 'USD' };
+                    this.showAccountModal = true;
+                },
+
+                prevAccountCard() {
+                    if (this.accounts.length === 0) return;
+                    const idx = this.editingAccountIndex === -1 ? 0 : Math.min(this.accounts.length - 1, this.editingAccountIndex + 1);
+                    this.openEditAccountModal(this.accounts[idx]);
+                },
+
+                nextAccountCard() {
+                    if (this.editingAccountIndex > 0) {
+                        this.openEditAccountModal(this.accounts[this.editingAccountIndex - 1]);
+                    } else if (this.editingAccountIndex === 0) {
+                        this.openNewAccountModal();
+                    }
+                },
+
                 openEditAccountModal(acc) {
                     if (this.guardWriteAction()) return;
                     this.editingAccountId = acc.id;
+                    this.editingAccountIndex = this.accounts.findIndex(a => a.id === acc.id);
                     this.newAccount = {
                         name: acc.name || '',
                         category: acc.category || 'الزبائن والذمم المدينة',
@@ -4196,6 +4358,7 @@
 
                 closeAccountModal() {
                     this.editingAccountId = null;
+                    this.editingAccountIndex = -1;
                     this.newAccount = { name: '', category: 'الأصول النقدية والمصارف', group: '', salesRep: '', phone: '', email: '', address: '', notes: '', currency: 'USD' };
                     this.showAccountModal = false;
                 },
@@ -4427,25 +4590,173 @@
                     }
                 },
 
+                openNewMaterialModal() {
+                    if (this.guardWriteAction()) return;
+                    this.editingMaterialId = null;
+                    this.editingMaterialIndex = -1;
+                    this.newMat = { name: '', barcode: '', category: this.materialCategories[0] || 'أدوية', qty: 0, baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0, expiryDate: '', batchNo: '', minQty: 5 };
+                    this.showMaterialModal = true;
+                },
+
+                openEditMaterialModal(mat) {
+                    if (this.guardWriteAction()) return;
+                    this.editingMaterialId = mat.id;
+                    this.editingMaterialIndex = this.materials.findIndex(m => m.id === mat.id);
+                    const baseCurr = mat.baseCurrency || 'USD';
+                    this.newMat = {
+                        name: mat.name || '',
+                        barcode: mat.barcode || '',
+                        category: mat.category || (this.materialCategories[0] || 'أدوية'),
+                        qty: Number(mat.qty) || 0,
+                        baseCurrency: baseCurr,
+                        baseBuyPrice: mat.baseBuyPrice !== undefined ? Number(mat.baseBuyPrice) : (baseCurr === 'SYP' ? Math.round((Number(mat.lastBuyUSD)||0) * (this.exchangeRate||1)) : Number(mat.lastBuyUSD || 0)),
+                        baseSellPrice: mat.baseSellPrice !== undefined ? Number(mat.baseSellPrice) : (baseCurr === 'SYP' ? Math.round((Number(mat.sellUSD)||0) * (this.exchangeRate||1)) : Number(mat.sellUSD || 0)),
+                        expiryDate: mat.expiryDate || '',
+                        batchNo: mat.batchNo || '',
+                        minQty: Number(mat.minQty ?? 5)
+                    };
+                    this.showMaterialModal = true;
+                },
+
+                closeMaterialModal() {
+                    this.editingMaterialId = null;
+                    this.editingMaterialIndex = -1;
+                    this.newMat = { name: '', barcode: '', category: this.materialCategories[0] || 'أدوية', qty: 0, baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0, expiryDate: '', batchNo: '', minQty: 5 };
+                    this.showMaterialModal = false;
+                },
+
+                prevMaterialCard() {
+                    if (this.materials.length === 0) return;
+                    const idx = this.editingMaterialIndex === -1 ? 0 : Math.min(this.materials.length - 1, this.editingMaterialIndex + 1);
+                    this.openEditMaterialModal(this.materials[idx]);
+                },
+
+                nextMaterialCard() {
+                    if (this.editingMaterialIndex > 0) {
+                        this.openEditMaterialModal(this.materials[this.editingMaterialIndex - 1]);
+                    } else if (this.editingMaterialIndex === 0) {
+                        this.openNewMaterialModal();
+                    }
+                },
+
+                openBulkPriceModal() {
+                    if (this.guardWriteAction()) return;
+                    const rate = this.exchangeRate || 1;
+                    this.bulkPriceCategory = '';
+                    this.bulkPriceSearch = '';
+                    this.bulkPercentAdjust = 0;
+                    this.bulkPriceRows = this.materials.map(m => {
+                        const baseCurr = m.baseCurrency || 'USD';
+                        return {
+                            id: m.id,
+                            name: m.name,
+                            category: m.category,
+                            baseCurrency: baseCurr,
+                            baseBuyPrice: m.baseBuyPrice !== undefined ? Number(m.baseBuyPrice) : (baseCurr === 'SYP' ? Math.round((Number(m.lastBuyUSD)||0) * rate) : Number(m.lastBuyUSD || 0)),
+                            baseSellPrice: m.baseSellPrice !== undefined ? Number(m.baseSellPrice) : (baseCurr === 'SYP' ? Math.round((Number(m.sellUSD)||0) * rate) : Number(m.sellUSD || 0))
+                        };
+                    });
+                    this.showBulkPriceModal = true;
+                },
+
+                filteredBulkPriceRows() {
+                    let list = this.bulkPriceRows || [];
+                    if (this.bulkPriceCategory) {
+                        list = list.filter(r => r.category === this.bulkPriceCategory);
+                    }
+                    if (this.bulkPriceSearch && this.bulkPriceSearch.trim() !== '') {
+                        const q = this.normalizeArabic(this.bulkPriceSearch);
+                        list = this.smartFilter(list.filter(r => this.normalizeArabic(r.name).includes(q)), this.bulkPriceSearch, r => r.name);
+                    }
+                    return list;
+                },
+
+                applyBulkPercentAdjust(target) {
+                    const pct = Number(this.bulkPercentAdjust) || 0;
+                    if (pct === 0) {
+                        this.notify('أدخل نسبة مئوية غير صفرية أولاً.', 'error');
+                        return;
+                    }
+                    const factor = 1 + (pct / 100);
+                    this.filteredBulkPriceRows().forEach(r => {
+                        if (target === 'sell') {
+                            const val = Math.max(0, (Number(r.baseSellPrice) || 0) * factor);
+                            r.baseSellPrice = r.baseCurrency === 'SYP' ? Math.round(val) : Number(val.toFixed(2));
+                        } else {
+                            const val = Math.max(0, (Number(r.baseBuyPrice) || 0) * factor);
+                            r.baseBuyPrice = r.baseCurrency === 'SYP' ? Math.round(val) : Number(val.toFixed(2));
+                        }
+                    });
+                    this.notify(`تم تعديل أسعار ${target === 'sell' ? 'المبيع' : 'الشراء'} بنسبة ${pct}% للمواد المعروضة.`);
+                },
+
+                saveBulkPrices() {
+                    if (this.guardWriteAction()) return;
+                    const rate = this.exchangeRate || 1;
+                    let count = 0;
+                    this.bulkPriceRows.forEach(r => {
+                        const mat = this.materials.find(m => m.id === r.id);
+                        if (!mat) return;
+                        const baseCurr = r.baseCurrency || 'USD';
+                        const buy = Number(r.baseBuyPrice) || 0;
+                        const sell = Number(r.baseSellPrice) || 0;
+                        mat.baseCurrency = baseCurr;
+                        mat.baseBuyPrice = buy;
+                        mat.baseSellPrice = sell;
+                        mat.lastBuyUSD = baseCurr === 'SYP' ? (buy / rate) : buy;
+                        mat.sellUSD = baseCurr === 'SYP' ? (sell / rate) : sell;
+                        count++;
+                    });
+                    this.showBulkPriceModal = false;
+                    this.logActivity('تعديل', 'مادة', `تعديل الأسعار الجماعي لـ ${count} مادة`);
+                    this.saveState();
+                    this.notify(`تم حفظ الأسعار الجديدة لـ ${count} مادة بنجاح.`);
+                },
+
                 addMaterial() {
                     if (this.guardWriteAction()) return;
                     if (!this.newMat.name) {
                         this.notify('يرجى إدخال اسم المادة.', 'error');
                         return;
                     }
-                    const newId = String(Date.now());
                     const rate = this.exchangeRate || 1;
                     const baseCurr = this.newMat.baseCurrency || 'USD';
                     const baseBuy = Number(this.newMat.baseBuyPrice || 0);
                     const baseSell = Number(this.newMat.baseSellPrice || 0);
                     const buyUSD = baseCurr === 'SYP' ? (baseBuy / rate) : baseBuy;
                     const sellUSD = baseCurr === 'SYP' ? (baseSell / rate) : baseSell;
+
+                    if (this.editingMaterialId) {
+                        const mat = this.materials.find(m => m.id === this.editingMaterialId);
+                        if (mat) {
+                            mat.name = this.newMat.name;
+                            mat.barcode = (this.newMat.barcode || '').trim();
+                            mat.category = this.newMat.category;
+                            mat.qty = Number(this.newMat.qty) || 0;
+                            mat.baseCurrency = baseCurr;
+                            mat.baseBuyPrice = baseBuy;
+                            mat.baseSellPrice = baseSell;
+                            mat.lastBuyUSD = buyUSD;
+                            mat.sellUSD = sellUSD;
+                            mat.expiryDate = this.newMat.expiryDate || '';
+                            mat.batchNo = (this.newMat.batchNo || '').trim();
+                            mat.minQty = Number(this.newMat.minQty ?? 5);
+                            this.logActivity('تعديل', 'مادة', `تعديل بطاقة مادة: ${mat.name}`);
+                            this.closeMaterialModal();
+                            this.saveState();
+                            this.notify('تم حفظ التعديلات على بطاقة المادة بنجاح.');
+                        }
+                        return;
+                    }
+
+                    const newId = String(Date.now());
+                    const createdMatName = this.newMat.name;
                     this.materials.push({
                         id: newId,
-                        name: this.newMat.name,
+                        name: createdMatName,
                         barcode: (this.newMat.barcode || '').trim(),
                         category: this.newMat.category,
-                        qty: 0,
+                        qty: Number(this.newMat.qty) || 0,
                         baseCurrency: baseCurr,
                         baseBuyPrice: baseBuy,
                         baseSellPrice: baseSell,
@@ -4466,8 +4777,7 @@
                             this.selectRowMaterial(targetRow, createdMat);
                         }
                     }
-                    this.newMat = { name: '', barcode: '', category: 'أدوية', baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0, expiryDate: '', batchNo: '', minQty: 5 };
-                    this.showMaterialModal = false;
+                    this.closeMaterialModal();
                     this.saveState();
                     this.logActivity('إضافة', 'مادة', `مادة: ${this.materials[this.materials.length - 1]?.name || ''}`);
                     this.saveState();
