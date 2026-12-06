@@ -1544,6 +1544,37 @@
                                     </label>
                                 </div>
 
+                                <div class="md:col-span-2 bg-emerald-50/70 p-4 rounded border border-emerald-200 space-y-3">
+                                    <div>
+                                        <h4 class="font-bold text-sm text-emerald-950"><i class="fa-solid fa-file-import ml-1"></i> استيراد المواد والزبائن والموردين من برنامج آخر (Excel / CSV)</h4>
+                                        <p class="text-slate-600 mt-0.5">صدّر القوائم من البرنامج التجاري القديم بصيغة CSV (UTF-8) أو استخدم النماذج الجاهزة أدناه لملئها في Excel واستيرادها دفعة واحدة.</p>
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                                        <div class="bg-white p-3 rounded border border-emerald-100 space-y-2">
+                                            <div class="font-bold text-blue-950">1. استيراد قائمة المواد</div>
+                                            <div class="text-[11px] text-slate-500">الأعمدة: الاسم، الفئة، الكمية، سعر الشراء، سعر المبيع، العملة، الباركود</div>
+                                            <div class="flex flex-wrap gap-2">
+                                                <button type="button" @click="downloadMaterialsCsvTemplate()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-2.5 py-1.5 rounded font-bold">تحميل نموذج Excel/CSV</button>
+                                                <label class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded font-bold cursor-pointer">
+                                                    <i class="fa-solid fa-upload ml-1"></i> استيراد المواد
+                                                    <input type="file" accept=".csv" @change="importMaterialsCSV($event)" class="hidden">
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="bg-white p-3 rounded border border-emerald-100 space-y-2">
+                                            <div class="font-bold text-blue-950">2. استيراد الزبائن والموردين</div>
+                                            <div class="text-[11px] text-slate-500">الأعمدة: الاسم، النوع (زبون/مورد)، الرصيد ($)، الهاتف، العنوان، المجموعة، المندوب</div>
+                                            <div class="flex flex-wrap gap-2">
+                                                <button type="button" @click="downloadPartiesCsvTemplate()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-2.5 py-1.5 rounded font-bold">تحميل نموذج Excel/CSV</button>
+                                                <label class="bg-blue-900 hover:bg-blue-800 text-white px-3 py-1.5 rounded font-bold cursor-pointer">
+                                                    <i class="fa-solid fa-upload ml-1"></i> استيراد الزبائن/الموردين
+                                                    <input type="file" accept=".csv" @change="importPartiesCSV($event)" class="hidden">
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
                                                                 <div class="md:col-span-2 bg-blue-50 p-4 rounded border border-blue-200 flex flex-wrap items-center justify-between gap-3">
                                     <div>
                                         <h4 class="font-bold text-sm text-blue-950">إعدادات شكل الفاتورة والطباعة والحسم</h4>
@@ -6753,6 +6784,144 @@
                         this.logActivity('إضافة', 'مزامنة', `استيراد ${imported} حركة بنكية/متجر عبر CSV`);
                         this.saveState();
                         this.notify(`تم استيراد ${imported} حركة بنكية/متجر بنجاح.`);
+                        e.target.value = '';
+                    };
+                    reader.readAsText(file);
+                },
+
+                downloadMaterialsCsvTemplate() {
+                    this.exportToCSV(
+                        'Materials_Template.csv',
+                        ['اسم المادة', 'الفئة', 'الكمية', 'سعر الشراء', 'سعر المبيع', 'العملة (USD/SYP)', 'الباركود'],
+                        [['باراسيتامول 500', 'أدوية', '100', '1.50', '2.25', 'USD', '6210000001']]
+                    );
+                },
+
+                downloadPartiesCsvTemplate() {
+                    this.exportToCSV(
+                        'Parties_Template.csv',
+                        ['الاسم', 'النوع (زبون/مورد)', 'الرصيد الافتتاحي ($)', 'الهاتف', 'العنوان', 'المجموعة', 'المندوب'],
+                        [['صيدلية الشفاء', 'زبون', '250', '+963991000000', 'حلب', 'الصيدليات', 'مندوب عام']]
+                    );
+                },
+
+                importMaterialsCSV(e) {
+                    if (this.guardWriteAction()) return;
+                    const file = e.target && e.target.files && e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const lines = String(ev.target.result || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+                        const rate = this.exchangeRate || 1;
+                        let count = 0;
+                        lines.slice(1).forEach((line, i) => {
+                            const cols = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+                            const name = cols[0];
+                            if (!name) return;
+                            const cat = cols[1] || (this.materialCategories[0] || 'أدوية');
+                            if (!this.materialCategories.includes(cat)) this.materialCategories.push(cat);
+                            const qty = parseFloat(cols[2]) || 0;
+                            const buy = parseFloat(cols[3]) || 0;
+                            const sell = parseFloat(cols[4]) || 0;
+                            const curr = (cols[5] || 'USD').toUpperCase() === 'SYP' ? 'SYP' : 'USD';
+                            const barcode = cols[6] || '';
+                            const buyUSD = curr === 'SYP' ? (buy / rate) : buy;
+                            const sellUSD = curr === 'SYP' ? (sell / rate) : sell;
+
+                            const existing = this.materials.find(m => m.name === name || (barcode && m.barcode === barcode));
+                            if (existing) {
+                                existing.qty += qty;
+                                existing.baseCurrency = curr;
+                                existing.baseBuyPrice = buy;
+                                existing.baseSellPrice = sell;
+                                existing.lastBuyUSD = buyUSD;
+                                existing.sellUSD = sellUSD;
+                                if (barcode) existing.barcode = barcode;
+                            } else {
+                                this.materials.push({
+                                    id: String(Date.now() + i),
+                                    name,
+                                    barcode,
+                                    category: cat,
+                                    qty,
+                                    baseCurrency: curr,
+                                    baseBuyPrice: buy,
+                                    baseSellPrice: sell,
+                                    lastBuyUSD: buyUSD,
+                                    sellUSD: sellUSD,
+                                    expiryDate: '',
+                                    batchNo: '',
+                                    minQty: 5
+                                });
+                            }
+                            count++;
+                        });
+                        this.logActivity('إضافة', 'مادة', `استيراد ${count} مادة عبر ملف CSV`);
+                        this.saveState();
+                        this.notify(`تم استيراد ${count} مادة بنجاح.`);
+                        e.target.value = '';
+                    };
+                    reader.readAsText(file);
+                },
+
+                importPartiesCSV(e) {
+                    if (this.guardWriteAction()) return;
+                    const file = e.target && e.target.files && e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const lines = String(ev.target.result || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+                        const today = new Date().toLocaleDateString('ar-SY');
+                        let count = 0;
+                        lines.slice(1).forEach((line, i) => {
+                            const cols = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+                            const name = cols[0];
+                            if (!name) return;
+                            const isSupplier = (cols[1] || '').includes('مورد');
+                            const category = isSupplier ? 'الموردون والذمم الدائنة' : 'الزبائن والذمم المدينة';
+                            const openBal = parseFloat(cols[2]) || 0;
+                            const signedBal = isSupplier && openBal > 0 ? -openBal : openBal;
+                            const phone = cols[3] || '';
+                            const address = cols[4] || '';
+                            const group = cols[5] || '';
+                            const rep = cols[6] || '';
+                            if (group && !this.partyGroups.includes(group)) this.partyGroups.push(group);
+                            if (rep && !this.salesReps.includes(rep)) this.salesReps.push(rep);
+
+                            if (this.accounts.some(a => a.name === name)) return;
+                            const newId = String(Date.now() + i);
+                            const code = String(1000 + this.accounts.length + 1);
+                            this.accounts.push({
+                                id: newId,
+                                code,
+                                name,
+                                category,
+                                group,
+                                salesRep: rep,
+                                phone,
+                                email: '',
+                                address,
+                                notes: 'مستورد من CSV',
+                                currency: 'USD',
+                                balance: signedBal
+                            });
+                            if (Math.abs(signedBal) > 0.001) {
+                                this.ledger.push({
+                                    id: Date.now() + i + Math.random(),
+                                    sourceType: 'opening',
+                                    sourceId: newId,
+                                    accountId: newId,
+                                    date: today,
+                                    desc: 'رصيد افتتاحي مستورد',
+                                    debit: signedBal > 0 ? signedBal : 0,
+                                    credit: signedBal < 0 ? Math.abs(signedBal) : 0
+                                });
+                            }
+                            count++;
+                        });
+                        this.logActivity('إضافة', 'حساب', `استيراد ${count} زبون/مورد عبر ملف CSV`);
+                        this.saveState();
+                        this.notify(`تم استيراد ${count} حساب (زبون/مورد) بنجاح.`);
                         e.target.value = '';
                     };
                     reader.readAsText(file);
