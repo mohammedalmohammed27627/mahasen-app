@@ -278,6 +278,8 @@
                             <button type="button" @click="addNewMaterialCategoryPrompt(); activeMenu = ''" class="w-full text-right px-3 py-1.5 hover:bg-blue-50 flex items-center gap-2"><i class="fa-solid fa-tags text-amber-600 w-4"></i> إضافة فئة مواد جديدة</button>
                             <button type="button" @click="addNewPartyGroupPrompt(); activeMenu = ''" class="w-full text-right px-3 py-1.5 hover:bg-blue-50 flex items-center gap-2"><i class="fa-solid fa-layer-group text-indigo-600 w-4"></i> إضافة مجموعة زبائن/موردين</button>
                             <button type="button" @click="addNewSalesRepPrompt(); activeMenu = ''" class="w-full text-right px-3 py-1.5 hover:bg-blue-50 flex items-center gap-2"><i class="fa-solid fa-user-tie text-blue-900 w-4"></i> إضافة مندوب مبيعات</button>
+                            <button type="button" @click="addNewBranchPrompt(); activeMenu = ''" class="w-full text-right px-3 py-1.5 hover:bg-blue-50 flex items-center gap-2"><i class="fa-solid fa-code-branch text-emerald-700 w-4"></i> إضافة فرع / مستودع</button>
+                            <button type="button" @click="addNewCostCenterPrompt(); activeMenu = ''" class="w-full text-right px-3 py-1.5 hover:bg-blue-50 flex items-center gap-2"><i class="fa-solid fa-bullseye text-rose-700 w-4"></i> إضافة مركز تكلفة</button>
                         </div>
                         <div class="py-0.5">
                             <button type="button" @click="openSection('accounts_tree'); activeMenu = ''" class="w-full text-right px-3 py-1.5 hover:bg-blue-50 flex items-center gap-2"><i class="fa-solid fa-sitemap text-slate-600 w-4"></i> دليل وشجرة الحسابات</button>
@@ -483,6 +485,7 @@
                 <button @click="openSection('sales')" :class="activeSection === 'sales' ? 'active' : ''" class="ameen-tab px-4 py-2">الفواتير والمرتجعات</button>
                 <button @click="openSection('vouchers')" :class="activeSection === 'vouchers' ? 'active' : ''" class="ameen-tab px-4 py-2">السندات وقيود اليومية</button>
                 <button x-show="userRole === 'admin'" @click="openSection('payroll')" :class="activeSection === 'payroll' ? 'active' : ''" class="ameen-tab px-4 py-2">الرواتب والأجور</button>
+                <button x-show="userRole === 'admin'" @click="openSection('manufacturing')" :class="activeSection === 'manufacturing' ? 'active' : ''" class="ameen-tab px-4 py-2">التصنيع وحساب الكلف</button>
                 <button @click="openSection('statements')" :class="activeSection === 'statements' ? 'active' : ''" class="ameen-tab px-4 py-2">كشوف الحسابات</button>
                 <button x-show="userRole === 'admin'" @click="openSection('financial_analysis')" :class="activeSection === 'financial_analysis' ? 'active' : ''" class="ameen-tab px-4 py-2">التحاليل والقوائم المالية</button>
                 <button @click="openSection('settings')" :class="activeSection === 'settings' ? 'active' : ''" class="ameen-tab px-4 py-2">المزامنة وتدوير السنة</button>
@@ -517,6 +520,7 @@
                                 <li><button @click="openSection('statements')" class="w-full text-right hover:bg-blue-50 hover:text-blue-900 p-1.5 rounded flex items-center gap-2"><i class="fa-solid fa-file-lines text-amber-500"></i> كشف حساب تفصيلي</button></li>
                                 <li><button @click="openSection('inventory_count')" class="w-full text-right hover:bg-blue-50 hover:text-blue-900 p-1.5 rounded flex items-center gap-2"><i class="fa-solid fa-clipboard-check text-amber-500"></i> جرد المواد</button></li>
                                 <li x-show="userRole === 'admin'"><button @click="openSection('payroll')" class="w-full text-right hover:bg-blue-50 hover:text-blue-900 p-1.5 rounded flex items-center gap-2"><i class="fa-solid fa-money-check-dollar text-amber-500"></i> الرواتب والأجور</button></li>
+                                <li x-show="userRole === 'admin'"><button @click="openSection('manufacturing')" class="w-full text-right hover:bg-blue-50 hover:text-blue-900 p-1.5 rounded flex items-center gap-2"><i class="fa-solid fa-industry text-amber-500"></i> التصنيع وحساب الكلف</button></li>
                                 <li><button @click="openSection('financial_analysis')" class="w-full text-right hover:bg-blue-50 hover:text-blue-900 p-1.5 rounded flex items-center gap-2"><i class="fa-solid fa-chart-pie text-amber-500"></i> التحاليل والقوائم المالية</button></li>
                                 <li><button @click="showAccountModal = true" class="w-full text-right hover:bg-blue-50 hover:text-blue-900 p-1.5 rounded flex items-center gap-2"><i class="fa-solid fa-plus-circle text-amber-500"></i> إضافة حساب جديد</button></li>
                             </ul>
@@ -620,6 +624,13 @@
                                         <i class="fa-solid fa-clipboard-check text-3xl mb-2 text-amber-300"></i>
                                         <span class="font-bold text-sm">جرد المواد</span>
                                         <span class="text-[10px] opacity-80">جرد كلي أو حسب الفئة والتاريخ</span>
+                                    </div>
+
+                                    <!-- التصنيع وحساب الكلف -->
+                                    <div x-show="userRole === 'admin'" @click="openSection('manufacturing')" class="ameen-tile p-4 flex flex-col items-center justify-center text-center h-28">
+                                        <i class="fa-solid fa-industry text-3xl mb-2 text-amber-300"></i>
+                                        <span class="font-bold text-sm">التصنيع وحساب الكلف</span>
+                                        <span class="text-[10px] opacity-80">تكلفة المواد الخام والإنتاج</span>
                                     </div>
 
                                     <!-- الرواتب والأجور -->
@@ -1423,6 +1434,11 @@
                                             <input type="password" x-model="pwForm.confirm" placeholder="••••••••" class="w-full border border-slate-300 rounded p-2 bg-white">
                                         </div>
                                     </div>
+                                    <div x-show="accessMode !== 'guest'" class="flex flex-wrap items-center gap-3 pt-1 border-t border-slate-200">
+                                        <label class="font-bold text-slate-700">قفل ومنع التعديل/الحذف قبل تاريخ (الرقابة):</label>
+                                        <input type="date" x-model="auditLockDate" @change="saveAuditLockDate()" class="border border-slate-300 rounded px-2.5 py-1 bg-white">
+                                        <button type="button" x-show="auditLockDate" @click="auditLockDate = ''; saveAuditLockDate()" class="text-rose-600 font-bold underline">إلغاء القفل</button>
+                                    </div>
                                     <div class="flex flex-wrap items-center gap-3 pt-1 border-t border-slate-200">
                                         <label class="font-bold text-slate-700">مستوى صلاحية هذا الحساب:</label>
                                         <select x-model="userRole" @change="saveUserRole()" class="border border-slate-300 rounded px-3 py-1.5 bg-white font-bold text-blue-950">
@@ -1515,6 +1531,17 @@
                                             </tbody>
                                         </table>
                                     </div>
+                                </div>
+
+                                                                <div class="md:col-span-2 bg-indigo-50 p-4 rounded border border-indigo-200 flex flex-wrap items-center justify-between gap-3">
+                                    <div>
+                                        <h4 class="font-bold text-sm text-indigo-950"><i class="fa-solid fa-building-columns ml-1"></i> استيراد كشف بنك أو طلبات متجر إلكتروني (CSV)</h4>
+                                        <p class="text-slate-600 mt-0.5">استورد ملف CSV يحتوي على أعمدة: (التاريخ، البيان، المبلغ) ليتم تحويله تلقائياً إلى سندات قبض/دفع في حساب المصرف.</p>
+                                    </div>
+                                    <label class="bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2 rounded font-bold cursor-pointer">
+                                        <i class="fa-solid fa-file-csv ml-1"></i> اختيار ملف CSV للاستيراد
+                                        <input type="file" accept=".csv" @change="importBankCSV($event)" class="hidden">
+                                    </label>
                                 </div>
 
                                                                 <div class="md:col-span-2 bg-blue-50 p-4 rounded border border-blue-200 flex flex-wrap items-center justify-between gap-3">
@@ -1648,6 +1675,29 @@
                                                     <tr class="bg-emerald-50 font-extrabold text-emerald-900"><td class="p-2.5">صافي حقوق الملكية ورأس المال العامل</td><td class="p-2.5 font-mono" x-text="formatMoney(financialMetrics().workingCapital)"></td></tr>
                                                 </tbody>
                                             </table>
+                                        </div>
+
+                                        <!-- قائمة التدفقات النقدية والضرائب -->
+                                        <div class="lg:col-span-2 border border-slate-300 rounded-lg overflow-hidden">
+                                            <div class="bg-emerald-900 text-white px-4 py-2.5 font-bold text-sm">قائمة التدفقات النقدية الفورية وملخص الضرائب والفروع</div>
+                                            <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x md:divide-x-reverse divide-slate-200">
+                                                <table class="w-full text-right">
+                                                    <tbody class="divide-y divide-slate-200">
+                                                        <tr class="bg-emerald-50/70 font-bold text-emerald-950"><td colspan="2" class="p-2">التدفقات النقدية (الداخلة والخارجة)</td></tr>
+                                                        <tr><td class="p-2.5">إجمالي المقبوضات النقدية (فواتير نقدية + سندات قبض)</td><td class="p-2.5 font-mono font-bold text-emerald-700" x-text="formatMoney(cashFlowMetrics().inflows)"></td></tr>
+                                                        <tr><td class="p-2.5">إجمالي المدفوعات النقدية (مشتريات نقدية + سندات دفع ومصاريف)</td><td class="p-2.5 font-mono font-bold text-red-600" x-text="formatMoney(cashFlowMetrics().outflows)"></td></tr>
+                                                        <tr class="bg-blue-50 font-extrabold text-blue-950"><td class="p-2.5">صافي التدفق النقدي للفترة</td><td class="p-2.5 font-mono" x-text="formatMoney(cashFlowMetrics().netCashFlow)"></td></tr>
+                                                    </tbody>
+                                                </table>
+                                                <table class="w-full text-right">
+                                                    <tbody class="divide-y divide-slate-200">
+                                                        <tr class="bg-indigo-50/70 font-bold text-indigo-950"><td colspan="2" class="p-2">الملخص الضريبي (VAT)</td></tr>
+                                                        <tr><td class="p-2.5">ضريبة المبيعات المحصلة (المخرجات)</td><td class="p-2.5 font-mono font-bold text-indigo-800" x-text="formatMoney(cashFlowMetrics().salesTaxUSD)"></td></tr>
+                                                        <tr><td class="p-2.5">ضريبة المشتريات المدفوعة (المدخلات)</td><td class="p-2.5 font-mono font-bold text-slate-700" x-text="formatMoney(cashFlowMetrics().purchaseTaxUSD)"></td></tr>
+                                                        <tr class="bg-amber-50 font-extrabold text-amber-950"><td class="p-2.5">صافي الضريبة المستحقة</td><td class="p-2.5 font-mono" x-text="formatMoney(cashFlowMetrics().salesTaxUSD - cashFlowMetrics().purchaseTaxUSD)"></td></tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
                                         </div>
                                     </div>
                                 </template>
@@ -2288,6 +2338,121 @@
                                 </div>
                             </div>
                         </template>
+
+                        <!-- 12. قسم التصنيع وحساب تكاليف المواد (BOM & Cost Accounting) -->
+                        <template x-if="activeSection === 'manufacturing'">
+                            <div class="space-y-5 text-xs">
+                                <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-4 space-y-4">
+                                    <h3 class="font-extrabold text-sm text-indigo-950 flex items-center gap-2">
+                                        <i class="fa-solid fa-industry text-indigo-700"></i>
+                                        <span>أمر تصنيع جديد وحساب تكلفة المنتج النهائي</span>
+                                    </h3>
+
+                                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-white p-3.5 rounded border border-indigo-100">
+                                        <div class="sm:col-span-2">
+                                            <label class="block font-bold mb-1">المنتج النهائي المصنّع</label>
+                                            <select x-model="newMfg.outputMatId" class="w-full border border-slate-300 rounded p-2 bg-white font-bold">
+                                                <option value="">-- اختر المادة المنتجة --</option>
+                                                <template x-for="m in materials" :key="'out-' + m.id">
+                                                    <option :value="m.id" x-text="m.name + ' (الحالي: ' + m.qty + ')'"></option>
+                                                </template>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block font-bold mb-1">الكمية المنتجة</label>
+                                            <input type="number" min="1" x-model.number="newMfg.outputQty" class="w-full border border-slate-300 rounded p-2 bg-white font-bold text-center">
+                                        </div>
+                                        <div>
+                                            <label class="block font-bold mb-1">تكاليف تشغيل/عمالة إضافية ($)</label>
+                                            <input type="number" min="0" step="0.01" x-model.number="newMfg.overheadUSD" class="w-full border border-slate-300 rounded p-2 bg-white font-bold text-center">
+                                        </div>
+                                    </div>
+
+                                    <!-- المواد الخام المستهلكة في التصنيع -->
+                                    <div class="bg-white p-3.5 rounded border border-indigo-100 space-y-2">
+                                        <div class="flex justify-between items-center">
+                                            <span class="font-bold text-blue-950">المواد الخام / الأولية المستهلكة</span>
+                                            <button type="button" @click="addMfgRawLine()" class="bg-blue-900 hover:bg-blue-800 text-white px-2.5 py-1 rounded font-bold">+ إضافة مادة خام</button>
+                                        </div>
+                                        <table class="w-full text-right border border-slate-200">
+                                            <thead class="bg-slate-100 font-bold">
+                                                <tr>
+                                                    <th class="p-2">المادة الخام</th>
+                                                    <th class="p-2 text-center">الكمية المستهلكة</th>
+                                                    <th class="p-2 text-center">تكلفة الوحدة ($)</th>
+                                                    <th class="p-2 text-center">إجمالي الكلفة ($)</th>
+                                                    <th class="p-2 text-center">حذف</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="divide-y divide-slate-200">
+                                                <template x-for="(raw, rIdx) in newMfg.rawItems" :key="raw.rowId">
+                                                    <tr>
+                                                        <td class="p-2">
+                                                            <select x-model="raw.matId" @change="onSelectMfgRaw(raw)" class="w-full border border-slate-300 rounded p-1.5 bg-white">
+                                                                <option value="">-- اختر المادة الخام --</option>
+                                                                <template x-for="m in materials" :key="'raw-' + m.id">
+                                                                    <option :value="m.id" x-text="m.name + ' (متوفر: ' + m.qty + ')'"></option>
+                                                                </template>
+                                                            </select>
+                                                        </td>
+                                                        <td class="p-2 text-center">
+                                                            <input type="number" min="0" step="0.01" x-model.number="raw.qty" class="w-20 text-center border border-slate-300 rounded p-1">
+                                                        </td>
+                                                        <td class="p-2 text-center font-mono" x-text="(Number(raw.unitCostUSD) || 0).toFixed(2) + ' $'"></td>
+                                                        <td class="p-2 text-center font-mono font-bold text-blue-950" x-text="((Number(raw.qty)||0) * (Number(raw.unitCostUSD)||0)).toFixed(2) + ' $'"></td>
+                                                        <td class="p-2 text-center">
+                                                            <button type="button" @click="newMfg.rawItems.splice(rIdx, 1)" class="text-red-600 font-bold">✕</button>
+                                                        </td>
+                                                    </tr>
+                                                </template>
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <!-- ملخص التكاليف وتنفيذ التصنيع -->
+                                    <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded border border-indigo-200">
+                                        <div class="flex flex-wrap gap-4 font-extrabold">
+                                            <span>كلفة المواد الخام: <strong class="text-blue-900" x-text="formatMoney(mfgRawTotalUSD())"></strong></span>
+                                            <span>التكلفة الإجمالية: <strong class="text-indigo-900" x-text="formatMoney(mfgTotalCostUSD())"></strong></span>
+                                            <span>تكلفة الوحدة المنتجة: <strong class="text-emerald-700 text-sm" x-text="formatMoney(mfgUnitCostUSD())"></strong></span>
+                                        </div>
+                                        <button type="button" @click="executeManufacturingOrder()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2 rounded font-bold shadow">
+                                            اعتماد أمر التصنيع وتحديث المخزون والكلفة
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- سجل أوامر التصنيع -->
+                                <div class="border border-slate-300 rounded overflow-hidden">
+                                    <div class="bg-slate-100 px-3 py-2 font-bold text-blue-950 border-b">سجل أوامر التصنيع وحساب الكلف</div>
+                                    <table class="w-full text-right">
+                                        <thead class="bg-slate-50 border-b font-bold">
+                                            <tr>
+                                                <th class="p-2.5">التاريخ</th>
+                                                <th class="p-2.5">المنتج النهائي</th>
+                                                <th class="p-2.5">الكمية المنتجة</th>
+                                                <th class="p-2.5">كلفة المواد + المصاريف</th>
+                                                <th class="p-2.5">تكلفة الوحدة</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-200">
+                                            <template x-for="ord in manufacturingOrders" :key="ord.id">
+                                                <tr class="hover:bg-blue-50/40">
+                                                    <td class="p-2.5" x-text="ord.date"></td>
+                                                    <td class="p-2.5 font-bold text-blue-950" x-text="ord.outputName"></td>
+                                                    <td class="p-2.5 font-bold text-indigo-700" x-text="ord.outputQty"></td>
+                                                    <td class="p-2.5 font-mono" x-text="formatMoney(ord.totalCostUSD)"></td>
+                                                    <td class="p-2.5 font-mono font-bold text-emerald-700" x-text="formatMoney(ord.unitCostUSD)"></td>
+                                                </tr>
+                                            </template>
+                                            <template x-if="manufacturingOrders.length === 0">
+                                                <tr><td colspan="5" class="p-5 text-center text-slate-400">لا توجد أوامر تصنيع مسجلة بعد.</td></tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </template>
                     </div>
                 </div>
             </div>
@@ -2545,6 +2710,24 @@
                                     </template>
                                 </select>
                                 <button type="button" @click="addNewSalesRepPrompt()" title="إضافة مندوب جديد" class="bg-amber-500 text-white px-1.5 py-0.5 rounded font-bold">+</button>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <span class="text-slate-500 font-bold">الفرع:</span>
+                                <select x-model="currentInvoice.branch" class="border border-slate-300 rounded px-2 py-1 bg-slate-50 font-semibold">
+                                    <template x-for="br in branches" :key="br">
+                                        <option :value="br" x-text="br"></option>
+                                    </template>
+                                </select>
+                                <button type="button" @click="addNewBranchPrompt()" title="إضافة فرع/مستودع جديد" class="bg-amber-500 text-white px-1.5 py-0.5 rounded font-bold">+</button>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <span class="text-slate-500 font-bold">مركز التكلفة:</span>
+                                <select x-model="currentInvoice.costCenter" class="border border-slate-300 rounded px-2 py-1 bg-slate-50 font-semibold">
+                                    <template x-for="cc in costCenters" :key="cc">
+                                        <option :value="cc" x-text="cc"></option>
+                                    </template>
+                                </select>
+                                <button type="button" @click="addNewCostCenterPrompt()" title="إضافة مركز تكلفة جديد" class="bg-amber-500 text-white px-1.5 py-0.5 rounded font-bold">+</button>
                             </div>
                             <div class="flex items-center gap-1.5">
                                 <span class="text-slate-500 font-bold">طريقة الدفع:</span>
@@ -2872,6 +3055,21 @@
                                         </div>
                                     </div>
                                 </template>
+                                <template x-if="invoiceSettings.enableTax">
+                                    <div class="space-y-1 border-b border-slate-200 pb-1.5">
+                                        <div class="flex items-center justify-between gap-2 text-xs">
+                                            <span class="font-bold text-indigo-800">الضريبة (VAT %):</span>
+                                            <div class="flex items-center gap-1">
+                                                <input type="number" min="0" max="100" step="0.5" x-model.number="currentInvoice.taxPct" class="w-16 border border-slate-300 rounded px-1.5 py-0.5 text-center font-bold bg-white">
+                                                <span class="font-bold text-slate-600">%</span>
+                                            </div>
+                                        </div>
+                                        <div x-show="invoiceTaxInCurrency() > 0" class="text-[11px] font-bold text-indigo-700 flex items-center justify-between">
+                                            <span>قيمة الضريبة:</span>
+                                            <span class="font-mono" x-text="'+ ' + formatInvoiceMoney(invoiceTaxInCurrency())"></span>
+                                        </div>
+                                    </div>
+                                </template>
                                 <div class="text-sm font-extrabold text-blue-950 flex items-center justify-between gap-4">
                                     <span>الإجمالي النهائي (رقماً):</span>
                                     <span class="font-mono text-base" x-text="formatInvoiceMoney(invoiceTotalInCurrency())"></span>
@@ -3016,6 +3214,14 @@
                                     <input type="checkbox" x-model="invoiceSettings.enableItemNotes" class="rounded">
                                     <span>إظهار عمود الملاحظات لكل مادة في الجدول</span>
                                 </label>
+                                <label class="flex items-center gap-2 font-bold cursor-pointer">
+                                    <input type="checkbox" x-model="invoiceSettings.enableTax" class="rounded">
+                                    <span>تفعيل احتساب الضريبة التلقائي (VAT %)</span>
+                                </label>
+                                <div x-show="invoiceSettings.enableTax" class="flex items-center gap-2 font-bold">
+                                    <span>نسبة الضريبة الافتراضية (%):</span>
+                                    <input type="number" min="0" max="100" step="0.5" x-model.number="invoiceSettings.defaultTaxPct" class="w-20 text-center border border-slate-300 rounded p-1 bg-white">
+                                </div>
                                 <label class="flex items-center gap-2 font-bold cursor-pointer">
                                     <input type="checkbox" x-model="invoiceSettings.showTotalInWords" class="rounded">
                                     <span>إظهار المجموع كتابةً (التفقيط)</span>
@@ -3599,6 +3805,11 @@
                 materialCategories: ['أدوية', 'مستلزمات طبية', 'مستحضرات تجميل'],
                 partyGroups: ['عملاء التجزئة', 'عملاء الجملة', 'الصيدليات', 'المستشفيات', 'موردون محليون'],
                 salesReps: ['مندوب عام'],
+                branches: ['الفرع الرئيسي / المستودع العام'],
+                costCenters: ['مركز التكلفة العام'],
+                auditLockDate: '',
+                manufacturingOrders: [],
+                newMfg: { outputMatId: '', outputQty: 1, overheadUSD: 0, rawItems: [{ rowId: 1, matId: '', qty: 1, unitCostUSD: 0 }] },
                 analysisTab: 'ratios',
                 analysisCategoryFilter: '',
                 selectedRepFilter: '',
@@ -3648,6 +3859,7 @@
                     inventory_count: 'جرد المواد والمستودع (كلي / حسب الفئة والتاريخ)',
                     party_balances: 'أرصدة الزبائن والموردين حسب المندوب والمجموعة',
                     payroll: 'الرواتب والأجور وحساب عمولات المناديب',
+                    manufacturing: 'التصنيع وحساب تكاليف المواد والإنتاج',
                     financial_analysis: 'التحاليل والقوائم المالية وتقارير المناديب'
                 },
 
@@ -3713,6 +3925,8 @@
                     enableNotes: true,
                     enableItemDiscount: true,
                     enableItemNotes: true,
+                    enableTax: false,
+                    defaultTaxPct: 0,
                     defaultNote: '',
                     showTotalInWords: true,
                     showSignature: true,
@@ -3779,10 +3993,17 @@
                     return this.accessMode === 'guest';
                 },
 
-                guardWriteAction() {
+                guardWriteAction(recordDate = '') {
                     if (this.isReadOnly()) {
                         this.notify('وضع الضيف: للقراءة فقط — لا يمكنك التعديل أو الحفظ أو الحذف.', 'error');
                         return true;
+                    }
+                    if (this.auditLockDate && recordDate) {
+                        const ymd = this.parseDateToYMD(recordDate);
+                        if (ymd && ymd <= this.auditLockDate) {
+                            this.notify(`الفترة مقفلة رقابياً قبل تاريخ ${this.auditLockDate} — لا يمكن التعديل أو الحذف.`, 'error');
+                            return true;
+                        }
                     }
                     return false;
                 },
@@ -3996,6 +4217,10 @@
                         this.materialCategories = d.materialCategories && d.materialCategories.length ? d.materialCategories : ['أدوية', 'مستلزمات طبية', 'مستحضرات تجميل'];
                         this.partyGroups = d.partyGroups && d.partyGroups.length ? d.partyGroups : ['عملاء التجزئة', 'عملاء الجملة', 'الصيدليات', 'المستشفيات', 'موردون محليون'];
                         this.salesReps = d.salesReps && d.salesReps.length ? d.salesReps : ['مندوب عام'];
+                        this.branches = d.branches && d.branches.length ? d.branches : ['الفرع الرئيسي / المستودع العام'];
+                        this.costCenters = d.costCenters && d.costCenters.length ? d.costCenters : ['مركز التكلفة العام'];
+                        this.auditLockDate = d.auditLockDate || '';
+                        this.manufacturingOrders = d.manufacturingOrders || [];
                         this.exchangeRate = d.exchangeRate || 14350;
                     } else {
                         this.accounts = this.defaultChartOfAccounts();
@@ -4008,6 +4233,7 @@
                         this.activityLogs = [];
                         this.categoryCommissions = {};
                         this.repBaseSalaries = {};
+                        this.manufacturingOrders = [];
                         this.saveState();
                     }
                 },
@@ -4025,6 +4251,10 @@
                         deletedItems: this.deletedItems,
                         activityLogs: this.activityLogs,
                         categoryCommissions: this.categoryCommissions,
+                        branches: this.branches,
+                        costCenters: this.costCenters,
+                        auditLockDate: this.auditLockDate,
+                        manufacturingOrders: this.manufacturingOrders,
                         repBaseSalaries: this.repBaseSalaries,
                         materialCategories: this.materialCategories,
                         partyGroups: this.partyGroups,
@@ -4288,6 +4518,8 @@
                         enableNotes: true,
                     enableItemDiscount: true,
                     enableItemNotes: true,
+                    enableTax: false,
+                    defaultTaxPct: 0,
                         defaultNote: '',
                         showTotalInWords: true,
                         showSignature: true,
@@ -4980,6 +5212,9 @@
                         currency: this.displayCurrency || 'USD',
                         partyId: '',
                         salesRep: this.salesReps[0] || 'مندوب عام',
+                        branch: this.branches[0] || 'الفرع الرئيسي / المستودع العام',
+                        costCenter: this.costCenters[0] || 'مركز التكلفة العام',
+                        taxPct: this.invoiceSettings.enableTax ? (Number(this.invoiceSettings.defaultTaxPct) || 0) : 0,
                         paymentAccountId: 'credit',
                         discountType: 'amount',
                         discountValue: 0,
@@ -5023,6 +5258,9 @@
                         currency: invCurr,
                         partyId: inv.partyId || '',
                         salesRep: inv.salesRep || (this.salesReps[0] || 'مندوب عام'),
+                        branch: inv.branch || (this.branches[0] || 'الفرع الرئيسي / المستودع العام'),
+                        costCenter: inv.costCenter || (this.costCenters[0] || 'مركز التكلفة العام'),
+                        taxPct: Number(inv.taxPct) || 0,
                         paymentAccountId: inv.paymentAccountId || 'credit',
                         discountType: inv.discountType || 'amount',
                         discountValue: Number(inv.discountValue) || 0,
@@ -5110,8 +5348,15 @@
                     return Math.min(sub, val);
                 },
 
+                invoiceTaxInCurrency() {
+                    if (!this.invoiceSettings.enableTax) return 0;
+                    const taxable = Math.max(0, this.invoiceSubtotalInCurrency() - this.invoiceDiscountInCurrency());
+                    const pct = Math.max(0, Number(this.currentInvoice.taxPct) || 0);
+                    return taxable * (pct / 100);
+                },
+
                 invoiceTotalInCurrency() {
-                    return Math.max(0, this.invoiceSubtotalInCurrency() - this.invoiceDiscountInCurrency());
+                    return Math.max(0, (this.invoiceSubtotalInCurrency() - this.invoiceDiscountInCurrency()) + this.invoiceTaxInCurrency());
                 },
 
                 invoiceTotalUSD() {
@@ -5120,7 +5365,7 @@
                 },
 
                 saveInvoice() {
-                    if (this.guardWriteAction()) return;
+                    if (this.guardWriteAction(this.currentInvoice.date)) return;
                     const rate = this.exchangeRate || 1;
                     const invCurr = this.currentInvoice.currency || 'USD';
                     const validItems = this.currentInvoice.items
@@ -5151,6 +5396,7 @@
 
                     if (isEdit) {
                         const oldInv = this.invoices[this.viewingInvoiceIndex];
+                        if (this.guardWriteAction(oldInv.date)) return;
                         (oldInv.items || []).forEach(oldItem => {
                             const mat = this.materials.find(m => m.id === oldItem.matId);
                             if (!mat) return;
@@ -5167,7 +5413,9 @@
                     const subUSD = validItems.reduce((s, i) => s + i.netUSD, 0);
                     const discRaw = this.invoiceDiscountInCurrency();
                     const discUSD = invCurr === 'SYP' ? (discRaw / rate) : discRaw;
-                    const total = Math.max(0, subUSD - discUSD);
+                    const taxRaw = this.invoiceTaxInCurrency();
+                    const taxUSD = invCurr === 'SYP' ? (taxRaw / rate) : taxRaw;
+                    const total = Math.max(0, (subUSD - discUSD) + taxUSD);
                     const today = this.currentInvoice.date || new Date().toLocaleDateString('ar-SY');
 
                     validItems.forEach(item => {
@@ -5230,6 +5478,10 @@
                         partyName: party.name,
                         partyGroup: party.group || '',
                         salesRep: this.currentInvoice.salesRep || (this.salesReps[0] || 'مندوب عام'),
+                        branch: this.currentInvoice.branch || (this.branches[0] || 'الفرع الرئيسي / المستودع العام'),
+                        costCenter: this.currentInvoice.costCenter || (this.costCenters[0] || 'مركز التكلفة العام'),
+                        taxPct: Number(this.currentInvoice.taxPct) || 0,
+                        taxUSD: taxUSD,
                         paymentAccountId: this.currentInvoice.paymentAccountId,
                         discountType: this.currentInvoice.discountType || 'amount',
                         discountValue: Number(this.currentInvoice.discountValue) || 0,
@@ -5310,6 +5562,7 @@
                         const idx = this.invoices.findIndex(i => i.id === targetId);
                         if (idx === -1) return;
                         const inv = this.invoices[idx];
+                        if (this.guardWriteAction(inv.date)) return;
                         const oldLedger = this.ledger.filter(l => l.sourceType === 'invoice' && l.sourceId === inv.id);
                         (inv.items || []).forEach(it => {
                             const mat = this.materials.find(m => m.id === it.matId);
@@ -5342,6 +5595,7 @@
                         const idx = this.vouchers.findIndex(v => v.id === targetId);
                         if (idx === -1) return;
                         const v = this.vouchers[idx];
+                        if (this.guardWriteAction(v.date)) return;
                         const oldLedger = this.ledger.filter(l => l.sourceType === 'voucher' && l.sourceId === v.id);
                         this.reverseLedgerBySource('voucher', v.id);
                         this.deletedItems.unshift({
@@ -5364,6 +5618,7 @@
                         const idx = this.journalEntries.findIndex(j => j.id === targetId);
                         if (idx === -1) return;
                         const j = this.journalEntries[idx];
+                        if (this.guardWriteAction(j.date)) return;
                         const oldLedger = this.ledger.filter(l => l.sourceType === 'journal' && l.sourceId === j.id);
                         this.reverseLedgerBySource('journal', j.id);
                         this.deletedItems.unshift({
@@ -5590,7 +5845,7 @@
                 },
 
                 saveJournalEntry() {
-                    if (this.guardWriteAction()) return;
+                    if (this.guardWriteAction(this.newJournal.date)) return;
                     const activeLines = this.newJournal.lines.filter(l => (Number(l.debit) || 0) > 0 || (Number(l.credit) || 0) > 0);
                     if (activeLines.length < 2) {
                         this.notify('يجب إدخال سطرين على الأقل (مدين ودائن) في قيد اليومية.', 'error');
@@ -5852,6 +6107,14 @@
                         if (this.showInvoiceModal) this.currentInvoice.salesRep = clean;
                         if (this.showAccountModal) this.newAccount.salesRep = clean;
                         this.notify(`تمت إضافة المندوب: ${clean}`);
+                    } else if (mode === 'branch') {
+                        if (!this.branches.includes(clean)) this.branches.push(clean);
+                        if (this.showInvoiceModal) this.currentInvoice.branch = clean;
+                        this.notify(`تمت إضافة الفرع/المستودع: ${clean}`);
+                    } else if (mode === 'cost_center') {
+                        if (!this.costCenters.includes(clean)) this.costCenters.push(clean);
+                        if (this.showInvoiceModal) this.currentInvoice.costCenter = clean;
+                        this.notify(`تمت إضافة مركز التكلفة: ${clean}`);
                     }
                     this.quickInputModal.show = false;
                     this.saveState();
@@ -6417,6 +6680,144 @@
                     this.exportToCSV('Payroll_Commissions.csv', ['المندوب', 'إجمالي المبيعات ($)', 'الراتب الثابت ($)', 'العمولة ($)', 'المجموع النهائي ($)'], rows);
                 },
 
+                addNewBranchPrompt() {
+                    if (this.guardWriteAction()) return;
+                    this.quickInputModal = { show: true, mode: 'branch', title: 'إضافة فرع أو مستودع جديد', placeholder: 'مثال: فرع دمشق / مستودع 2...', value: '' };
+                },
+
+                addNewCostCenterPrompt() {
+                    if (this.guardWriteAction()) return;
+                    this.quickInputModal = { show: true, mode: 'cost_center', title: 'إضافة مركز تكلفة جديد', placeholder: 'مثال: قسم التجميل / قسم المبيعات...', value: '' };
+                },
+
+                saveAuditLockDate() {
+                    if (this.isReadOnly()) return;
+                    this.logActivity('إعدادات', 'رقابة', this.auditLockDate ? `تفعيل قفل السجلات قبل: ${this.auditLockDate}` : 'إلغاء قفل السجلات');
+                    this.saveState();
+                    this.notify(this.auditLockDate ? `تم قفل التعديل والحذف قبل تاريخ ${this.auditLockDate}.` : 'تم إلغاء قفل الفترة.');
+                },
+
+                cashFlowMetrics() {
+                    const cashIds = new Set(this.accounts.filter(a => a.category === 'الأصول النقدية والمصارف').map(a => a.id));
+                    let inflows = 0, outflows = 0;
+                    this.ledger.forEach(l => {
+                        if (!cashIds.has(l.accountId)) return;
+                        inflows += Number(l.debit) || 0;
+                        outflows += Number(l.credit) || 0;
+                    });
+                    let salesTaxUSD = 0, purchaseTaxUSD = 0;
+                    this.invoices.forEach(inv => {
+                        const t = Number(inv.taxUSD) || 0;
+                        if (inv.type === 'sale') salesTaxUSD += t;
+                        else if (inv.type === 'sale_return') salesTaxUSD -= t;
+                        else if (inv.type === 'purchase') purchaseTaxUSD += t;
+                        else if (inv.type === 'purchase_return') purchaseTaxUSD -= t;
+                    });
+                    return { inflows, outflows, netCashFlow: inflows - outflows, salesTaxUSD, purchaseTaxUSD };
+                },
+
+                importBankCSV(e) {
+                    if (this.guardWriteAction()) return;
+                    const file = e.target && e.target.files && e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const lines = String(ev.target.result || '').split(/\r?\n/).filter(l => l.trim());
+                        const bankAcc = this.accounts.find(a => a.category === 'الأصول النقدية والمصارف' && a.code === '1201') || this.accounts.find(a => a.category === 'الأصول النقدية والمصارف');
+                        const expAcc = this.accounts.find(a => a.category === 'المصاريف التشغيلية') || this.accounts[0];
+                        if (!bankAcc || !expAcc) return;
+                        let imported = 0;
+                        lines.slice(1).forEach((line, i) => {
+                            const cols = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+                            const amt = parseFloat(cols[2]);
+                            if (!amt || isNaN(amt)) return;
+                            const date = cols[0] || new Date().toLocaleDateString('ar-SY');
+                            const note = cols[1] || 'حركة مستوردة من CSV';
+                            const vId = String(Date.now() + i).slice(-6);
+                            const absAmt = Math.abs(amt);
+                            if (amt > 0) {
+                                bankAcc.balance += absAmt;
+                                expAcc.balance -= absAmt;
+                                this.ledger.push({ id: Date.now() + i * 2 + 1, sourceType: 'voucher', sourceId: vId, accountId: bankAcc.id, date, desc: note, debit: absAmt, credit: 0 });
+                                this.ledger.push({ id: Date.now() + i * 2 + 2, sourceType: 'voucher', sourceId: vId, accountId: expAcc.id, date, desc: note, debit: 0, credit: absAmt });
+                                this.vouchers.unshift({ id: vId, type: 'receipt', cashAccountId: bankAcc.id, targetAccountId: expAcc.id, amountUSD: absAmt, note, date });
+                            } else {
+                                bankAcc.balance -= absAmt;
+                                expAcc.balance += absAmt;
+                                this.ledger.push({ id: Date.now() + i * 2 + 1, sourceType: 'voucher', sourceId: vId, accountId: bankAcc.id, date, desc: note, debit: 0, credit: absAmt });
+                                this.ledger.push({ id: Date.now() + i * 2 + 2, sourceType: 'voucher', sourceId: vId, accountId: expAcc.id, date, desc: note, debit: absAmt, credit: 0 });
+                                this.vouchers.unshift({ id: vId, type: 'payment', cashAccountId: bankAcc.id, targetAccountId: expAcc.id, amountUSD: absAmt, note, date });
+                            }
+                            imported++;
+                        });
+                        this.logActivity('إضافة', 'مزامنة', `استيراد ${imported} حركة بنكية/متجر عبر CSV`);
+                        this.saveState();
+                        this.notify(`تم استيراد ${imported} حركة بنكية/متجر بنجاح.`);
+                        e.target.value = '';
+                    };
+                    reader.readAsText(file);
+                },
+
+                addMfgRawLine() {
+                    this.newMfg.rawItems.push({ rowId: Date.now() + Math.random(), matId: '', qty: 1, unitCostUSD: 0 });
+                },
+
+                onSelectMfgRaw(raw) {
+                    const mat = this.materials.find(m => m.id === raw.matId);
+                    raw.unitCostUSD = mat ? (Number(mat.lastBuyUSD) || 0) : 0;
+                },
+
+                mfgRawTotalUSD() {
+                    return (this.newMfg.rawItems || []).reduce((s, r) => s + ((Number(r.qty) || 0) * (Number(r.unitCostUSD) || 0)), 0);
+                },
+
+                mfgTotalCostUSD() {
+                    return this.mfgRawTotalUSD() + (Number(this.newMfg.overheadUSD) || 0);
+                },
+
+                mfgUnitCostUSD() {
+                    const q = Number(this.newMfg.outputQty) || 1;
+                    return q > 0 ? (this.mfgTotalCostUSD() / q) : 0;
+                },
+
+                executeManufacturingOrder() {
+                    if (this.guardWriteAction()) return;
+                    const outMat = this.materials.find(m => m.id === this.newMfg.outputMatId);
+                    const outQty = Number(this.newMfg.outputQty) || 0;
+                    const validRaws = (this.newMfg.rawItems || []).filter(r => r.matId && (Number(r.qty) || 0) > 0);
+                    if (!outMat || outQty <= 0 || validRaws.length === 0) {
+                        this.notify('يرجى تحديد المنتج النهائي والكمية وإضافة مادة خام واحدة على الأقل.', 'error');
+                        return;
+                    }
+                    validRaws.forEach(r => {
+                        const rawMat = this.materials.find(m => m.id === r.matId);
+                        if (rawMat) rawMat.qty -= Number(r.qty) || 0;
+                    });
+                    const totalCost = this.mfgTotalCostUSD();
+                    const unitCost = totalCost / outQty;
+                    outMat.qty = (Number(outMat.qty) || 0) + outQty;
+                    outMat.lastBuyUSD = unitCost;
+                    if (outMat.baseCurrency === 'SYP') {
+                        outMat.baseBuyPrice = Math.round(unitCost * (this.exchangeRate || 1));
+                    } else {
+                        outMat.baseBuyPrice = Number(unitCost.toFixed(4));
+                    }
+                    const ord = {
+                        id: Date.now().toString().slice(-6),
+                        date: new Date().toLocaleDateString('ar-SY'),
+                        outputMatId: outMat.id,
+                        outputName: outMat.name,
+                        outputQty: outQty,
+                        totalCostUSD: totalCost,
+                        unitCostUSD: unitCost
+                    };
+                    this.manufacturingOrders.unshift(ord);
+                    this.newMfg = { outputMatId: '', outputQty: 1, overheadUSD: 0, rawItems: [{ rowId: Date.now(), matId: '', qty: 1, unitCostUSD: 0 }] };
+                    this.logActivity('إضافة', 'تصنيع', `تصنيع ${ord.outputQty} × ${ord.outputName} (كلفة الوحدة: ${this.formatMoney(ord.unitCostUSD)})`);
+                    this.saveState();
+                    this.notify(`تم تنفيذ أمر التصنيع وتحديث المخزون وكلفة الوحدة (${this.formatMoney(unitCost)}).`);
+                },
+
                 calculateNetProfit() {
                     const sales = this.sumInvoices('sale') - this.sumInvoices('sale_return');
                     const purchases = this.sumInvoices('purchase') - this.sumInvoices('purchase_return');
@@ -6755,6 +7156,7 @@
                     this.vouchers = [];
                     this.journalEntries = [];
                     this.deletedItems = [];
+                    this.manufacturingOrders = [];
                     this.saveState();
                     this.showRolloverConfirm = false;
                     this.notify(`تم فتح السنة المالية الجديدة ${nextYear} بنجاح مع ترحيل كافة الأرصدة الختامية.`);
