@@ -75,6 +75,30 @@
         </div>
     </div>
 
+    <!-- قائمة منبثقة بالزر الأيمن لاختيار تسعيرة المادة في الفاتورة -->
+    <div x-show="pricePopup.show" x-cloak @click.outside="pricePopup.show = false"
+         :style="`top: ${pricePopup.y}px; left: ${pricePopup.x}px;`"
+         class="fixed z-[110] bg-white text-slate-800 rounded-lg shadow-2xl border-2 border-blue-900 text-xs min-w-[215px] overflow-hidden">
+        <div class="bg-blue-900 text-white px-3 py-1.5 font-bold flex items-center justify-between">
+            <span x-text="pricePopup.matName"></span>
+            <button type="button" @click="pricePopup.show = false" class="text-white/80 hover:text-white font-bold">✕</button>
+        </div>
+        <div class="divide-y divide-slate-100">
+            <button type="button" @click="applyPriceFromPopup(pricePopup.lastBuy)" class="w-full text-right px-3 py-2 hover:bg-blue-50 flex items-center justify-between gap-3">
+                <span class="font-bold text-slate-700">آخر سعر شراء</span>
+                <span class="font-mono font-bold text-blue-900" x-text="formatInvoiceMoney(pricePopup.lastBuy)"></span>
+            </button>
+            <button type="button" @click="applyPriceFromPopup(pricePopup.retail)" class="w-full text-right px-3 py-2 hover:bg-emerald-50 flex items-center justify-between gap-3">
+                <span class="font-bold text-emerald-800">السعر العام</span>
+                <span class="font-mono font-bold text-emerald-700" x-text="formatInvoiceMoney(pricePopup.retail)"></span>
+            </button>
+            <button type="button" @click="applyPriceFromPopup(pricePopup.wholesale)" class="w-full text-right px-3 py-2 hover:bg-amber-50 flex items-center justify-between gap-3">
+                <span class="font-bold text-amber-800">سعر الجملة</span>
+                <span class="font-mono font-bold text-amber-700" x-text="formatInvoiceMoney(pricePopup.wholesale)"></span>
+            </button>
+        </div>
+    </div>
+
     <!-- نافذة إدخال سريعة مخصصة (بديل prompt) لإضافة فئة / مجموعة / مندوب -->
     <div x-show="quickInputModal.show" x-cloak class="fixed inset-0 bg-black/60 flex items-center justify-center z-[105] p-4">
         <div class="bg-white rounded-lg max-w-sm w-full p-5 space-y-3 text-xs shadow-2xl border-t-4 border-blue-900">
@@ -1590,6 +1614,26 @@
                         <!-- 8. التحاليل والقوائم المالية وتقارير المناديب والفئات -->
                         <template x-if="activeSection === 'financial_analysis'">
                             <div class="space-y-5">
+                                <!-- شريط إعدادات احتساب التكلفة والأرباح (وسطي التكلفة / آخر شراء / أول شراء + المدة) -->
+                                <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                                    <div class="flex flex-wrap items-center gap-2.5">
+                                        <span class="font-extrabold text-blue-950"><i class="fa-solid fa-calculator text-blue-700 ml-1"></i> تسعير التكلفة في الأرباح والقوائم:</span>
+                                        <select x-model="profitCostMethod" class="border border-slate-300 rounded px-2.5 py-1.5 font-bold bg-white text-blue-950">
+                                            <option value="last">آخر سعر شراء</option>
+                                            <option value="avg">متوسط سعر التكلفة (المرجّح)</option>
+                                            <option value="first">أول سعر شراء</option>
+                                        </select>
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="font-bold text-slate-600">من:</span>
+                                            <input type="date" x-model="profitFromDate" class="border border-slate-300 rounded px-2 py-1 bg-white">
+                                            <span class="font-bold text-slate-600">إلى:</span>
+                                            <input type="date" x-model="profitToDate" class="border border-slate-300 rounded px-2 py-1 bg-white">
+                                            <button type="button" x-show="profitFromDate || profitToDate" @click="profitFromDate = ''; profitToDate = ''" class="text-rose-600 font-bold underline px-1">مسح</button>
+                                        </div>
+                                    </div>
+                                    <div class="text-[11px] font-bold text-indigo-800" x-text="'الطريقة النشطة: ' + (profitCostMethod === 'avg' ? 'متوسط التكلفة للمدة' : (profitCostMethod === 'first' ? 'أول سعر شراء' : 'آخر سعر شراء'))"></div>
+                                </div>
+
                                 <!-- شريط التبويبات الفرعية للتحاليل المالية -->
                                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                                     <div class="flex flex-wrap items-center gap-2">
@@ -2583,9 +2627,19 @@
                             </select>
                         </div>
                     </div>
-                    <div>
-                        <label class="block font-bold mb-1">ملاحظات البطاقة</label>
-                        <input type="text" x-model="newAccount.notes" placeholder="ملاحظات اختيارية..." class="w-full border border-slate-300 rounded p-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="block font-bold mb-1">نوع التسعير الافتراضي</label>
+                            <select x-model="newAccount.priceTier" class="w-full border border-slate-300 rounded p-2 bg-amber-50/60 font-bold text-blue-950">
+                                <option value="retail">السعر العام</option>
+                                <option value="wholesale">سعر الجملة</option>
+                                <option value="last_buy">آخر سعر شراء</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">ملاحظات البطاقة</label>
+                            <input type="text" x-model="newAccount.notes" placeholder="ملاحظات اختيارية..." class="w-full border border-slate-300 rounded p-2">
+                        </div>
                     </div>
                     <div class="flex justify-end gap-2 pt-2">
                         <button @click="closeAccountModal()" class="px-3 py-1.5 bg-slate-200 rounded font-bold">إلغاء</button>
@@ -2671,16 +2725,21 @@
                             <option value="SYP">ليرة سورية (ل.س) — الأساس</option>
                         </select>
                     </div>
-                    <div class="grid grid-cols-2 gap-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <div>
                             <label class="block font-bold mb-1" x-text="newMat.baseCurrency === 'SYP' ? 'سعر الشراء (ل.س)' : 'سعر الشراء ($)'"></label>
                             <input type="number" :step="newMat.baseCurrency === 'SYP' ? '1' : '0.01'" min="0" x-model.number="newMat.baseBuyPrice" class="w-full border border-slate-300 rounded p-2">
                             <div class="text-[10px] text-slate-500 mt-1" x-text="newMat.baseCurrency === 'SYP' ? ('يعادل: ' + ((Number(newMat.baseBuyPrice)||0) / (exchangeRate||1)).toFixed(2) + ' $') : ('يعادل: ' + Math.round((Number(newMat.baseBuyPrice)||0) * exchangeRate).toLocaleString() + ' ل.س')"></div>
                         </div>
                         <div>
-                            <label class="block font-bold mb-1" x-text="newMat.baseCurrency === 'SYP' ? 'سعر المبيع (ل.س)' : 'سعر المبيع ($)'"></label>
+                            <label class="block font-bold mb-1" x-text="newMat.baseCurrency === 'SYP' ? 'السعر العام (ل.س)' : 'السعر العام ($)'"></label>
                             <input type="number" :step="newMat.baseCurrency === 'SYP' ? '1' : '0.01'" min="0" x-model.number="newMat.baseSellPrice" class="w-full border border-slate-300 rounded p-2">
                             <div class="text-[10px] text-slate-500 mt-1" x-text="newMat.baseCurrency === 'SYP' ? ('يعادل: ' + ((Number(newMat.baseSellPrice)||0) / (exchangeRate||1)).toFixed(2) + ' $') : ('يعادل: ' + Math.round((Number(newMat.baseSellPrice)||0) * exchangeRate).toLocaleString() + ' ل.س')"></div>
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1" x-text="newMat.baseCurrency === 'SYP' ? 'سعر الجملة (ل.س)' : 'سعر الجملة ($)'"></label>
+                            <input type="number" :step="newMat.baseCurrency === 'SYP' ? '1' : '0.01'" min="0" x-model.number="newMat.baseWholesalePrice" class="w-full border border-slate-300 rounded p-2">
+                            <div class="text-[10px] text-slate-500 mt-1" x-text="newMat.baseCurrency === 'SYP' ? ('يعادل: ' + ((Number(newMat.baseWholesalePrice)||0) / (exchangeRate||1)).toFixed(2) + ' $') : ('يعادل: ' + Math.round((Number(newMat.baseWholesalePrice)||0) * exchangeRate).toLocaleString() + ' ل.س')"></div>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -2963,8 +3022,10 @@
                                                 </template>
                                                 <template x-if="colKey === 'price'">
                                                     <input type="number" :step="currentInvoice.currency === 'SYP' ? '1' : '0.01'" min="0" x-model.number="row.price"
+                                                           @contextmenu.prevent="openPriceContextMenu($event, row)"
                                                            @change="ensureTrailingEmptyRow()"
                                                            @keydown.enter.prevent="ensureTrailingEmptyRow()"
+                                                           title="انقر بالزر الأيمن للماوس لاختيار (آخر شراء / سعر عام / جملة)"
                                                            class="w-full text-center bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-800 focus:bg-white rounded px-1 py-1 outline-none font-semibold text-slate-700">
                                                 </template>
                                                 <template x-if="colKey === 'qty'">
@@ -3490,7 +3551,8 @@
                                         <th class="p-2.5">الفئة</th>
                                         <th class="p-2.5">العملة الأساسية</th>
                                         <th class="p-2.5">سعر الشراء الأساسي</th>
-                                        <th class="p-2.5">سعر المبيع الأساسي</th>
+                                        <th class="p-2.5">السعر العام الأساسي</th>
+                                        <th class="p-2.5">سعر الجملة الأساسي</th>
                                         <th class="p-2.5">المعادل للمبيع</th>
                                     </tr>
                                 </thead>
@@ -3513,12 +3575,16 @@
                                                 <input type="number" :step="m.baseCurrency === 'SYP' ? '1' : '0.01'" min="0" x-model.number="m.baseSellPrice"
                                                        class="w-24 text-center border border-slate-300 rounded p-1 bg-white font-bold text-emerald-700">
                                             </td>
+                                            <td class="p-2">
+                                                <input type="number" :step="m.baseCurrency === 'SYP' ? '1' : '0.01'" min="0" x-model.number="m.baseWholesalePrice"
+                                                       class="w-24 text-center border border-slate-300 rounded p-1 bg-white font-bold text-amber-700">
+                                            </td>
                                             <td class="p-2 font-mono text-[11px] text-slate-600"
                                                 x-text="m.baseCurrency === 'SYP' ? (((Number(m.baseSellPrice)||0) / (exchangeRate||1)).toFixed(2) + ' $') : (Math.round((Number(m.baseSellPrice)||0) * exchangeRate).toLocaleString() + ' ل.س')"></td>
                                         </tr>
                                     </template>
                                     <template x-if="filteredBulkPriceRows().length === 0">
-                                        <tr><td colspan="6" class="p-6 text-center text-slate-400">لا توجد مواد مطابقة.</td></tr>
+                                        <tr><td colspan="7" class="p-6 text-center text-slate-400">لا توجد مواد مطابقة.</td></tr>
                                     </template>
                                 </tbody>
                             </table>
@@ -3920,6 +3986,10 @@
                 statementHighlightIndex: 0,
                 statementEntrySearch: '',
                 stockPopup: { show: false, x: 0, y: 0, name: '', qty: 0 },
+                pricePopup: { show: false, x: 0, y: 0, row: null, matName: '', lastBuy: 0, retail: 0, wholesale: 0 },
+                profitCostMethod: 'last',
+                profitFromDate: '',
+                profitToDate: '',
 
                 showAccountModal: false,
                 editingAccountId: null,
@@ -3931,10 +4001,10 @@
                 bulkPriceSearch: '',
                 bulkPercentAdjust: 0,
                 bulkPriceRows: [],
-                newAccount: { name: '', category: 'الأصول النقدية والمصارف', group: '', salesRep: '', phone: '', email: '', address: '', notes: '', currency: 'USD' },
+                newAccount: { name: '', category: 'الأصول النقدية والمصارف', group: '', salesRep: '', phone: '', email: '', address: '', notes: '', priceTier: 'retail', currency: 'USD' },
 
                 showMaterialModal: false,
-                newMat: { name: '', barcode: '', category: 'أدوية', qty: 0, baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0, expiryDate: '', batchNo: '', minQty: 5 },
+                newMat: { name: '', barcode: '', category: 'أدوية', qty: 0, baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0, baseWholesalePrice: 0, expiryDate: '', batchNo: '', minQty: 5 },
                 scannerModal: { show: false, target: 'invoice', targetMatId: null, usingNative: true, status: '', manualCode: '', stream: null, rafId: null, html5Scanner: null },
 
                 companyInfo: JSON.parse(localStorage.getItem('mahasen_company_info') || 'null') || {
@@ -4312,13 +4382,23 @@
                     this.notify('تم تحديث أسعار الصرف بالليرة السورية تلقائياً.');
                 },
 
-                getMaterialPriceInCurrency(mat, isPurchase, targetCurrency) {
+                getMaterialPriceInCurrency(mat, isPurchaseOrTier, targetCurrency) {
                     if (!mat) return 0;
                     const rate = this.exchangeRate || 1;
                     const baseCurr = mat.baseCurrency || 'USD';
-                    const baseVal = isPurchase
-                        ? (mat.baseBuyPrice !== undefined ? Number(mat.baseBuyPrice) : Number(mat.lastBuyUSD || 0))
-                        : (mat.baseSellPrice !== undefined ? Number(mat.baseSellPrice) : Number(mat.sellUSD || 0));
+                    let tier = 'retail';
+                    if (isPurchaseOrTier === true || isPurchaseOrTier === 'last_buy') tier = 'last_buy';
+                    else if (isPurchaseOrTier === 'wholesale') tier = 'wholesale';
+                    else if (isPurchaseOrTier === false || isPurchaseOrTier === 'retail') tier = 'retail';
+
+                    let baseVal = 0;
+                    if (tier === 'last_buy') {
+                        baseVal = mat.baseBuyPrice !== undefined ? Number(mat.baseBuyPrice) : Number(mat.lastBuyUSD || 0);
+                    } else if (tier === 'wholesale') {
+                        baseVal = mat.baseWholesalePrice !== undefined ? Number(mat.baseWholesalePrice) : Number(mat.wholesaleUSD || mat.sellUSD || 0);
+                    } else {
+                        baseVal = mat.baseSellPrice !== undefined ? Number(mat.baseSellPrice) : Number(mat.sellUSD || 0);
+                    }
                     if (baseCurr === targetCurrency) {
                         return targetCurrency === 'SYP' ? Math.round(baseVal) : Number(baseVal);
                     }
@@ -4453,6 +4533,18 @@
                     if (acc.salesRep) {
                         this.currentInvoice.salesRep = acc.salesRep;
                     }
+                    // تحديث تسعيرة الأسطر حسب نوع التسعير المحدد مسبقاً للزبون/المورد
+                    const tier = this.getEffectiveInvoicePriceTier();
+                    const curr = this.currentInvoice.currency || 'USD';
+                    this.currentInvoice.items.forEach(r => {
+                        if (r.matId) {
+                            const mat = this.materials.find(m => m.id === r.matId);
+                            if (mat) {
+                                const p = this.getMaterialPriceInCurrency(mat, tier, curr);
+                                r.price = curr === 'SYP' ? Math.round(p) : Number(p.toFixed(2));
+                            }
+                        }
+                    });
                 },
 
                 saveCompanyInfo() {
@@ -4653,8 +4745,8 @@
                     row.name = mat.name;
                     row.search = mat.name;
                     row.dropdownOpen = false;
-                    const isPurchase = (this.currentInvoice.type === 'purchase' || this.currentInvoice.type === 'purchase_return');
-                    const p = this.getMaterialPriceInCurrency(mat, isPurchase, this.currentInvoice.currency || 'USD');
+                    const tier = this.getEffectiveInvoicePriceTier();
+                    const p = this.getMaterialPriceInCurrency(mat, tier, this.currentInvoice.currency || 'USD');
                     row.price = this.currentInvoice.currency === 'SYP' ? Math.round(p) : Number(p.toFixed(2));
                     this.ensureTrailingEmptyRow();
                 },
@@ -4752,7 +4844,7 @@
                     if (this.guardWriteAction()) return;
                     this.editingAccountId = null;
                     this.editingAccountIndex = -1;
-                    this.newAccount = { name: '', category: 'الأصول النقدية والمصارف', group: '', salesRep: '', phone: '', email: '', address: '', notes: '', currency: 'USD' };
+                    this.newAccount = { name: '', category: 'الأصول النقدية والمصارف', group: '', salesRep: '', phone: '', email: '', address: '', notes: '', priceTier: 'retail', currency: 'USD' };
                     this.accountModalMinimized = false;
                     this.showAccountModal = true;
                 },
@@ -4784,6 +4876,7 @@
                         email: acc.email || '',
                         address: acc.address || '',
                         notes: acc.notes || '',
+                        priceTier: acc.priceTier || (acc.category && acc.category.includes('الموردون') ? 'last_buy' : 'retail'),
                         currency: acc.currency || 'USD'
                     };
                     this.accountModalMinimized = false;
@@ -4793,7 +4886,7 @@
                 closeAccountModal() {
                     this.editingAccountId = null;
                     this.editingAccountIndex = -1;
-                    this.newAccount = { name: '', category: 'الأصول النقدية والمصارف', group: '', salesRep: '', phone: '', email: '', address: '', notes: '', currency: 'USD' };
+                    this.newAccount = { name: '', category: 'الأصول النقدية والمصارف', group: '', salesRep: '', phone: '', email: '', address: '', notes: '', priceTier: 'retail', currency: 'USD' };
                     this.showAccountModal = false;
                 },
 
@@ -4814,6 +4907,7 @@
                             acc.email = (this.newAccount.email || '').trim();
                             acc.address = (this.newAccount.address || '').trim();
                             acc.notes = (this.newAccount.notes || '').trim();
+                            acc.priceTier = this.newAccount.priceTier || 'retail';
                             acc.currency = this.newAccount.currency;
                             this.logActivity('تعديل', 'حساب', `تعديل بطاقة: ${acc.name}`);
                             this.closeAccountModal();
@@ -4836,6 +4930,7 @@
                         email: (this.newAccount.email || '').trim(),
                         address: (this.newAccount.address || '').trim(),
                         notes: (this.newAccount.notes || '').trim(),
+                        priceTier: this.newAccount.priceTier || 'retail',
                         currency: this.newAccount.currency,
                         balance: 0
                     });
@@ -5029,7 +5124,7 @@
                     if (this.guardWriteAction()) return;
                     this.editingMaterialId = null;
                     this.editingMaterialIndex = -1;
-                    this.newMat = { name: '', barcode: '', category: this.materialCategories[0] || 'أدوية', qty: 0, baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0, expiryDate: '', batchNo: '', minQty: 5 };
+                    this.newMat = { name: '', barcode: '', category: this.materialCategories[0] || 'أدوية', qty: 0, baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0, baseWholesalePrice: 0, expiryDate: '', batchNo: '', minQty: 5 };
                     this.materialModalMinimized = false;
                     this.showMaterialModal = true;
                 },
@@ -5047,6 +5142,7 @@
                         baseCurrency: baseCurr,
                         baseBuyPrice: mat.baseBuyPrice !== undefined ? Number(mat.baseBuyPrice) : (baseCurr === 'SYP' ? Math.round((Number(mat.lastBuyUSD)||0) * (this.exchangeRate||1)) : Number(mat.lastBuyUSD || 0)),
                         baseSellPrice: mat.baseSellPrice !== undefined ? Number(mat.baseSellPrice) : (baseCurr === 'SYP' ? Math.round((Number(mat.sellUSD)||0) * (this.exchangeRate||1)) : Number(mat.sellUSD || 0)),
+                        baseWholesalePrice: mat.baseWholesalePrice !== undefined ? Number(mat.baseWholesalePrice) : (baseCurr === 'SYP' ? Math.round((Number(mat.wholesaleUSD || mat.sellUSD || 0)) * (this.exchangeRate||1)) : Number(mat.wholesaleUSD || mat.sellUSD || 0)),
                         expiryDate: mat.expiryDate || '',
                         batchNo: mat.batchNo || '',
                         minQty: Number(mat.minQty ?? 5)
@@ -5058,7 +5154,7 @@
                 closeMaterialModal() {
                     this.editingMaterialId = null;
                     this.editingMaterialIndex = -1;
-                    this.newMat = { name: '', barcode: '', category: this.materialCategories[0] || 'أدوية', qty: 0, baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0, expiryDate: '', batchNo: '', minQty: 5 };
+                    this.newMat = { name: '', barcode: '', category: this.materialCategories[0] || 'أدوية', qty: 0, baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0, baseWholesalePrice: 0, expiryDate: '', batchNo: '', minQty: 5 };
                     this.showMaterialModal = false;
                 },
 
@@ -5090,7 +5186,8 @@
                             category: m.category,
                             baseCurrency: baseCurr,
                             baseBuyPrice: m.baseBuyPrice !== undefined ? Number(m.baseBuyPrice) : (baseCurr === 'SYP' ? Math.round((Number(m.lastBuyUSD)||0) * rate) : Number(m.lastBuyUSD || 0)),
-                            baseSellPrice: m.baseSellPrice !== undefined ? Number(m.baseSellPrice) : (baseCurr === 'SYP' ? Math.round((Number(m.sellUSD)||0) * rate) : Number(m.sellUSD || 0))
+                            baseSellPrice: m.baseSellPrice !== undefined ? Number(m.baseSellPrice) : (baseCurr === 'SYP' ? Math.round((Number(m.sellUSD)||0) * rate) : Number(m.sellUSD || 0)),
+                            baseWholesalePrice: m.baseWholesalePrice !== undefined ? Number(m.baseWholesalePrice) : (baseCurr === 'SYP' ? Math.round((Number(m.wholesaleUSD || m.sellUSD || 0)) * rate) : Number(m.wholesaleUSD || m.sellUSD || 0))
                         };
                     });
                     this.bulkPriceMinimized = false;
@@ -5138,11 +5235,14 @@
                         const baseCurr = r.baseCurrency || 'USD';
                         const buy = Number(r.baseBuyPrice) || 0;
                         const sell = Number(r.baseSellPrice) || 0;
+                        const wholesale = Number(r.baseWholesalePrice) || 0;
                         mat.baseCurrency = baseCurr;
                         mat.baseBuyPrice = buy;
                         mat.baseSellPrice = sell;
+                        mat.baseWholesalePrice = wholesale;
                         mat.lastBuyUSD = baseCurr === 'SYP' ? (buy / rate) : buy;
                         mat.sellUSD = baseCurr === 'SYP' ? (sell / rate) : sell;
+                        mat.wholesaleUSD = baseCurr === 'SYP' ? (wholesale / rate) : wholesale;
                         count++;
                     });
                     this.showBulkPriceModal = false;
@@ -5161,8 +5261,10 @@
                     const baseCurr = this.newMat.baseCurrency || 'USD';
                     const baseBuy = Number(this.newMat.baseBuyPrice || 0);
                     const baseSell = Number(this.newMat.baseSellPrice || 0);
+                    const baseWholesale = Number(this.newMat.baseWholesalePrice || 0);
                     const buyUSD = baseCurr === 'SYP' ? (baseBuy / rate) : baseBuy;
                     const sellUSD = baseCurr === 'SYP' ? (baseSell / rate) : baseSell;
+                    const wholesaleUSD = baseCurr === 'SYP' ? (baseWholesale / rate) : baseWholesale;
 
                     if (this.editingMaterialId) {
                         const mat = this.materials.find(m => m.id === this.editingMaterialId);
@@ -5174,8 +5276,10 @@
                             mat.baseCurrency = baseCurr;
                             mat.baseBuyPrice = baseBuy;
                             mat.baseSellPrice = baseSell;
+                            mat.baseWholesalePrice = baseWholesale;
                             mat.lastBuyUSD = buyUSD;
                             mat.sellUSD = sellUSD;
+                            mat.wholesaleUSD = wholesaleUSD;
                             mat.expiryDate = this.newMat.expiryDate || '';
                             mat.batchNo = (this.newMat.batchNo || '').trim();
                             mat.minQty = Number(this.newMat.minQty ?? 5);
@@ -5198,8 +5302,10 @@
                         baseCurrency: baseCurr,
                         baseBuyPrice: baseBuy,
                         baseSellPrice: baseSell,
+                        baseWholesalePrice: baseWholesale,
                         lastBuyUSD: buyUSD,
                         sellUSD: sellUSD,
+                        wholesaleUSD: wholesaleUSD,
                         expiryDate: this.newMat.expiryDate || '',
                         batchNo: (this.newMat.batchNo || '').trim(),
                         minQty: Number(this.newMat.minQty ?? 5)
@@ -6045,6 +6151,72 @@
                     this.statementDropdownOpen = false;
                 },
 
+                getEffectiveInvoicePriceTier() {
+                    if (this.currentInvoice.type === 'purchase' || this.currentInvoice.type === 'purchase_return') {
+                        return 'last_buy';
+                    }
+                    const party = this.accounts.find(a => a.id === this.currentInvoice.partyId);
+                    return (party && party.priceTier) ? party.priceTier : 'retail';
+                },
+
+                openPriceContextMenu(event, row) {
+                    if (!row || !row.matId) {
+                        this.notify('يرجى اختيار المادة في السطر أولاً لعرض خيارات التسعير.', 'error');
+                        return;
+                    }
+                    const mat = this.materials.find(m => m.id === row.matId);
+                    if (!mat) return;
+                    const curr = this.currentInvoice.currency || 'USD';
+                    const x = Math.min(event.clientX, window.innerWidth - 230);
+                    const y = Math.min(event.clientY, window.innerHeight - 150);
+                    const fmtVal = (v) => curr === 'SYP' ? Math.round(v) : Number(v.toFixed(2));
+                    this.pricePopup = {
+                        show: true,
+                        x: Math.max(10, x),
+                        y: Math.max(10, y),
+                        row,
+                        matName: mat.name,
+                        lastBuy: fmtVal(this.getMaterialPriceInCurrency(mat, 'last_buy', curr)),
+                        retail: fmtVal(this.getMaterialPriceInCurrency(mat, 'retail', curr)),
+                        wholesale: fmtVal(this.getMaterialPriceInCurrency(mat, 'wholesale', curr))
+                    };
+                },
+
+                applyPriceFromPopup(val) {
+                    if (this.pricePopup.row) {
+                        this.pricePopup.row.price = Number(val) || 0;
+                        this.ensureTrailingEmptyRow();
+                    }
+                    this.pricePopup.show = false;
+                },
+
+                getMaterialCostUSD(matId, method = null, fromDate = '', toDate = '') {
+                    const mat = this.materials.find(m => m.id === matId);
+                    const fallback = mat ? (Number(mat.lastBuyUSD) || 0) : 0;
+                    const mtd = method || this.profitCostMethod || 'last';
+                    if (mtd === 'last' && !fromDate && !toDate) return fallback;
+
+                    // Scan purchase invoices chronologically (invoices array is newest-first)
+                    const purchases = [];
+                    for (let i = this.invoices.length - 1; i >= 0; i--) {
+                        const inv = this.invoices[i];
+                        if (inv.type !== 'purchase') continue;
+                        if (!this.isDateInRange(inv.date, fromDate, toDate)) continue;
+                        (inv.items || []).forEach(it => {
+                            if (it.matId === matId && (Number(it.qty) || 0) > 0) {
+                                purchases.push({ qty: Number(it.qty), priceUSD: Number(it.priceUSD) || 0 });
+                            }
+                        });
+                    }
+                    if (purchases.length === 0) return fallback;
+                    if (mtd === 'first') return purchases[0].priceUSD;
+                    if (mtd === 'last') return purchases[purchases.length - 1].priceUSD;
+                    // Weighted average cost
+                    const totalCost = purchases.reduce((s, p) => s + (p.qty * p.priceUSD), 0);
+                    const totalQty = purchases.reduce((s, p) => s + p.qty, 0);
+                    return totalQty > 0 ? (totalCost / totalQty) : fallback;
+                },
+
                 showRowMaterialStock(event, row) {
                     if (!row || !row.matId) {
                         this.notify('يرجى اختيار المادة في السطر أولاً لعرض كميتها المتوفرة.', 'error');
@@ -6160,7 +6332,7 @@
                     const purchaseReturns = this.sumInvoices('purchase_return');
                     const netPurchases = Math.max(0, grossPurchases - purchaseReturns);
 
-                    const endingInventory = this.totalInventoryUSD();
+                    const endingInventory = this.materials.reduce((s, m) => s + ((Number(m.qty) || 0) * this.getMaterialCostUSD(m.id, this.profitCostMethod, this.profitFromDate, this.profitToDate)), 0);
                     const cogs = Math.max(0, netPurchases - endingInventory);
                     const grossProfit = netSales - cogs;
 
@@ -6205,6 +6377,7 @@
                     const map = {};
                     this.invoices.forEach(inv => {
                         if (inv.type !== 'sale' && inv.type !== 'sale_return') return;
+                        if (!this.isDateInRange(inv.date, this.profitFromDate, this.profitToDate)) return;
                         const sign = inv.type === 'sale' ? 1 : -1;
                         (inv.items || []).forEach(it => {
                             const mat = this.materials.find(m => m.id === it.matId);
@@ -6222,7 +6395,7 @@
                             }
                             const qty = Number(it.qty) || 0;
                             const rev = it.netUSD !== undefined ? Number(it.netUSD) : (qty * (Number(it.priceUSD) || 0));
-                            const unitCost = mat ? (Number(mat.lastBuyUSD) || 0) : 0;
+                            const unitCost = this.getMaterialCostUSD(it.matId, this.profitCostMethod, this.profitFromDate, this.profitToDate);
                             map[it.matId].soldQty += sign * qty;
                             map[it.matId].revenueUSD += sign * rev;
                             map[it.matId].costUSD += sign * (qty * unitCost);
@@ -6330,7 +6503,7 @@
                         totalSalesUSD += sign * (Number(inv.totalUSD) || 0);
                         (inv.items || []).forEach(it => {
                             const mat = this.materials.find(m => m.id === it.matId);
-                            const unitCost = mat ? (Number(mat.lastBuyUSD) || 0) : 0;
+                            const unitCost = this.getMaterialCostUSD(it.matId, this.profitCostMethod, this.profitFromDate, this.profitToDate);
                             totalCostUSD += sign * ((Number(it.qty) || 0) * unitCost);
                         });
                     });
@@ -6354,7 +6527,7 @@
                             }
                             const qty = Number(it.qty) || 0;
                             const rev = it.netUSD !== undefined ? Number(it.netUSD) : (qty * (Number(it.priceUSD) || 0));
-                            const cost = qty * (mat ? (Number(mat.lastBuyUSD) || 0) : 0);
+                            const cost = qty * this.getMaterialCostUSD(it.matId, this.profitCostMethod, this.profitFromDate, this.profitToDate);
                             map[key].qty += sign * qty;
                             map[key].revenueUSD += sign * rev;
                             map[key].profitUSD += sign * (rev - cost);
