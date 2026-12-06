@@ -522,15 +522,66 @@
             </div>
 
             <!-- شريط البحث السريع عن مادة أو حساب تحت الخط البرتقالي مباشرة -->
-            <div class="bg-white border-b border-slate-300 px-4 py-2 flex flex-wrap items-center gap-2 text-xs shadow-sm">
+            <div class="bg-white border-b border-slate-300 px-4 py-2 flex flex-wrap items-center gap-2 text-xs shadow-sm relative z-[55]" @click.outside="quickSearchOpen = false">
                 <label class="font-bold text-slate-700 whitespace-nowrap flex items-center gap-1.5">
                     <i class="fa-solid fa-magnifying-glass text-amber-500"></i>
                     <span>ابحث عن مادة أو حساب:</span>
                 </label>
-                <div class="relative flex-1 min-w-[200px] max-w-md flex border border-slate-300 rounded-md overflow-hidden focus-within:ring-2 focus-within:ring-blue-800 focus-within:border-blue-800">
-                    <input type="text" x-model="quickSearch" placeholder="بحث سريع..." class="w-full px-3 py-1.5 text-xs outline-none bg-white">
-                    <button type="button" x-show="quickSearch" @click="quickSearch = ''" class="px-2 text-slate-400 hover:text-red-500 font-bold">✕</button>
-                    <span class="bg-slate-100 px-2.5 py-1.5 text-slate-500 text-xs border-r border-slate-200"><i class="fa-solid fa-magnifying-glass"></i></span>
+                <div class="relative flex-1 min-w-[200px] max-w-md">
+                    <div class="flex border border-slate-300 rounded-md overflow-hidden focus-within:ring-2 focus-within:ring-blue-800 focus-within:border-blue-800">
+                        <input type="text" x-model="quickSearch"
+                               @focus="quickSearchOpen = true"
+                               @input="quickSearchOpen = true"
+                               @keydown.escape="quickSearchOpen = false"
+                               placeholder="اكتب اسم المادة أو الزبون أو المورد أو الحساب..."
+                               class="w-full px-3 py-1.5 text-xs outline-none bg-white">
+                        <button type="button" x-show="quickSearch" @click="quickSearch = ''; quickSearchOpen = false" class="px-2 text-slate-400 hover:text-red-500 font-bold">✕</button>
+                        <span class="bg-slate-100 px-2.5 py-1.5 text-slate-500 text-xs border-r border-slate-200"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    </div>
+                    <!-- قائمة نتائج البحث الفوري -->
+                    <div x-show="quickSearchOpen && quickSearch.trim().length > 0" x-cloak x-transition
+                         class="absolute right-0 left-0 mt-1 bg-white border border-slate-300 rounded-lg shadow-2xl max-h-80 overflow-y-auto z-[70] divide-y divide-slate-100 text-right">
+                        <!-- المواد المطابقة -->
+                        <template x-if="smartFilter(materials, quickSearch, m => m.name).length > 0">
+                            <div>
+                                <div class="px-3 py-1.5 bg-indigo-50 text-indigo-900 font-extrabold text-[11px] flex items-center justify-between">
+                                    <span><i class="fa-solid fa-boxes-stacked ml-1"></i> المواد والمستودع</span>
+                                    <span x-text="smartFilter(materials, quickSearch, m => m.name).length + ' نتيجة'"></span>
+                                </div>
+                                <template x-for="m in smartFilter(materials, quickSearch, m => m.name).slice(0, 12)" :key="'qs-m-' + m.id">
+                                    <div class="px-3 py-2 hover:bg-blue-50 flex items-center justify-between gap-2 border-b border-slate-50">
+                                        <button type="button" @click="quickSearchOpen = false; openMaterialMovement(m.id)" class="flex-1 text-right font-bold text-blue-950 hover:text-indigo-700 flex items-center justify-between gap-2">
+                                            <span x-text="m.name"></span>
+                                            <span class="text-[11px] text-slate-500 font-normal" x-text="'رصيد: ' + m.qty + ' | بيع: ' + formatMoney(m.sellUSD)"></span>
+                                        </button>
+                                        <button type="button" x-show="accessMode !== 'guest'" @click="quickSearchOpen = false; openEditMaterialModal(m)" class="px-2 py-0.5 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded text-[10px] font-bold shrink-0">بطاقة</button>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                        <!-- الحسابات والزبائن والموردون المطابقون -->
+                        <template x-if="smartFilter(accounts, quickSearch, a => a.name).length > 0">
+                            <div>
+                                <div class="px-3 py-1.5 bg-emerald-50 text-emerald-900 font-extrabold text-[11px] flex items-center justify-between">
+                                    <span><i class="fa-solid fa-users ml-1"></i> الحسابات والزبائن والموردون</span>
+                                    <span x-text="smartFilter(accounts, quickSearch, a => a.name).length + ' نتيجة'"></span>
+                                </div>
+                                <template x-for="acc in smartFilter(accounts, quickSearch, a => a.name).slice(0, 12)" :key="'qs-a-' + acc.id">
+                                    <button type="button" @click="quickSearchOpen = false; statementAccountId = acc.id; openSection('statements')" class="w-full text-right px-3 py-2 hover:bg-emerald-50/70 flex items-center justify-between gap-2 border-b border-slate-50">
+                                        <span>
+                                            <span class="font-bold text-slate-800" x-text="acc.name"></span>
+                                            <span class="text-[10px] text-slate-500 mr-1" x-text="'(' + acc.category + ')'"></span>
+                                        </span>
+                                        <span class="text-[11px] font-mono font-bold" :class="acc.balance >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="formatMoney(acc.balance)"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </template>
+                        <!-- لا توجد نتائج -->
+                        <template x-if="smartFilter(materials, quickSearch, m => m.name).length === 0 && smartFilter(accounts, quickSearch, a => a.name).length === 0">
+                            <div class="p-4 text-center text-slate-400">لا توجد مواد أو حسابات مطابقة لـ "<span class="font-bold text-slate-600" x-text="quickSearch"></span>"</div>
+                        </template>
+                    </div>
                 </div>
             </div>
 
@@ -1075,14 +1126,35 @@
                                                     </template>
                                                 </select>
                                             </div>
-                                            <div>
+                                            <div class="relative" @click.outside="voucherTargetDropdownOpen = false">
                                                 <label class="block font-bold mb-1">الحساب المقابل (زبون / مورد / مصروف)</label>
-                                                <select x-model="newVoucher.targetAccountId" class="w-full border border-slate-300 rounded p-2 bg-white">
-                                                    <option value="">-- اختر الحساب المقابل --</option>
-                                                    <template x-for="acc in accounts" :key="acc.id">
-                                                        <option :value="acc.id" x-text="acc.name"></option>
+                                                <div class="relative">
+                                                    <input type="text"
+                                                           x-model="voucherTargetSearch"
+                                                           @focus="voucherTargetDropdownOpen = true"
+                                                           @input="voucherTargetDropdownOpen = true; newVoucher.targetAccountId = ''"
+                                                           @keydown.escape="voucherTargetDropdownOpen = false"
+                                                           placeholder="ابحث بالحرف عن الزبون أو المورد أو الحساب..."
+                                                           class="w-full border border-slate-300 rounded p-2 bg-white outline-none focus:ring-2 focus:ring-blue-800"
+                                                           :class="newVoucher.targetAccountId ? 'border-emerald-500 font-bold text-blue-950' : ''">
+                                                    <button type="button" x-show="voucherTargetSearch" @click="voucherTargetSearch = ''; newVoucher.targetAccountId = ''; voucherTargetDropdownOpen = true" class="absolute left-2 top-2 text-slate-400 hover:text-red-500 font-bold">✕</button>
+                                                </div>
+                                                <div x-show="voucherTargetDropdownOpen" x-transition
+                                                     class="absolute z-50 right-0 left-0 mt-1 bg-white border border-slate-300 rounded-md shadow-xl max-h-52 overflow-y-auto divide-y divide-slate-100">
+                                                    <template x-for="acc in smartFilter(accounts, voucherTargetSearch, a => a.name)" :key="'vt-' + acc.id">
+                                                        <button type="button" @click="newVoucher.targetAccountId = acc.id; voucherTargetSearch = acc.name; voucherTargetDropdownOpen = false"
+                                                                class="w-full text-right px-3 py-2 hover:bg-blue-50 flex items-center justify-between gap-2 text-xs">
+                                                            <span>
+                                                                <span class="font-bold text-slate-800" x-text="acc.name"></span>
+                                                                <span class="text-[10px] text-slate-500 mr-1" x-text="'(' + acc.category + ')'"></span>
+                                                            </span>
+                                                            <span class="font-mono text-[11px] font-bold" :class="acc.balance >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="formatMoney(acc.balance)"></span>
+                                                        </button>
                                                     </template>
-                                                </select>
+                                                    <template x-if="smartFilter(accounts, voucherTargetSearch, a => a.name).length === 0">
+                                                        <div class="p-2.5 text-center text-slate-400 text-xs">لا يوجد حساب مطابق</div>
+                                                    </template>
+                                                </div>
                                             </div>
                                             <div>
                                                 <label class="block font-bold mb-1">المبلغ بالدولار ($)</label>
@@ -2505,14 +2577,32 @@
                                     </h3>
 
                                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-white p-3.5 rounded border border-indigo-100">
-                                        <div class="sm:col-span-2">
+                                        <div class="sm:col-span-2 relative" @click.outside="newMfg.outputDropdownOpen = false">
                                             <label class="block font-bold mb-1">المنتج النهائي المصنّع</label>
-                                            <select x-model="newMfg.outputMatId" class="w-full border border-slate-300 rounded p-2 bg-white font-bold">
-                                                <option value="">-- اختر المادة المنتجة --</option>
-                                                <template x-for="m in materials" :key="'out-' + m.id">
-                                                    <option :value="m.id" x-text="m.name + ' (الحالي: ' + m.qty + ')'"></option>
+                                            <div class="relative">
+                                                <input type="text"
+                                                       x-model="newMfg.outputSearch"
+                                                       @focus="newMfg.outputDropdownOpen = true"
+                                                       @input="newMfg.outputDropdownOpen = true; newMfg.outputMatId = ''"
+                                                       @keydown.escape="newMfg.outputDropdownOpen = false"
+                                                       placeholder="ابحث بالحرف عن المادة المنتجة..."
+                                                       class="w-full border border-slate-300 rounded p-2 bg-white font-bold outline-none focus:ring-2 focus:ring-indigo-700"
+                                                       :class="newMfg.outputMatId ? 'border-emerald-500 text-indigo-950' : ''">
+                                                <button type="button" x-show="newMfg.outputSearch" @click="newMfg.outputSearch = ''; newMfg.outputMatId = ''; newMfg.outputDropdownOpen = true" class="absolute left-2 top-2 text-slate-400 hover:text-red-500 font-bold">✕</button>
+                                            </div>
+                                            <div x-show="newMfg.outputDropdownOpen" x-transition
+                                                 class="absolute z-50 right-0 left-0 mt-1 bg-white border border-slate-300 rounded-md shadow-xl max-h-48 overflow-y-auto divide-y divide-slate-100">
+                                                <template x-for="m in smartFilter(materials, newMfg.outputSearch, m => m.name)" :key="'out-' + m.id">
+                                                    <button type="button" @click="newMfg.outputMatId = m.id; newMfg.outputSearch = m.name; newMfg.outputDropdownOpen = false"
+                                                            class="w-full text-right px-3 py-2 hover:bg-indigo-50 flex items-center justify-between gap-2 text-xs">
+                                                        <span class="font-bold text-slate-800" x-text="m.name"></span>
+                                                        <span class="text-[11px] text-slate-500" x-text="'الحالي: ' + m.qty"></span>
+                                                    </button>
                                                 </template>
-                                            </select>
+                                                <template x-if="smartFilter(materials, newMfg.outputSearch, m => m.name).length === 0">
+                                                    <div class="p-2.5 text-center text-slate-400 text-xs">لا توجد مادة مطابقة</div>
+                                                </template>
+                                            </div>
                                         </div>
                                         <div>
                                             <label class="block font-bold mb-1">الكمية المنتجة</label>
@@ -2543,13 +2633,31 @@
                                             <tbody class="divide-y divide-slate-200">
                                                 <template x-for="(raw, rIdx) in newMfg.rawItems" :key="raw.rowId">
                                                     <tr>
-                                                        <td class="p-2">
-                                                            <select x-model="raw.matId" @change="onSelectMfgRaw(raw)" class="w-full border border-slate-300 rounded p-1.5 bg-white">
-                                                                <option value="">-- اختر المادة الخام --</option>
-                                                                <template x-for="m in materials" :key="'raw-' + m.id">
-                                                                    <option :value="m.id" x-text="m.name + ' (متوفر: ' + m.qty + ')'"></option>
+                                                        <td class="p-2 relative" @click.outside="raw.dropdownOpen = false">
+                                                            <div class="relative">
+                                                                <input type="text"
+                                                                       x-model="raw.search"
+                                                                       @focus="raw.dropdownOpen = true"
+                                                                       @input="raw.dropdownOpen = true; raw.matId = ''; raw.unitCostUSD = 0"
+                                                                       @keydown.escape="raw.dropdownOpen = false"
+                                                                       placeholder="ابحث عن المادة الخام..."
+                                                                       class="w-full border border-slate-300 rounded p-1.5 bg-white outline-none focus:ring-2 focus:ring-indigo-700"
+                                                                       :class="raw.matId ? 'border-emerald-500 font-bold text-blue-950' : ''">
+                                                                <button type="button" x-show="raw.search" @click="raw.search = ''; raw.matId = ''; raw.unitCostUSD = 0; raw.dropdownOpen = true" class="absolute left-2 top-1.5 text-slate-400 hover:text-red-500 font-bold">✕</button>
+                                                            </div>
+                                                            <div x-show="raw.dropdownOpen" x-transition
+                                                                 class="absolute z-50 right-0 left-0 mt-1 bg-white border border-slate-300 rounded-md shadow-xl max-h-44 overflow-y-auto divide-y divide-slate-100">
+                                                                <template x-for="m in smartFilter(materials, raw.search, m => m.name)" :key="'raw-' + m.id">
+                                                                    <button type="button" @click="raw.matId = m.id; raw.search = m.name; raw.dropdownOpen = false; onSelectMfgRaw(raw)"
+                                                                            class="w-full text-right px-3 py-2 hover:bg-indigo-50 flex items-center justify-between gap-2 text-xs">
+                                                                        <span class="font-bold text-slate-800" x-text="m.name"></span>
+                                                                        <span class="text-[11px] text-slate-500" x-text="'متوفر: ' + m.qty"></span>
+                                                                    </button>
                                                                 </template>
-                                                            </select>
+                                                                <template x-if="smartFilter(materials, raw.search, m => m.name).length === 0">
+                                                                    <div class="p-2.5 text-center text-slate-400 text-xs">لا توجد مادة مطابقة</div>
+                                                                </template>
+                                                            </div>
                                                         </td>
                                                         <td class="p-2 text-center">
                                                             <input type="number" min="0" step="0.01" x-model.number="raw.qty" class="w-20 text-center border border-slate-300 rounded p-1">
@@ -3578,18 +3686,61 @@
                     <!-- فلاتر حركة المادة: الزبون/المورد + المندوب + التواريخ -->
                     <div class="bg-slate-50 px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
                         <div class="flex flex-wrap items-center gap-2">
-                            <select :value="materialMovementModal.matId" @change="selectMaterialMovement($event.target.value)" class="border border-indigo-400 rounded px-2.5 py-1.5 font-bold bg-indigo-50 text-indigo-950">
-                                <option value="">-- اختر المادة --</option>
-                                <template x-for="m in materials" :key="'mvmat-' + m.id">
-                                    <option :value="m.id" x-text="m.name + ' (رصيد: ' + m.qty + ')'"></option>
-                                </template>
-                            </select>
-                            <select x-model="mvPartyFilter" class="border border-slate-300 rounded px-2.5 py-1.5 font-bold bg-white">
-                                <option value="">كل الزبائن والموردين</option>
-                                <template x-for="acc in accounts.filter(a => a.category.includes('الزبائن') || a.category.includes('الموردون'))" :key="'mvacc-' + acc.id">
-                                    <option :value="acc.id" x-text="acc.name"></option>
-                                </template>
-                            </select>
+                            <!-- بحث واختيار المادة -->
+                            <div class="relative min-w-[190px]" @click.outside="mvMatDropdownOpen = false">
+                                <div class="relative">
+                                    <input type="text"
+                                           x-model="mvMatSearch"
+                                           @focus="mvMatDropdownOpen = true"
+                                           @input="mvMatDropdownOpen = true"
+                                           @keydown.escape="mvMatDropdownOpen = false"
+                                           placeholder="ابحث عن المادة بالحرف..."
+                                           class="w-full border border-indigo-400 rounded px-2.5 py-1.5 pr-7 font-bold bg-indigo-50 text-indigo-950 outline-none focus:ring-2 focus:ring-indigo-700">
+                                    <i class="fa-solid fa-magnifying-glass text-indigo-500 text-[11px] absolute right-2 top-2"></i>
+                                    <button type="button" x-show="mvMatSearch" @click="mvMatSearch = ''; mvMatDropdownOpen = true" class="absolute left-2 top-1 text-slate-400 hover:text-red-500 font-bold">✕</button>
+                                </div>
+                                <div x-show="mvMatDropdownOpen" x-transition
+                                     class="absolute z-50 right-0 left-0 mt-1 bg-white border border-slate-300 rounded-md shadow-2xl max-h-56 overflow-y-auto divide-y divide-slate-100">
+                                    <template x-for="m in smartFilter(materials, mvMatSearch, m => m.name)" :key="'mvmat-' + m.id">
+                                        <button type="button" @click="selectMaterialMovement(m.id); mvMatSearch = m.name; mvMatDropdownOpen = false"
+                                                class="w-full text-right px-3 py-2 hover:bg-indigo-50 flex items-center justify-between gap-2 text-xs"
+                                                :class="materialMovementModal.matId === m.id ? 'bg-indigo-50 font-extrabold text-indigo-950' : ''">
+                                            <span x-text="m.name"></span>
+                                            <span class="text-[10px] text-slate-500" x-text="'رصيد: ' + m.qty"></span>
+                                        </button>
+                                    </template>
+                                    <template x-if="smartFilter(materials, mvMatSearch, m => m.name).length === 0">
+                                        <div class="p-2.5 text-center text-slate-400 text-xs">لا توجد مادة مطابقة</div>
+                                    </template>
+                                </div>
+                            </div>
+                            <!-- بحث واختيار الزبون / المورد -->
+                            <div class="relative min-w-[180px]" @click.outside="mvPartyDropdownOpen = false">
+                                <div class="relative">
+                                    <input type="text"
+                                           x-model="mvPartySearch"
+                                           @focus="mvPartyDropdownOpen = true"
+                                           @input="mvPartyDropdownOpen = true; mvPartyFilter = ''"
+                                           @keydown.escape="mvPartyDropdownOpen = false"
+                                           placeholder="ابحث عن زبون / مورد..."
+                                           class="w-full border border-slate-300 rounded px-2.5 py-1.5 pr-7 font-bold bg-white outline-none focus:ring-2 focus:ring-blue-800"
+                                           :class="mvPartyFilter ? 'border-emerald-500 text-blue-950' : ''">
+                                    <i class="fa-solid fa-user text-slate-400 text-[11px] absolute right-2 top-2"></i>
+                                    <button type="button" x-show="mvPartySearch || mvPartyFilter" @click="mvPartySearch = ''; mvPartyFilter = ''; mvPartyDropdownOpen = false" class="absolute left-2 top-1 text-slate-400 hover:text-red-500 font-bold">✕</button>
+                                </div>
+                                <div x-show="mvPartyDropdownOpen" x-transition
+                                     class="absolute z-50 right-0 left-0 mt-1 bg-white border border-slate-300 rounded-md shadow-2xl max-h-52 overflow-y-auto divide-y divide-slate-100">
+                                    <button type="button" @click="mvPartyFilter = ''; mvPartySearch = ''; mvPartyDropdownOpen = false"
+                                            class="w-full text-right px-3 py-2 hover:bg-slate-100 font-bold text-slate-700 text-xs">كل الزبائن والموردين</button>
+                                    <template x-for="acc in smartFilter(accounts.filter(a => a.category.includes('الزبائن') || a.category.includes('الموردون')), mvPartySearch, a => a.name)" :key="'mvacc-' + acc.id">
+                                        <button type="button" @click="mvPartyFilter = acc.id; mvPartySearch = acc.name; mvPartyDropdownOpen = false"
+                                                class="w-full text-right px-3 py-2 hover:bg-blue-50 flex items-center justify-between gap-2 text-xs">
+                                            <span class="font-bold text-slate-800" x-text="acc.name"></span>
+                                            <span class="text-[10px] text-slate-500" x-text="acc.category.includes('الزبائن') ? 'زبون' : 'مورد'"></span>
+                                        </button>
+                                    </template>
+                                </div>
+                            </div>
                             <select x-model="mvRepFilter" class="border border-slate-300 rounded px-2.5 py-1.5 font-bold bg-white text-indigo-900">
                                 <option value="">جميع المناديب</option>
                                 <template x-for="rep in salesReps" :key="'mvrep-' + rep">
@@ -3601,7 +3752,7 @@
                                 <input type="date" x-model="mvFromDate" class="border border-slate-300 rounded px-2 py-1 bg-white">
                                 <span class="font-bold text-slate-600">إلى:</span>
                                 <input type="date" x-model="mvToDate" class="border border-slate-300 rounded px-2 py-1 bg-white">
-                                <button type="button" x-show="mvPartyFilter || mvRepFilter || mvFromDate || mvToDate" @click="mvPartyFilter = ''; mvRepFilter = ''; mvFromDate = ''; mvToDate = ''" class="text-rose-600 font-bold underline px-1">مسح الفلاتر</button>
+                                <button type="button" x-show="mvPartyFilter || mvPartySearch || mvRepFilter || mvFromDate || mvToDate" @click="mvPartyFilter = ''; mvPartySearch = ''; mvRepFilter = ''; mvFromDate = ''; mvToDate = ''" class="text-rose-600 font-bold underline px-1">مسح الفلاتر</button>
                             </div>
                         </div>
                         <button type="button" @click="exportMaterialMovementCSV()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded font-bold flex items-center gap-1">
@@ -4087,6 +4238,9 @@
                 displayCurrency: 'USD',
                 isOnline: navigator.onLine,
                 quickSearch: '',
+                quickSearchOpen: false,
+                voucherTargetSearch: '',
+                voucherTargetDropdownOpen: false,
                 materialTableSearch: '',
                 materialCategoryFilter: '',
                 accountGroupFilter: '',
@@ -4098,7 +4252,7 @@
                 costCenters: ['مركز التكلفة العام'],
                 auditLockDate: '',
                 manufacturingOrders: [],
-                newMfg: { outputMatId: '', outputQty: 1, overheadUSD: 0, rawItems: [{ rowId: 1, matId: '', qty: 1, unitCostUSD: 0 }] },
+                newMfg: { outputMatId: '', outputSearch: '', outputDropdownOpen: false, outputQty: 1, overheadUSD: 0, rawItems: [{ rowId: 1, matId: '', search: '', dropdownOpen: false, qty: 1, unitCostUSD: 0 }] },
                 analysisTab: 'ratios',
                 analysisCategoryFilter: '',
                 selectedRepFilter: '',
@@ -4107,7 +4261,11 @@
                 invCountCategory: '',
                 invCountBranch: '',
                 materialMovementModal: { show: false, minimized: false, maximized: true, matId: '', matName: '', currentQty: 0 },
+                mvMatSearch: '',
+                mvMatDropdownOpen: false,
                 mvPartyFilter: '',
+                mvPartySearch: '',
+                mvPartyDropdownOpen: false,
                 mvRepFilter: '',
                 mvFromDate: '',
                 mvToDate: '',
@@ -6033,6 +6191,8 @@
                 resetVoucherForm() {
                     this.editingVoucherId = null;
                     this.newVoucher = { type: 'receipt', cashAccountId: '101', targetAccountId: '', amountUSD: 0, note: '' };
+                    this.voucherTargetSearch = '';
+                    this.voucherTargetDropdownOpen = false;
                 },
 
                 saveVoucher() {
@@ -6302,6 +6462,9 @@
                         amountUSD: v.amountUSD,
                         note: v.note
                     };
+                    const tAcc = this.accounts.find(a => a.id === v.targetAccountId);
+                    this.voucherTargetSearch = tAcc ? tAcc.name : '';
+                    this.voucherTargetDropdownOpen = false;
                     this.openSection('vouchers');
                     this.voucherSubTab = 'voucher';
                 },
@@ -6731,7 +6894,11 @@
                     }
                     const mat = matId ? this.materials.find(m => m.id === matId) : this.materials[0];
                     if (!mat) return;
+                    this.mvMatSearch = mat.name;
+                    this.mvMatDropdownOpen = false;
                     this.mvPartyFilter = '';
+                    this.mvPartySearch = '';
+                    this.mvPartyDropdownOpen = false;
                     this.mvRepFilter = '';
                     this.mvFromDate = '';
                     this.mvToDate = '';
@@ -7220,7 +7387,7 @@
                 },
 
                 saveAuditLockDate() {
-                    if (this.isReadOnly()) return;
+                    if (this.guardWriteAction()) return;
                     this.logActivity('إعدادات', 'رقابة', this.auditLockDate ? `تفعيل قفل السجلات قبل: ${this.auditLockDate}` : 'إلغاء قفل السجلات');
                     this.saveState();
                     this.notify(this.auditLockDate ? `تم قفل التعديل والحذف قبل تاريخ ${this.auditLockDate}.` : 'تم إلغاء قفل الفترة.');
@@ -7426,7 +7593,7 @@
                 },
 
                 addMfgRawLine() {
-                    this.newMfg.rawItems.push({ rowId: Date.now() + Math.random(), matId: '', qty: 1, unitCostUSD: 0 });
+                    this.newMfg.rawItems.push({ rowId: Date.now() + Math.random(), matId: '', search: '', dropdownOpen: false, qty: 1, unitCostUSD: 0 });
                 },
 
                 onSelectMfgRaw(raw) {
@@ -7479,7 +7646,7 @@
                         unitCostUSD: unitCost
                     };
                     this.manufacturingOrders.unshift(ord);
-                    this.newMfg = { outputMatId: '', outputQty: 1, overheadUSD: 0, rawItems: [{ rowId: Date.now(), matId: '', qty: 1, unitCostUSD: 0 }] };
+                    this.newMfg = { outputMatId: '', outputSearch: '', outputDropdownOpen: false, outputQty: 1, overheadUSD: 0, rawItems: [{ rowId: Date.now(), matId: '', search: '', dropdownOpen: false, qty: 1, unitCostUSD: 0 }] };
                     this.logActivity('إضافة', 'تصنيع', `تصنيع ${ord.outputQty} × ${ord.outputName} (كلفة الوحدة: ${this.formatMoney(ord.unitCostUSD)})`);
                     this.saveState();
                     this.notify(`تم تنفيذ أمر التصنيع وتحديث المخزون وكلفة الوحدة (${this.formatMoney(unitCost)}).`);
