@@ -1385,6 +1385,9 @@
                                             <i class="fa-solid fa-upload ml-1"></i> استيراد نسخة سابقة
                                             <input type="file" @change="importBackup($event)" accept=".json" class="hidden">
                                         </label>
+                                        <button type="button" @click="downloadAppIcon512()" class="bg-indigo-700 hover:bg-indigo-800 text-white px-3 py-2 rounded font-bold">
+                                            <i class="fa-solid fa-image ml-1"></i> تحميل أيقونة 512×512 PNG
+                                        </button>
                                     </div>
                                 </div>
 
@@ -6638,6 +6641,29 @@
                     } finally {
                         this.driveSyncBusy = false;
                     }
+                },
+
+                downloadAppIcon512() {
+                    const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 120 120"><defs><linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#1e3a8a"/><stop offset="100%" stop-color="#0f172a"/></linearGradient><linearGradient id="gd" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fde047"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#d97706"/></linearGradient></defs><rect x="4" y="4" width="112" height="112" rx="26" fill="url(#bg)" stroke="#f59e0b" stroke-width="3"/><line x1="60" y1="18" x2="60" y2="38" stroke="url(#gd)" stroke-width="3.5" stroke-linecap="round"/><line x1="28" y1="26" x2="92" y2="26" stroke="url(#gd)" stroke-width="3.5" stroke-linecap="round"/><circle cx="60" cy="26" r="4" fill="#fde047"/><path d="M28 26 L20 42 L36 42 Z" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linejoin="round"/><path d="M20 42 Q28 48 36 42" fill="none" stroke="url(#gd)" stroke-width="2.5" stroke-linecap="round"/><path d="M92 26 L84 42 L100 42 Z" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linejoin="round"/><path d="M84 42 Q92 48 100 42" fill="none" stroke="url(#gd)" stroke-width="2.5" stroke-linecap="round"/><path d="M40 74 C40 58, 62 56, 62 70 C62 82, 46 82, 40 76 L34 94" fill="none" stroke="url(#gd)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="70" y="76" width="7" height="16" rx="2" fill="#38bdf8"/><rect x="81" y="66" width="7" height="26" rx="2" fill="#60a5fa"/><rect x="92" y="56" width="7" height="36" rx="2" fill="url(#gd)"/><line x1="26" y1="100" x2="96" y2="100" stroke="#93c5fd" stroke-width="2.5" stroke-linecap="round" opacity="0.65"/></svg>`;
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = 512;
+                        canvas.height = 512;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, 512, 512);
+                        canvas.toBlob((blob) => {
+                            if (!blob) return;
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = 'icon-512.png';
+                            a.click();
+                            URL.revokeObjectURL(url);
+                            this.notify('تم تحميل أيقونة icon-512.png الحقيقية (512×512) بنجاح.');
+                        }, 'image/png');
+                    };
+                    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
                 },
 
                 exportBackup() {
