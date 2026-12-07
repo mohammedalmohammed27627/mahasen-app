@@ -1232,7 +1232,7 @@
                                         <tbody class="divide-y divide-slate-200">
                                             <template x-for="inv in filteredInvoices()" :key="inv.id">
                                                 <tr @click="openSavedInvoiceById(inv.id)" class="hover:bg-blue-50 cursor-pointer transition" title="اضغط لفتح الفاتورة">
-                                                    <td class="p-2.5 font-mono" x-text="'#' + formatInvDigits(inv.id)"></td>
+                                                    <td class="p-2.5 font-mono" x-text="'#' + formatInvDigits(inv.docNo || inv.id)"></td>
                                                     <td class="p-2.5 font-bold" x-text="invoiceTypeLabel(inv.type)"></td>
                                                     <td class="p-2.5" x-text="inv.partyName"></td>
                                                     <td class="p-2.5" x-text="inv.date"></td>
@@ -3202,7 +3202,7 @@
                  class="fixed bottom-4 left-4 z-50 bg-emerald-800 text-white px-4 py-2.5 rounded-lg shadow-2xl border-2 border-amber-400 flex items-center gap-3 text-xs font-bold">
                 <button type="button" @click="invoiceMinimized = false" class="flex items-center gap-2 hover:text-amber-300 transition">
                     <i class="fa-solid fa-file-invoice text-amber-300"></i>
-                    <span x-text="invoiceTypeLabel(currentInvoice.type) + ' #' + currentInvoice.id"></span>
+                    <span x-text="invoiceTypeLabel(currentInvoice.type) + ' #' + formatInvDigits(currentInvoice.docNo || currentInvoice.id)"></span>
                 </button>
                 <button type="button" @click="invoiceMinimized = false; attemptCloseInvoice()" title="إغلاق" class="text-slate-200 hover:text-red-300 px-1 font-bold">✕</button>
             </div>
@@ -3260,14 +3260,14 @@
                         </div>
                         <div class="flex items-center gap-1.5">
                             <div class="flex items-center border border-slate-300 rounded overflow-hidden bg-slate-50 ml-1">
-                                <button type="button" @click="prevInvoice()" :disabled="(viewingInvoiceIndex === -1 && invoices.length === 0) || (viewingInvoiceIndex >= invoices.length - 1 && invoices.length > 0)"
-                                        title="الفاتورة السابقة"
+                                <button type="button" @click="prevInvoice()" :disabled="(viewingInvoiceIndex === -1 && sameTypeInvoiceIndices().length === 0) || (viewingInvoiceIndex !== -1 && currentTypeNavPosition() >= sameTypeInvoiceIndices().length - 1)"
+                                        title="الفاتورة السابقة (من نفس النوع)"
                                         class="px-2.5 py-1.5 hover:bg-blue-100 disabled:opacity-35 disabled:cursor-not-allowed text-slate-700 font-bold border-l border-slate-300">
                                     <i class="fa-solid fa-chevron-right"></i>
                                 </button>
-                                <span class="px-2 text-[11px] font-bold text-slate-600" x-text="viewingInvoiceIndex === -1 ? 'جديدة' : ((viewingInvoiceIndex + 1) + ' / ' + invoices.length)"></span>
+                                <span class="px-2 text-[11px] font-bold text-slate-600" x-text="viewingInvoiceIndex === -1 ? 'جديدة' : ((currentTypeNavPosition() + 1) + ' / ' + sameTypeInvoiceIndices().length)"></span>
                                 <button type="button" @click="nextInvoice()" :disabled="viewingInvoiceIndex === -1"
-                                        title="الفاتورة التالية"
+                                        title="الفاتورة التالية (من نفس النوع)"
                                         class="px-2.5 py-1.5 hover:bg-blue-100 disabled:opacity-35 disabled:cursor-not-allowed text-slate-700 font-bold border-r border-slate-300">
                                     <i class="fa-solid fa-chevron-left"></i>
                                 </button>
@@ -3306,7 +3306,7 @@
                             <div x-show="invoiceSettings.showInvoiceTypeInPrint" class="text-xs font-bold text-slate-500" x-text="invoiceTypeLabel(currentInvoice.type)"></div>
                             <div class="flex items-center gap-2 text-sm text-slate-700 font-bold pt-1">
                                 <span>رقم الفاتورة:</span>
-                                <span class="font-mono text-slate-900" x-text="'#' + formatInvDigits(currentInvoice.id)"></span>
+                                <span class="font-mono text-slate-900" x-text="'#' + formatInvDigits(currentInvoice.docNo || currentInvoice.id)"></span>
                             </div>
                         </div>
 
@@ -5498,12 +5498,12 @@
                 filteredInvoices() {
                     const q = this.normalizeArabic(this.invoiceTableSearch);
                     let list = !q ? [...this.invoices] : this.smartFilter(
-                        this.invoices.filter(inv => this.normalizeArabic(inv.partyName).includes(q) || String(inv.id).includes(q)),
+                        this.invoices.filter(inv => this.normalizeArabic(inv.partyName).includes(q) || String(inv.docNo || inv.id).includes(q)),
                         this.invoiceTableSearch,
                         inv => inv.partyName
                     );
                     if (this.invoiceSortOrder === 'asc') {
-                        list.sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
+                        list.sort((a, b) => (Number(a.docNo || a.id) || 0) - (Number(b.docNo || b.id) || 0));
                     }
                     return list;
                 },
@@ -6494,35 +6494,38 @@
                     if (this.guardWriteAction()) return;
                     if (!this.invoices || this.invoices.length === 0) return;
                     const chronological = [...this.invoices].reverse();
-                    const idMap = {};
-                    chronological.forEach((inv, idx) => {
-                        const oldId = String(inv.id);
-                        const newId = String(idx + 1);
-                        idMap[oldId] = newId;
-                        inv.id = newId;
+                    const typeCounters = {};
+                    const docMap = {};
+                    chronological.forEach(inv => {
+                        const t = inv.type || 'sale';
+                        typeCounters[t] = (typeCounters[t] || 0) + 1;
+                        const oldDisp = String(inv.docNo || inv.id);
+                        const newDoc = String(typeCounters[t]);
+                        inv.docNo = newDoc;
+                        docMap[String(inv.id)] = { oldDisp, newDoc };
                     });
                     (this.ledger || []).forEach(entry => {
-                        if (entry.sourceType === 'invoice' && entry.sourceId && idMap[String(entry.sourceId)]) {
-                            const oldId = String(entry.sourceId);
-                            const newId = idMap[oldId];
-                            entry.sourceId = newId;
+                        if (entry.sourceType === 'invoice' && entry.sourceId && docMap[String(entry.sourceId)]) {
+                            const info = docMap[String(entry.sourceId)];
                             if (entry.desc) {
-                                entry.desc = entry.desc.replace('#' + oldId, '#' + newId);
+                                entry.desc = entry.desc.replace('#' + info.oldDisp, '#' + info.newDoc);
                             }
                         }
                     });
                     this.invoices = chronological.reverse();
                     this.saveState();
-                    this.notify('تمت إعادة ترقيم الفواتير تسلسلياً من 1 بنجاح.');
+                    this.notify('تمت إعادة ترقيم فواتير كل نوع (مبيع / شراء / مرتجع) تسلسلياً من 1 بنجاح.');
                 },
 
-                nextInvoiceNumber() {
+                nextInvoiceNumber(type) {
+                    const t = type || 'sale';
                     const seqNums = (this.invoices || [])
-                        .map(i => String(i.id || '').trim())
+                        .filter(i => i.type === t)
+                        .map(i => String(i.docNo || i.id || '').trim())
                         .filter(s => /^[1-9]\d{0,4}$/.test(s))
                         .map(Number);
                     let next = seqNums.length > 0 ? (Math.max(...seqNums) + 1) : 1;
-                    while ((this.invoices || []).some(i => String(i.id) === String(next))) {
+                    while ((this.invoices || []).some(i => i.type === t && String(i.docNo || i.id) === String(next))) {
                         next++;
                     }
                     return String(next);
@@ -6531,10 +6534,12 @@
                 openInvoiceModal(type) {
                     this.suppressInvoiceDirtyWatch = true;
                     const today = this.formatInvDigits(new Date().toLocaleDateString('en-CA'));
-                    const invId = this.nextInvoiceNumber();
+                    const docNo = this.nextInvoiceNumber(type);
+                    const invId = `${type}_${docNo}_${Date.now().toString().slice(-4)}`;
                     this.viewingInvoiceIndex = -1;
                     this.currentInvoice = {
                         id: invId,
+                        docNo: docNo,
                         date: today,
                         type,
                         currency: this.displayCurrency || 'USD',
@@ -6583,6 +6588,7 @@
                     }));
                     this.currentInvoice = {
                         id: inv.id,
+                        docNo: inv.docNo || inv.id,
                         date: inv.date,
                         type: inv.type,
                         currency: invCurr,
@@ -6612,19 +6618,39 @@
                     if (idx !== -1) this.loadSavedInvoiceAt(idx);
                 },
 
+                sameTypeInvoiceIndices() {
+                    const t = (this.currentInvoice && this.currentInvoice.type) ? this.currentInvoice.type : 'sale';
+                    const idxs = [];
+                    (this.invoices || []).forEach((inv, idx) => {
+                        if (inv.type === t) idxs.push(idx);
+                    });
+                    return idxs;
+                },
+
+                currentTypeNavPosition() {
+                    if (this.viewingInvoiceIndex === -1) return -1;
+                    return this.sameTypeInvoiceIndices().indexOf(this.viewingInvoiceIndex);
+                },
+
                 prevInvoice() {
-                    if (this.invoices.length === 0) return;
+                    const list = this.sameTypeInvoiceIndices();
+                    if (list.length === 0) return;
                     if (this.viewingInvoiceIndex === -1) {
-                        this.loadSavedInvoiceAt(0);
-                    } else if (this.viewingInvoiceIndex < this.invoices.length - 1) {
-                        this.loadSavedInvoiceAt(this.viewingInvoiceIndex + 1);
+                        this.loadSavedInvoiceAt(list[0]);
+                        return;
+                    }
+                    const pos = list.indexOf(this.viewingInvoiceIndex);
+                    if (pos !== -1 && pos < list.length - 1) {
+                        this.loadSavedInvoiceAt(list[pos + 1]);
                     }
                 },
 
                 nextInvoice() {
-                    if (this.viewingInvoiceIndex > 0) {
-                        this.loadSavedInvoiceAt(this.viewingInvoiceIndex - 1);
-                    } else if (this.viewingInvoiceIndex === 0) {
+                    const list = this.sameTypeInvoiceIndices();
+                    const pos = list.indexOf(this.viewingInvoiceIndex);
+                    if (pos > 0) {
+                        this.loadSavedInvoiceAt(list[pos - 1]);
+                    } else if (pos === 0) {
                         this.openInvoiceModal(this.currentInvoice.type);
                     }
                 },
@@ -6733,7 +6759,8 @@
                         return;
                     }
                     const isEdit = this.viewingInvoiceIndex !== -1 && this.invoices[this.viewingInvoiceIndex];
-                    const invId = isEdit ? this.invoices[this.viewingInvoiceIndex].id : (this.currentInvoice.id || this.nextInvoiceNumber());
+                    const docNo = isEdit ? (this.invoices[this.viewingInvoiceIndex].docNo || this.invoices[this.viewingInvoiceIndex].id) : (this.currentInvoice.docNo || this.nextInvoiceNumber(this.currentInvoice.type));
+                    const invId = isEdit ? this.invoices[this.viewingInvoiceIndex].id : (this.currentInvoice.id || `${this.currentInvoice.type}_${docNo}_${Date.now().toString().slice(-4)}`);
 
                     if (isEdit) {
                         const oldInv = this.invoices[this.viewingInvoiceIndex];
@@ -6782,7 +6809,7 @@
                         }
                     });
 
-                    const desc = `${this.invoiceTypeLabel(this.currentInvoice.type)} رقم #${invId}`;
+                    const desc = `${this.invoiceTypeLabel(this.currentInvoice.type)} رقم #${docNo}`;
                     const origTotal = invCurr === 'SYP' ? Math.round(total * rate) : total;
                     if (this.currentInvoice.type === 'sale') {
                         party.balance += total;
@@ -6817,6 +6844,7 @@
 
                     const invRecord = {
                         id: invId,
+                        docNo: docNo,
                         type: this.currentInvoice.type,
                         currency: invCurr,
                         partyId: party.id,
@@ -6844,7 +6872,7 @@
                     this.invoiceDirty = false;
                     this.showInvoiceModal = false;
                     this.saveState();
-                    this.logActivity(isEdit ? 'تعديل' : 'إضافة', 'فاتورة', `${this.invoiceTypeLabel(invRecord.type)} #${invRecord.id} (${invRecord.partyName}) - ${this.formatMoney(invRecord.totalUSD)}`);
+                    this.logActivity(isEdit ? 'تعديل' : 'إضافة', 'فاتورة', `${this.invoiceTypeLabel(invRecord.type)} #${invRecord.docNo || invRecord.id} (${invRecord.partyName}) - ${this.formatMoney(invRecord.totalUSD)}`);
                     this.saveState();
                     this.notify('تم حفظ وترحيل الفاتورة وتحديث الجرد والحسابات.');
                     return true;
@@ -7976,7 +8004,7 @@
                                 key: `inv_${inv.id}_${Math.random()}`,
                                 invoiceId: inv.id,
                                 date: inv.date,
-                                source: `${this.invoiceTypeLabel(inv.type)} #${inv.id}${bTag}`,
+                                source: `${this.invoiceTypeLabel(inv.type)} #${inv.docNo || inv.id}${bTag}`,
                                 party: inv.partyName || '-',
                                 salesRep: inv.salesRep || '-',
                                 inQty: isIn ? q : 0,
@@ -8293,7 +8321,7 @@
                         .map((i, idx) => `${idx + 1}. ${i.name} × ${i.qty} = ${this.formatInvoiceMoney(this.rowNetTotal(i))}`);
                     const msg = [
                         `*${this.companyInfo.name || 'محاسن'}*`,
-                        `${this.invoiceTypeLabel(this.currentInvoice.type)} #${this.currentInvoice.id}`,
+                        `${this.invoiceTypeLabel(this.currentInvoice.type)} #${this.currentInvoice.docNo || this.currentInvoice.id}`,
                         `التاريخ: ${this.currentInvoice.date}`,
                         party ? `إلى: ${party.name}` : '',
                         '---',
