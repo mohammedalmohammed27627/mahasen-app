@@ -1187,6 +1187,16 @@
                                 <div class="flex flex-wrap gap-2 justify-between items-center">
                                     <div class="flex flex-wrap items-center gap-3">
                                         <h3 class="font-bold text-blue-950">سجل فواتير المبيع والشراء والمرتجعات</h3>
+                                        <button type="button" x-show="accessMode !== 'guest' && invoices.length > 0" @click="renumberInvoicesSequentially()"
+                                                class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded text-[11px] font-bold flex items-center gap-1"
+                                                title="إعادة ترقيم الفواتير الحالية تسلسلياً من 1">
+                                            <i class="fa-solid fa-arrow-down-1-9"></i>
+                                            <span>ترقيم الفواتير من 1</span>
+                                        </button>
+                                        <select x-model="invoiceSortOrder" class="border border-slate-300 rounded px-2 py-1 text-[11px] font-bold bg-slate-50">
+                                            <option value="asc">ترتيب: 1، 2، 3... (من الأقدم)</option>
+                                            <option value="desc">ترتيب: الأحدث أولاً</option>
+                                        </select>
                                         <div class="relative">
                                             <input type="text" x-model="invoiceTableSearch" placeholder="بحث باسم الزبون/المورد أو رقم الفاتورة..." class="border border-slate-300 rounded px-3 py-1 pr-7 text-xs outline-none focus:ring-2 focus:ring-blue-800 w-60">
                                             <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute right-2.5 top-2"></i>
@@ -4508,6 +4518,7 @@
                 materialSortFEFO: false,
                 accountGroupFilter: '',
                 invoiceTableSearch: '',
+                invoiceSortOrder: 'asc',
                 materialCategories: ['أدوية', 'مستلزمات طبية', 'مستحضرات تجميل'],
                 partyGroups: ['عملاء التجزئة', 'عملاء الجملة', 'الصيدليات', 'المستشفيات', 'موردون محليون'],
                 salesReps: ['مندوب عام'],
@@ -5411,12 +5422,15 @@
 
                 filteredInvoices() {
                     const q = this.normalizeArabic(this.invoiceTableSearch);
-                    if (!q) return this.invoices;
-                    return this.smartFilter(
+                    let list = !q ? [...this.invoices] : this.smartFilter(
                         this.invoices.filter(inv => this.normalizeArabic(inv.partyName).includes(q) || String(inv.id).includes(q)),
                         this.invoiceTableSearch,
                         inv => inv.partyName
                     );
+                    if (this.invoiceSortOrder === 'asc') {
+                        list.sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
+                    }
+                    return list;
                 },
 
                 filteredInvoiceParties() {
@@ -6392,6 +6406,32 @@
                         sale_return: 'مرتجع مبيع',
                         purchase_return: 'مرتجع شراء'
                     }[t] || t;
+                },
+
+                renumberInvoicesSequentially() {
+                    if (this.guardWriteAction()) return;
+                    if (!this.invoices || this.invoices.length === 0) return;
+                    const chronological = [...this.invoices].reverse();
+                    const idMap = {};
+                    chronological.forEach((inv, idx) => {
+                        const oldId = String(inv.id);
+                        const newId = String(idx + 1);
+                        idMap[oldId] = newId;
+                        inv.id = newId;
+                    });
+                    (this.ledger || []).forEach(entry => {
+                        if (entry.sourceType === 'invoice' && entry.sourceId && idMap[String(entry.sourceId)]) {
+                            const oldId = String(entry.sourceId);
+                            const newId = idMap[oldId];
+                            entry.sourceId = newId;
+                            if (entry.desc) {
+                                entry.desc = entry.desc.replace('#' + oldId, '#' + newId);
+                            }
+                        }
+                    });
+                    this.invoices = chronological.reverse();
+                    this.saveState();
+                    this.notify('تمت إعادة ترقيم الفواتير تسلسلياً من 1 بنجاح.');
                 },
 
                 nextInvoiceNumber() {
