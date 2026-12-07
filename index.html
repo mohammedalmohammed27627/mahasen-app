@@ -7094,16 +7094,19 @@
                     const today = new Date().toLocaleDateString('ar-SY');
                     const note = this.newVoucher.note || 'سند مالي';
 
+                    const vCurr = targetAcc.currency || cashAcc.currency || 'USD';
+                    const vRate = this.exchangeRate || 1;
+                    const vOrig = vCurr === 'SYP' ? Math.round(amt * vRate) : amt;
                     if (this.newVoucher.type === 'receipt') {
                         cashAcc.balance += amt;
                         targetAcc.balance -= amt;
-                        this.ledger.push({ id: Date.now() + 1, sourceType: 'voucher', sourceId: voucherId, accountId: cashAcc.id, date: today, desc: note, debit: amt, credit: 0 });
-                        this.ledger.push({ id: Date.now() + 2, sourceType: 'voucher', sourceId: voucherId, accountId: targetAcc.id, date: today, desc: note, debit: 0, credit: amt });
+                        this.ledger.push({ id: Date.now() + 1, sourceType: 'voucher', sourceId: voucherId, accountId: cashAcc.id, date: today, desc: note, debit: amt, credit: 0, origCurrency: vCurr, origDebit: vOrig, origCredit: 0 });
+                        this.ledger.push({ id: Date.now() + 2, sourceType: 'voucher', sourceId: voucherId, accountId: targetAcc.id, date: today, desc: note, debit: 0, credit: amt, origCurrency: vCurr, origDebit: 0, origCredit: vOrig });
                     } else {
                         cashAcc.balance -= amt;
                         targetAcc.balance += amt;
-                        this.ledger.push({ id: Date.now() + 3, sourceType: 'voucher', sourceId: voucherId, accountId: cashAcc.id, date: today, desc: note, debit: 0, credit: amt });
-                        this.ledger.push({ id: Date.now() + 4, sourceType: 'voucher', sourceId: voucherId, accountId: targetAcc.id, date: today, desc: note, debit: amt, credit: 0 });
+                        this.ledger.push({ id: Date.now() + 3, sourceType: 'voucher', sourceId: voucherId, accountId: cashAcc.id, date: today, desc: note, debit: 0, credit: amt, origCurrency: vCurr, origDebit: 0, origCredit: vOrig });
+                        this.ledger.push({ id: Date.now() + 4, sourceType: 'voucher', sourceId: voucherId, accountId: targetAcc.id, date: today, desc: note, debit: amt, credit: 0, origCurrency: vCurr, origDebit: vOrig, origCredit: 0 });
                     }
 
                     const vRecord = {
@@ -7270,7 +7273,10 @@
                             date,
                             desc,
                             debit: debitUSD,
-                            credit: creditUSD
+                            credit: creditUSD,
+                            origCurrency: curr,
+                            origDebit: debitRaw,
+                            origCredit: creditRaw
                         });
                         savedLines.push({
                             accountId: acc.id,
@@ -7386,7 +7392,7 @@
                     if (!party || !(Number(party.creditLimitUSD) > 0)) return '';
                     const invCurr = this.currentInvoice.currency || 'USD';
                     const rate = this.exchangeRate || 1;
-                    const invTotalRaw = this.invoiceGrandTotal();
+                    const invTotalRaw = this.invoiceTotalInCurrency();
                     const invTotalUSD = invCurr === 'SYP' ? (invTotalRaw / rate) : invTotalRaw;
                     const projected = (Number(party.balance) || 0) + invTotalUSD;
                     if (projected > Number(party.creditLimitUSD)) {
