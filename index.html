@@ -1320,7 +1320,7 @@
                                             </div>
                                             <div>
                                                 <label class="block font-bold mb-1">المبلغ بالدولار ($)</label>
-                                                <input type="number" step="any" inputmode="decimal" min="0" x-model.number="newVoucher.amountUSD" class="w-full border border-slate-300 rounded p-2 bg-white">
+                                                <input type="text" inputmode="decimal" :value="newVoucher.amountUSD" @input="onDecimalInput($event, newVoucher, 'amountUSD')" @blur="onDecimalBlur($event, newVoucher, 'amountUSD')" class="w-full border border-slate-300 rounded p-2 bg-white">
                                             </div>
                                             <div class="sm:col-span-2">
                                                 <label class="block font-bold mb-1">البيان / ملاحظات</label>
@@ -1457,16 +1457,18 @@
                                                             </td>
                                                             <!-- مدين -->
                                                             <td class="p-2">
-                                                                <input type="number" step="any" inputmode="decimal" min="0" x-model.number="row.debit"
-                                                                       @input="if (row.debit > 0) { row.credit = 0; ensureTrailingJournalLine(); }"
+                                                                <input type="text" inputmode="decimal" :value="row.debit"
+                                                                       @input="onDecimalInput($event, row, 'debit', () => { if (row.debit > 0) { row.credit = 0; ensureTrailingJournalLine(); } })"
+                                                                       @blur="onDecimalBlur($event, row, 'debit')"
                                                                        @change="if (row.debit > 0) focusNextJournalRow(idx)"
                                                                        @keydown.enter.prevent="ensureTrailingJournalLine(); focusNextJournalRow(idx)"
                                                                        class="w-full text-center border border-slate-300 rounded p-1.5 bg-white font-bold text-emerald-700 outline-none focus:ring-2 focus:ring-blue-800">
                                                             </td>
                                                             <!-- دائن -->
                                                             <td class="p-2">
-                                                                <input type="number" step="any" inputmode="decimal" min="0" x-model.number="row.credit"
-                                                                       @input="if (row.credit > 0) { row.debit = 0; ensureTrailingJournalLine(); }"
+                                                                <input type="text" inputmode="decimal" :value="row.credit"
+                                                                       @input="onDecimalInput($event, row, 'credit', () => { if (row.credit > 0) { row.debit = 0; ensureTrailingJournalLine(); } })"
+                                                                       @blur="onDecimalBlur($event, row, 'credit')"
                                                                        @change="if (row.credit > 0) focusNextJournalRow(idx)"
                                                                        @keydown.enter.prevent="ensureTrailingJournalLine(); focusNextJournalRow(idx)"
                                                                        class="w-full text-center border border-slate-300 rounded p-1.5 bg-white font-bold text-red-600 outline-none focus:ring-2 focus:ring-blue-800">
@@ -3051,7 +3053,7 @@
                         </div>
                         <div>
                             <label class="block font-bold mb-1">الحد الائتماني ($)</label>
-                            <input type="number" min="0" step="any" inputmode="decimal" x-model.number="newAccount.creditLimitUSD" placeholder="0 = غير محدد" class="w-full border border-slate-300 rounded p-2 bg-white font-bold text-rose-800">
+                            <input type="text" inputmode="decimal" :value="newAccount.creditLimitUSD" @input="onDecimalInput($event, newAccount, 'creditLimitUSD')" @blur="onDecimalBlur($event, newAccount, 'creditLimitUSD')" placeholder="0 = غير محدد" class="w-full border border-slate-300 rounded p-2 bg-white font-bold text-rose-800">
                         </div>
                         <div>
                             <label class="block font-bold mb-1">ملاحظات البطاقة</label>
@@ -3145,24 +3147,24 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <div>
                             <label class="block font-bold mb-1" x-text="newMat.baseCurrency === 'SYP' ? 'سعر الشراء (ل.س)' : 'سعر الشراء ($)'"></label>
-                            <input type="number" step="any" inputmode="decimal" min="0" x-model.number="newMat.baseBuyPrice" class="w-full border border-slate-300 rounded p-2">
+                            <input type="text" inputmode="decimal" :value="newMat.baseBuyPrice" @input="onDecimalInput($event, newMat, 'baseBuyPrice')" @blur="onDecimalBlur($event, newMat, 'baseBuyPrice')" class="w-full border border-slate-300 rounded p-2">
                             <div class="text-[10px] text-slate-500 mt-1" x-text="newMat.baseCurrency === 'SYP' ? ('يعادل: ' + ((Number(newMat.baseBuyPrice)||0) / (exchangeRate||1)).toFixed(2) + ' $') : ('يعادل: ' + Math.round((Number(newMat.baseBuyPrice)||0) * exchangeRate).toLocaleString() + ' ل.س')"></div>
                         </div>
                         <div>
                             <label class="block font-bold mb-1" x-text="newMat.baseCurrency === 'SYP' ? 'السعر العام (ل.س)' : 'السعر العام ($)'"></label>
-                            <input type="number" step="any" inputmode="decimal" min="0" x-model.number="newMat.baseSellPrice" class="w-full border border-slate-300 rounded p-2">
+                            <input type="text" inputmode="decimal" :value="newMat.baseSellPrice" @input="onDecimalInput($event, newMat, 'baseSellPrice')" @blur="onDecimalBlur($event, newMat, 'baseSellPrice')" class="w-full border border-slate-300 rounded p-2">
                             <div class="text-[10px] text-slate-500 mt-1" x-text="newMat.baseCurrency === 'SYP' ? ('يعادل: ' + ((Number(newMat.baseSellPrice)||0) / (exchangeRate||1)).toFixed(2) + ' $') : ('يعادل: ' + Math.round((Number(newMat.baseSellPrice)||0) * exchangeRate).toLocaleString() + ' ل.س')"></div>
                         </div>
                         <div>
                             <label class="block font-bold mb-1" x-text="newMat.baseCurrency === 'SYP' ? 'سعر الجملة (ل.س)' : 'سعر الجملة ($)'"></label>
-                            <input type="number" step="any" inputmode="decimal" min="0" x-model.number="newMat.baseWholesalePrice" class="w-full border border-slate-300 rounded p-2">
+                            <input type="text" inputmode="decimal" :value="newMat.baseWholesalePrice" @input="onDecimalInput($event, newMat, 'baseWholesalePrice')" @blur="onDecimalBlur($event, newMat, 'baseWholesalePrice')" class="w-full border border-slate-300 rounded p-2">
                             <div class="text-[10px] text-slate-500 mt-1" x-text="newMat.baseCurrency === 'SYP' ? ('يعادل: ' + ((Number(newMat.baseWholesalePrice)||0) / (exchangeRate||1)).toFixed(2) + ' $') : ('يعادل: ' + Math.round((Number(newMat.baseWholesalePrice)||0) * exchangeRate).toLocaleString() + ' ل.س')"></div>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         <div>
                             <label class="block font-bold mb-1">الكمية (الجرد)</label>
-                            <input type="number" step="any" inputmode="decimal" x-model.number="newMat.qty" class="w-full border border-slate-300 rounded p-2 bg-white font-bold text-indigo-800">
+                            <input type="text" inputmode="decimal" :value="newMat.qty" @input="onDecimalInput($event, newMat, 'qty')" @blur="onDecimalBlur($event, newMat, 'qty')" class="w-full border border-slate-300 rounded p-2 bg-white font-bold text-indigo-800">
                         </div>
                         <div>
                             <label class="block font-bold mb-1">تاريخ الصلاحية</label>
@@ -3418,13 +3420,12 @@
                             <tbody>
                                 <template x-for="(row, idx) in currentInvoice.items" :key="row.rowId">
                                     <tr :class="invoiceSettings.stripedRows ? (idx % 2 === 0 ? 'bg-[#efefef]' : 'bg-white') : 'bg-white'" class="border-b border-slate-200 transition">
-                                        <td x-show="invoiceSettings.showRowNumbers" class="p-2 text-slate-500 font-mono" x-text="idx + 1"></td>
                                         <template x-for="colKey in visibleInvoiceColumns()" :key="row.rowId + '-' + colKey">
                                             <td class="p-2 relative"
                                                 :class="colKey === 'material' || colKey === 'note' ? 'text-right' : (colKey === 'total' ? 'font-bold text-slate-800' : '')"
                                                 @click.outside="if (colKey === 'material') row.dropdownOpen = false">
                                                 <template x-if="colKey === 'rowNo'">
-                                                    <span class="font-mono font-bold text-slate-500 text-xs" x-text="formatInvDigits(rIdx + 1)"></span>
+                                                    <span class="font-mono font-bold text-slate-600 text-xs" x-text="formatInvDigits(idx + 1)"></span>
                                                 </template>
                                                 <template x-if="colKey === 'material'">
                                                     <div>
@@ -3471,17 +3472,19 @@
                                                     </select>
                                                 </template>
                                                 <template x-if="colKey === 'price'">
-                                                    <input type="number" step="any" inputmode="decimal" min="0" x-model.number="row.price"
+                                                    <input type="text" inputmode="decimal" :value="row.price"
+                                                           @input="onDecimalInput($event, row, 'price', () => ensureTrailingEmptyRow())"
+                                                           @blur="onDecimalBlur($event, row, 'price', () => ensureTrailingEmptyRow())"
                                                            @contextmenu.prevent="openPriceContextMenu($event, row)"
-                                                           @change="ensureTrailingEmptyRow()"
                                                            title="انقر بالزر الأيمن للماوس لاختيار (آخر شراء / سعر عام / جملة)"
                                                            class="w-full text-center bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-800 focus:bg-white rounded px-1 py-1 outline-none font-semibold text-slate-700">
                                                 </template>
                                                 <template x-if="colKey === 'qty'">
                                                     <div class="flex flex-col items-center gap-0.5">
-                                                        <input type="number" step="any" inputmode="decimal" min="0" x-model.number="row.qty"
+                                                        <input type="text" inputmode="decimal" :value="row.qty"
+                                                               @input="onDecimalInput($event, row, 'qty', () => ensureTrailingEmptyRow())"
+                                                               @blur="onDecimalBlur($event, row, 'qty', () => ensureTrailingEmptyRow())"
                                                                @contextmenu.prevent="showRowMaterialStock($event, row)"
-                                                               @change="ensureTrailingEmptyRow()"
                                                                    title="انقر بالزر الأيمن للماوس لعرض الكمية المتوفرة من المادة"
                                                                class="w-full text-center bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-800 focus:bg-white rounded px-1 py-1 outline-none font-semibold text-slate-700">
                                                         <template x-if="row.matId && getRowPackSize(row) > 1">
@@ -3492,15 +3495,18 @@
                                                     </div>
                                                 </template>
                                                 <template x-if="colKey === 'bonus'">
-                                                    <input type="number" step="any" inputmode="decimal" min="0" x-model.number="row.bonusQty"
+                                                    <input type="text" inputmode="decimal" :value="row.bonusQty"
+                                                           @input="onDecimalInput($event, row, 'bonusQty')"
+                                                           @blur="onDecimalBlur($event, row, 'bonusQty')"
                                                            placeholder="0"
                                                            title="كمية البونص المجانية (تخصم من المستودع دون احتساب سعر)"
                                                            class="w-full text-center bg-transparent border border-transparent hover:border-emerald-300 focus:border-emerald-700 focus:bg-white rounded px-1 py-1 outline-none font-bold text-emerald-700">
                                                 </template>
                                                 <template x-if="colKey === 'discount'">
                                                     <div class="flex items-center justify-center gap-0.5">
-                                                        <input type="number" min="0" step="any" inputmode="decimal" x-model.number="row.discount"
-                                                               @change="ensureTrailingEmptyRow()"
+                                                        <input type="text" inputmode="decimal" :value="row.discount"
+                                                               @input="onDecimalInput($event, row, 'discount', () => ensureTrailingEmptyRow())"
+                                                               @blur="onDecimalBlur($event, row, 'discount', () => ensureTrailingEmptyRow())"
                                                                placeholder="0"
                                                                class="w-12 text-center bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-800 focus:bg-white rounded px-1 py-1 outline-none font-semibold text-rose-700">
                                                         <select x-model="row.discountType" class="bg-transparent border border-transparent hover:border-slate-300 focus:bg-white rounded text-[10px] font-bold text-slate-600 outline-none py-1">
@@ -3515,9 +3521,8 @@
                                                            class="w-full text-right bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-800 focus:bg-white rounded px-1.5 py-1 outline-none text-slate-700">
                                                 </template>
                                                 <template x-if="colKey === 'total'">
-                                                    <input type="number"
-                                                           step="any" inputmode="decimal"
-                                                           min="0"
+                                                    <input type="text"
+                                                           inputmode="decimal"
                                                            :value="currentInvoice.currency === 'SYP' ? Math.round(rowNetTotal(row)) : Number(rowNetTotal(row).toFixed(2))"
                                                            @change="updateRowUnitPriceFromTotal(row, $event.target.value)"
                                                            @keydown.enter.prevent="updateRowUnitPriceFromTotal(row, $event.target.value)"
@@ -3604,7 +3609,7 @@
                                         <div class="flex items-center justify-between gap-2 text-xs">
                                             <span class="font-bold text-rose-700">الحسم (الخصم):</span>
                                             <div class="flex items-center gap-1">
-                                                <input type="number" min="0" step="any" inputmode="decimal" x-model.number="currentInvoice.discountValue" class="w-20 border border-slate-300 rounded px-1.5 py-0.5 text-center font-bold bg-white">
+                                                <input type="text" inputmode="decimal" :value="currentInvoice.discountValue" @input="onDecimalInput($event, currentInvoice, 'discountValue')" @blur="onDecimalBlur($event, currentInvoice, 'discountValue')" class="w-20 border border-slate-300 rounded px-1.5 py-0.5 text-center font-bold bg-white">
                                                 <select x-model="currentInvoice.discountType" class="border border-slate-300 rounded px-1.5 py-0.5 bg-white font-bold">
                                                     <option value="amount" x-text="currentInvoice.currency === 'SYP' ? 'ل.س' : '$'"></option>
                                                     <option value="percent">%</option>
@@ -4233,15 +4238,15 @@
                                                 </select>
                                             </td>
                                             <td class="p-2">
-                                                <input type="number" step="any" inputmode="decimal" min="0" x-model.number="m.baseBuyPrice"
+                                                <input type="text" inputmode="decimal" :value="m.baseBuyPrice" @input="onDecimalInput($event, m, 'baseBuyPrice')" @blur="onDecimalBlur($event, m, 'baseBuyPrice')"
                                                        class="w-24 text-center border border-slate-300 rounded p-1 bg-white font-bold text-slate-700">
                                             </td>
                                             <td class="p-2">
-                                                <input type="number" step="any" inputmode="decimal" min="0" x-model.number="m.baseSellPrice"
+                                                <input type="text" inputmode="decimal" :value="m.baseSellPrice" @input="onDecimalInput($event, m, 'baseSellPrice')" @blur="onDecimalBlur($event, m, 'baseSellPrice')"
                                                        class="w-24 text-center border border-slate-300 rounded p-1 bg-white font-bold text-emerald-700">
                                             </td>
                                             <td class="p-2">
-                                                <input type="number" step="any" inputmode="decimal" min="0" x-model.number="m.baseWholesalePrice"
+                                                <input type="text" inputmode="decimal" :value="m.baseWholesalePrice" @input="onDecimalInput($event, m, 'baseWholesalePrice')" @blur="onDecimalBlur($event, m, 'baseWholesalePrice')"
                                                        class="w-24 text-center border border-slate-300 rounded p-1 bg-white font-bold text-amber-700">
                                             </td>
                                             <td class="p-2 font-mono text-[11px] text-slate-600"
@@ -5375,6 +5380,49 @@
                         return Math.round(baseVal * rate);
                     }
                     return baseVal;
+                },
+
+                parseDecimalVal(val) {
+                    if (val === null || val === undefined) return 0;
+                    let s = String(val).trim()
+                        .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+                        .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+                        .replace(/[٫،,]/g, '.');
+                    const parts = s.split('.');
+                    if (parts.length > 2) s = parts[0] + '.' + parts.slice(1).join('');
+                    const num = parseFloat(s);
+                    return isNaN(num) ? 0 : num;
+                },
+
+                onDecimalInput(e, obj, key, cb) {
+                    if (!obj) return;
+                    let raw = String(e.target.value || '')
+                        .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+                        .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+                        .replace(/[٫،,]/g, '.');
+                    raw = raw.replace(/[^0-9.\-]/g, '');
+                    if (e.target.value !== raw) {
+                        e.target.value = raw;
+                    }
+                    if (raw === '' || raw === '.' || raw === '-' || raw.endsWith('.')) {
+                        const partial = parseFloat(raw);
+                        if (!isNaN(partial)) obj[key] = partial;
+                        else if (raw === '') obj[key] = 0;
+                        return;
+                    }
+                    const num = parseFloat(raw);
+                    if (!isNaN(num)) {
+                        obj[key] = num;
+                        if (cb) cb();
+                    }
+                },
+
+                onDecimalBlur(e, obj, key, cb) {
+                    if (!obj) return;
+                    const num = this.parseDecimalVal(e.target.value);
+                    obj[key] = num;
+                    e.target.value = num;
+                    if (cb) cb();
                 },
 
                 formatInvDigits(val) {
@@ -6755,7 +6803,7 @@
                         this.notify('يرجى إدخال كمية أكبر من صفر أولاً لحساب السعر الإفرادي.', 'error');
                         return;
                     }
-                    const newNet = Math.max(0, Number(newTotalRaw) || 0);
+                    const newNet = Math.max(0, this.parseDecimalVal(newTotalRaw));
                     let gross = newNet;
                     if (this.invoiceSettings.enableItemDiscount && (Number(row.discount) || 0) > 0) {
                         if (row.discountType === 'percent') {
