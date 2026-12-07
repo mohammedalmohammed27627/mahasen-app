@@ -1305,7 +1305,23 @@
                                 <!-- التبويب الأول: السندات المالية -->
                                 <template x-if="voucherSubTab === 'voucher'">
                                     <div class="space-y-4 max-w-4xl">
-                                        <h3 class="font-bold text-blue-950">تسجيل سند قبض / دفع / مصاريف</h3>
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                            <h3 class="font-bold text-blue-950">تسجيل سند قبض / دفع / مصاريف</h3>
+                                            <div class="flex items-center gap-1.5 text-xs">
+                                                <div class="flex items-center border border-slate-300 rounded overflow-hidden bg-slate-50">
+                                                    <button type="button" @click="prevVoucher()" :disabled="vouchers.length === 0 || (editingVoucherId && vouchers.findIndex(v => v.id === editingVoucherId) >= vouchers.length - 1)"
+                                                            title="السند السابق" class="px-2.5 py-1.5 hover:bg-blue-100 disabled:opacity-35 disabled:cursor-not-allowed text-slate-700 font-bold border-l border-slate-300">
+                                                        <i class="fa-solid fa-chevron-right"></i>
+                                                    </button>
+                                                    <span class="px-2.5 text-[11px] font-bold text-slate-700" x-text="editingVoucherId ? ((vouchers.findIndex(v => v.id === editingVoucherId) + 1) + ' / ' + vouchers.length) : ('جديد #' + nextVoucherNumber())"></span>
+                                                    <button type="button" @click="nextVoucher()" :disabled="!editingVoucherId"
+                                                            title="السند التالي" class="px-2.5 py-1.5 hover:bg-blue-100 disabled:opacity-35 disabled:cursor-not-allowed text-slate-700 font-bold border-r border-slate-300">
+                                                        <i class="fa-solid fa-chevron-left"></i>
+                                                    </button>
+                                                </div>
+                                                <button type="button" @click="resetVoucherForm()" class="px-2.5 py-1.5 bg-blue-900 hover:bg-blue-800 text-white rounded font-bold text-[11px]">+ جديد</button>
+                                            </div>
+                                        </div>
                                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded border border-slate-300 text-xs">
                                             <div>
                                                 <label class="block font-bold mb-1">نوع السند</label>
@@ -1357,7 +1373,14 @@
                                                 <label class="block font-bold mb-1">المبلغ بالدولار ($)</label>
                                                 <input type="text" inputmode="decimal" :value="newVoucher.amountUSD" @input="onDecimalInput($event, newVoucher, 'amountUSD')" @blur="onDecimalBlur($event, newVoucher, 'amountUSD')" class="w-full border border-slate-300 rounded p-2 bg-white">
                                             </div>
-                                            <div class="sm:col-span-2">
+                                            <div>
+                                                <label class="block font-bold mb-1">تاريخ السند</label>
+                                                <div class="flex items-center gap-1.5">
+                                                    <input type="text" x-model="newVoucher.date" placeholder="YYYY-MM-DD" class="flex-1 border border-slate-300 rounded p-2 bg-white">
+                                                    <input type="date" :value="parseDateToYMD(newVoucher.date)" @change="if ($event.target.value) newVoucher.date = $event.target.value" title="اختيار التاريخ من التقويم" class="w-9 h-9 border border-slate-300 rounded bg-white text-slate-700 cursor-pointer">
+                                                </div>
+                                            </div>
+                                            <div>
                                                 <label class="block font-bold mb-1">البيان / ملاحظات</label>
                                                 <input type="text" x-model="newVoucher.note" class="w-full border border-slate-300 rounded p-2 bg-white">
                                             </div>
@@ -1375,7 +1398,10 @@
 
                                         <!-- سجل السندات المالية المرحّلة -->
                                         <div class="pt-3 border-t border-slate-200 space-y-2">
-                                            <h4 class="font-bold text-blue-950 text-xs">سجل السندات المالية المرحّلة (قبض / دفع / مصاريف)</h4>
+                                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                                <h4 class="font-bold text-blue-950 text-xs">سجل السندات المالية المرحّلة (قبض / دفع / مصاريف)</h4>
+                                                <button type="button" x-show="vouchers.length > 0" @click="renumberVouchersFromOne()" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded font-bold text-[11px]">ترقيم السندات من 1</button>
+                                            </div>
                                             <div class="overflow-x-auto border border-slate-300 rounded">
                                                 <table class="w-full text-right text-xs">
                                                     <thead class="bg-slate-100 border-b border-slate-300 font-bold">
@@ -1391,7 +1417,7 @@
                                                     <tbody class="divide-y divide-slate-200">
                                                         <template x-for="v in vouchers" :key="v.id">
                                                             <tr class="hover:bg-blue-50/40">
-                                                                <td class="p-2 font-mono font-bold" x-text="'#' + v.id"></td>
+                                                                <td class="p-2 font-mono font-bold" x-text="'#' + (v.docNo || v.id)"></td>
                                                                 <td class="p-2 font-bold" x-text="v.type === 'receipt' ? 'سند قبض' : (v.type === 'payment' ? 'سند دفع' : 'سند مصاريف')"></td>
                                                                 <td class="p-2" x-text="v.date"></td>
                                                                 <td class="p-2" x-text="v.note"></td>
@@ -1422,14 +1448,31 @@
                                     <div class="space-y-5">
                                         <div class="flex flex-wrap items-center justify-between gap-2">
                                             <h3 class="font-bold text-blue-950">كتابة قيد يومية (دفعات، قبوضات، مصاريف، تسويات وأي عمليات حسابية)</h3>
-                                            <button type="button" @click="showAccountModal = true" class="text-xs font-bold text-blue-800 hover:text-blue-950 underline">+ إضافة حساب جديد</button>
+                                            <div class="flex flex-wrap items-center gap-2 text-xs">
+                                                <div class="flex items-center border border-slate-300 rounded overflow-hidden bg-slate-50">
+                                                    <button type="button" @click="prevJournal()" :disabled="journalEntries.length === 0 || (editingJournalId && journalEntries.findIndex(j => j.id === editingJournalId) >= journalEntries.length - 1)"
+                                                            title="القيد السابق" class="px-2.5 py-1.5 hover:bg-blue-100 disabled:opacity-35 disabled:cursor-not-allowed text-slate-700 font-bold border-l border-slate-300">
+                                                        <i class="fa-solid fa-chevron-right"></i>
+                                                    </button>
+                                                    <span class="px-2.5 text-[11px] font-bold text-slate-700" x-text="editingJournalId ? ((journalEntries.findIndex(j => j.id === editingJournalId) + 1) + ' / ' + journalEntries.length) : ('جديد #' + nextJournalNumber())"></span>
+                                                    <button type="button" @click="nextJournal()" :disabled="!editingJournalId"
+                                                            title="القيد التالي" class="px-2.5 py-1.5 hover:bg-blue-100 disabled:opacity-35 disabled:cursor-not-allowed text-slate-700 font-bold border-r border-slate-300">
+                                                        <i class="fa-solid fa-chevron-left"></i>
+                                                    </button>
+                                                </div>
+                                                <button type="button" @click="resetJournalForm()" class="px-2.5 py-1.5 bg-blue-900 hover:bg-blue-800 text-white rounded font-bold text-[11px]">+ جديد</button>
+                                                <button type="button" @click="showAccountModal = true" class="text-xs font-bold text-blue-800 hover:text-blue-950 underline">+ إضافة حساب جديد</button>
+                                            </div>
                                         </div>
 
                                         <!-- بيانات القيد الأساسية -->
                                         <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded border border-slate-300 text-xs">
                                             <div>
                                                 <label class="block font-bold mb-1">تاريخ القيد</label>
-                                                <input type="text" x-model="newJournal.date" class="w-full border border-slate-300 rounded p-2 bg-white">
+                                                <div class="flex items-center gap-1.5">
+                                                    <input type="text" x-model="newJournal.date" class="flex-1 border border-slate-300 rounded p-2 bg-white">
+                                                    <input type="date" :value="parseDateToYMD(newJournal.date)" @change="if ($event.target.value) newJournal.date = $event.target.value" title="اختيار التاريخ من التقويم" class="w-9 h-9 border border-slate-300 rounded bg-white text-slate-700 cursor-pointer">
+                                                </div>
                                             </div>
                                             <div>
                                                 <label class="block font-bold mb-1">عملة القيد</label>
@@ -1558,7 +1601,10 @@
 
                                         <!-- سجل قيود اليومية المرحّلة -->
                                         <div class="pt-4 border-t border-slate-200 space-y-2">
-                                            <h4 class="font-bold text-blue-950 text-xs">سجل قيود اليومية المرحّلة</h4>
+                                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                                <h4 class="font-bold text-blue-950 text-xs">سجل قيود اليومية المرحّلة</h4>
+                                                <button type="button" x-show="journalEntries.length > 0" @click="renumberJournalsFromOne()" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded font-bold text-[11px]">ترقيم القيود من 1</button>
+                                            </div>
                                             <div class="overflow-x-auto border border-slate-300 rounded">
                                                 <table class="w-full text-right text-xs">
                                                     <thead class="bg-slate-100 border-b border-slate-300 font-bold">
@@ -1574,7 +1620,7 @@
                                                     <tbody class="divide-y divide-slate-200">
                                                         <template x-for="j in journalEntries" :key="j.id">
                                                             <tr @click="openSavedJournalById(j.id)" class="hover:bg-blue-50 cursor-pointer transition" title="اضغط لفتح وتعديل القيد">
-                                                                <td class="p-2.5 font-mono font-bold" x-text="'#' + j.id"></td>
+                                                                <td class="p-2.5 font-mono font-bold" x-text="'#' + (j.docNo || j.id)"></td>
                                                                 <td class="p-2.5" x-text="j.date"></td>
                                                                 <td class="p-2.5 font-semibold" x-text="j.note"></td>
                                                                 <td class="p-2.5 text-[11px] text-slate-600" x-text="j.summary"></td>
@@ -3489,9 +3535,10 @@
                             </div>
 
                             <!-- التاريخ -->
-                            <div class="flex items-center justify-start sm:justify-end gap-2 text-slate-500 text-xs">
+                            <div class="flex items-center justify-start sm:justify-end gap-1.5 text-slate-500 text-xs">
                                 <span class="font-bold">التاريخ:</span>
-                                <input type="text" x-model="currentInvoice.date" class="bg-transparent border-b border-transparent hover:border-slate-300 focus:border-blue-800 outline-none text-slate-700 font-semibold w-28 text-center">
+                                <input type="text" x-model="currentInvoice.date" class="bg-slate-50 border border-slate-300 focus:border-blue-800 rounded px-2 py-0.5 outline-none text-slate-800 font-semibold w-28 text-center">
+                                <input type="date" :value="parseDateToYMD(currentInvoice.date)" @change="if ($event.target.value) currentInvoice.date = formatInvDigits($event.target.value)" title="اختيار التاريخ من التقويم" class="no-print w-7 h-6 border border-slate-300 rounded bg-white text-slate-700 cursor-pointer text-[10px]">
                             </div>
                         </div>
                     </div>
@@ -4271,7 +4318,7 @@
                                 <div class="text-left">
                                     <div class="text-sm font-extrabold text-emerald-800"
                                          x-text="voucherReceiptModal.voucher.type === 'receipt' ? 'إيصال سند قبض' : (voucherReceiptModal.voucher.type === 'payment' ? 'إيصال سند دفع' : 'إيصال سند مصاريف')"></div>
-                                    <div class="font-mono font-bold text-slate-700" x-text="'رقم السند: #' + voucherReceiptModal.voucher.id"></div>
+                                    <div class="font-mono font-bold text-slate-700" x-text="'رقم السند: #' + (voucherReceiptModal.voucher.docNo || voucherReceiptModal.voucher.id)"></div>
                                     <div class="text-slate-600" x-text="'التاريخ: ' + voucherReceiptModal.voucher.date"></div>
                                 </div>
                             </div>
@@ -4994,7 +5041,7 @@
                 lastBackPressAt: 0,
                 currentInvoice: { id: '', date: '', type: 'sale', currency: 'USD', partyId: '', paymentAccountId: 'credit', dueDays: 0, items: [] },
 
-                newVoucher: { type: 'receipt', cashAccountId: '101', targetAccountId: '', amountUSD: 0, note: '' },
+                newVoucher: { type: 'receipt', cashAccountId: '101', targetAccountId: '', amountUSD: 0, date: new Date().toLocaleDateString('en-CA'), note: '' },
 
                 notify(message, type = 'success') {
                     this.toast = { show: true, message, type };
@@ -7452,21 +7499,69 @@
                     this.notify('تم إفراغ سلة المحذوفات.');
                 },
 
+                nextVoucherNumber() {
+                    const seqNums = (this.vouchers || [])
+                        .map(v => String(v.docNo || v.id || '').trim())
+                        .filter(s => /^[1-9]\d{0,4}$/.test(s))
+                        .map(Number);
+                    let next = seqNums.length > 0 ? (Math.max(...seqNums) + 1) : 1;
+                    while ((this.vouchers || []).some(v => String(v.docNo || v.id) === String(next))) {
+                        next++;
+                    }
+                    return String(next);
+                },
+
+                prevVoucher() {
+                    if (!this.vouchers || this.vouchers.length === 0) return;
+                    if (!this.editingVoucherId) {
+                        this.openSavedVoucherById(this.vouchers[0].id);
+                        return;
+                    }
+                    const idx = this.vouchers.findIndex(v => v.id === this.editingVoucherId);
+                    if (idx !== -1 && idx < this.vouchers.length - 1) {
+                        this.openSavedVoucherById(this.vouchers[idx + 1].id);
+                    }
+                },
+
+                nextVoucher() {
+                    if (!this.editingVoucherId) return;
+                    const idx = this.vouchers.findIndex(v => v.id === this.editingVoucherId);
+                    if (idx > 0) {
+                        this.openSavedVoucherById(this.vouchers[idx - 1].id);
+                    } else if (idx === 0) {
+                        this.resetVoucherForm();
+                    }
+                },
+
+                renumberVouchersFromOne() {
+                    if (this.guardWriteAction()) return;
+                    const total = (this.vouchers || []).length;
+                    if (total === 0) return;
+                    this.vouchers.forEach((v, idx) => {
+                        v.docNo = String(total - idx);
+                    });
+                    this.saveState();
+                    this.notify('تمت إعادة ترقيم السندات تسلسلياً بدءاً من 1.');
+                },
+
                 resetVoucherForm() {
                     this.editingVoucherId = null;
-                    this.newVoucher = { type: 'receipt', cashAccountId: '101', targetAccountId: '', amountUSD: 0, note: '' };
+                    this.newVoucher = { type: 'receipt', cashAccountId: '101', targetAccountId: '', amountUSD: 0, date: new Date().toLocaleDateString('en-CA'), note: '' };
                     this.voucherTargetSearch = '';
                     this.voucherTargetDropdownOpen = false;
                 },
 
                 saveVoucher(openReceipt = false) {
-                    if (this.guardWriteAction()) return;
+                    const vDate = (this.newVoucher.date || '').trim() || new Date().toLocaleDateString('en-CA');
+                    if (this.guardWriteAction(vDate)) return;
                     if (!this.newVoucher.targetAccountId || this.newVoucher.amountUSD <= 0) {
                         this.notify('يرجى اختيار الحساب المقابل وإدخال مبلغ صحيح.', 'error');
                         return;
                     }
                     const isEdit = Boolean(this.editingVoucherId);
-                    const voucherId = isEdit ? this.editingVoucherId : Date.now().toString().slice(-6);
+                    const existingVoucher = isEdit ? this.vouchers.find(v => v.id === this.editingVoucherId) : null;
+                    const docNo = isEdit ? (existingVoucher && (existingVoucher.docNo || existingVoucher.id) ? (existingVoucher.docNo || existingVoucher.id) : this.nextVoucherNumber()) : this.nextVoucherNumber();
+                    const voucherId = isEdit ? this.editingVoucherId : `v_${docNo}_${Date.now().toString().slice(-4)}`;
                     if (isEdit) {
                         this.reverseLedgerBySource('voucher', voucherId);
                     }
@@ -7474,7 +7569,7 @@
                     const cashAcc = this.accounts.find(a => a.id === this.newVoucher.cashAccountId);
                     const targetAcc = this.accounts.find(a => a.id === this.newVoucher.targetAccountId);
                     const amt = Number(this.newVoucher.amountUSD);
-                    const today = new Date().toLocaleDateString('ar-SY');
+                    const today = vDate;
                     const note = this.newVoucher.note || 'سند مالي';
 
                     const vCurr = targetAcc.currency || cashAcc.currency || 'USD';
@@ -7494,6 +7589,7 @@
 
                     const vRecord = {
                         id: voucherId,
+                        docNo: docNo,
                         type: this.newVoucher.type,
                         cashAccountId: this.newVoucher.cashAccountId,
                         targetAccountId: this.newVoucher.targetAccountId,
@@ -7510,7 +7606,7 @@
 
                     this.resetVoucherForm();
                     this.saveState();
-                    this.logActivity(isEdit ? 'تعديل' : 'إضافة', 'سند مالي', `سند #${vRecord.id} (${vRecord.note}) - ${this.formatMoney(vRecord.amountUSD)}`);
+                    this.logActivity(isEdit ? 'تعديل' : 'إضافة', 'سند مالي', `سند #${vRecord.docNo || vRecord.id} (${vRecord.note}) - ${this.formatMoney(vRecord.amountUSD)}`);
                     this.saveState();
                     this.notify(isEdit ? 'تم تحديث السند المالي وكشوف الحساب بنجاح.' : 'تم ترحيل السند المالي وتحديث كشوف الحساب بنجاح.');
                     if (openReceipt) {
@@ -7545,7 +7641,7 @@
                     const typeLabel = v.type === 'receipt' ? 'سند قبض' : (v.type === 'payment' ? 'سند دفع' : 'سند مصاريف');
                     const msg = [
                         `*${this.companyInfo.name || 'محاسن'}*`,
-                        `*إيصال ${typeLabel} #${v.id}*`,
+                        `*إيصال ${typeLabel} #${v.docNo || v.id}*`,
                         `التاريخ: ${v.date}`,
                         `الحساب: ${info.targetName}`,
                         `الصندوق / المصرف: ${info.cashName}`,
@@ -7562,7 +7658,7 @@
                     const info = this.voucherBalanceInfo(v);
                     const typeLabel = v.type === 'receipt' ? 'سند قبض' : (v.type === 'payment' ? 'سند دفع' : 'سند مصاريف');
                     const rows = [[
-                        '#' + v.id,
+                        '#' + (v.docNo || v.id),
                         typeLabel,
                         v.date,
                         info.targetName,
@@ -7586,6 +7682,51 @@
                         credit: 0,
                         note: ''
                     };
+                },
+
+                nextJournalNumber() {
+                    const seqNums = (this.journalEntries || [])
+                        .map(j => String(j.docNo || j.id || '').trim())
+                        .filter(s => /^[1-9]\d{0,4}$/.test(s))
+                        .map(Number);
+                    let next = seqNums.length > 0 ? (Math.max(...seqNums) + 1) : 1;
+                    while ((this.journalEntries || []).some(j => String(j.docNo || j.id) === String(next))) {
+                        next++;
+                    }
+                    return String(next);
+                },
+
+                prevJournal() {
+                    if (!this.journalEntries || this.journalEntries.length === 0) return;
+                    if (!this.editingJournalId) {
+                        this.openSavedJournalById(this.journalEntries[0].id);
+                        return;
+                    }
+                    const idx = this.journalEntries.findIndex(j => j.id === this.editingJournalId);
+                    if (idx !== -1 && idx < this.journalEntries.length - 1) {
+                        this.openSavedJournalById(this.journalEntries[idx + 1].id);
+                    }
+                },
+
+                nextJournal() {
+                    if (!this.editingJournalId) return;
+                    const idx = this.journalEntries.findIndex(j => j.id === this.editingJournalId);
+                    if (idx > 0) {
+                        this.openSavedJournalById(this.journalEntries[idx - 1].id);
+                    } else if (idx === 0) {
+                        this.resetJournalForm();
+                    }
+                },
+
+                renumberJournalsFromOne() {
+                    if (this.guardWriteAction()) return;
+                    const total = (this.journalEntries || []).length;
+                    if (total === 0) return;
+                    this.journalEntries.forEach((j, idx) => {
+                        j.docNo = String(total - idx);
+                    });
+                    this.saveState();
+                    this.notify('تمت إعادة ترقيم قيود اليومية تسلسلياً بدءاً من 1.');
                 },
 
                 resetJournalForm() {
@@ -7686,7 +7827,9 @@
                     const rate = this.exchangeRate || 1;
                     const curr = this.newJournal.currency || 'USD';
                     const isEdit = Boolean(this.editingJournalId);
-                    const entryId = isEdit ? this.editingJournalId : Date.now().toString().slice(-6);
+                    const existingJournal = isEdit ? this.journalEntries.find(j => j.id === this.editingJournalId) : null;
+                    const docNo = isEdit ? (existingJournal && (existingJournal.docNo || existingJournal.id) ? (existingJournal.docNo || existingJournal.id) : this.nextJournalNumber()) : this.nextJournalNumber();
+                    const entryId = isEdit ? this.editingJournalId : `j_${docNo}_${Date.now().toString().slice(-4)}`;
                     if (isEdit) {
                         this.reverseLedgerBySource('journal', entryId);
                     }
@@ -7707,7 +7850,7 @@
                         totalUSD += debitUSD;
 
                         acc.balance += (debitUSD - creditUSD);
-                        const desc = line.note ? `${mainNote} - ${line.note}` : `${mainNote} (قيد #${entryId})`;
+                        const desc = line.note ? `${mainNote} - ${line.note}` : `${mainNote} (قيد #${docNo})`;
                         this.ledger.push({
                             id: Date.now() + idx + Math.random(),
                             sourceType: 'journal',
@@ -7732,6 +7875,7 @@
 
                     const jRecord = {
                         id: entryId,
+                        docNo: docNo,
                         date,
                         currency: curr,
                         note: mainNote,
@@ -7748,7 +7892,7 @@
 
                     this.resetJournalForm();
                     this.saveState();
-                    this.logActivity(isEdit ? 'تعديل' : 'إضافة', 'قيد يومية', `قيد #${jRecord.id} (${jRecord.note}) - ${this.formatMoney(jRecord.totalUSD)}`);
+                    this.logActivity(isEdit ? 'تعديل' : 'إضافة', 'قيد يومية', `قيد #${jRecord.docNo || jRecord.id} (${jRecord.note}) - ${this.formatMoney(jRecord.totalUSD)}`);
                     this.saveState();
                     this.notify(isEdit ? 'تم تحديث قيد اليومية والأرصدة بنجاح.' : 'تم حفظ وترحيل قيد اليومية وتحديث الأرصدة وكشوف الحسابات.');
                 },
@@ -7790,6 +7934,7 @@
                         cashAccountId: v.cashAccountId,
                         targetAccountId: v.targetAccountId,
                         amountUSD: v.amountUSD,
+                        date: v.date || new Date().toLocaleDateString('en-CA'),
                         note: v.note
                     };
                     const tAcc = this.accounts.find(a => a.id === v.targetAccountId);
