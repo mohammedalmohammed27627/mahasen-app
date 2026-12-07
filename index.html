@@ -4773,14 +4773,14 @@
 
                 defaultChartOfAccounts() {
                     return [
-                        { id: '101', code: '1101', name: 'الصندوق الرئيسي (ليرة سورية)', category: 'الأصول النقدية والمصارف', currency: 'SYP', balance: 0 },
-                        { id: '102', code: '1102', name: 'صندوق الدولار الأمريكي', category: 'الأصول النقدية والمصارف', currency: 'USD', balance: 0 },
-                        { id: '103', code: '1201', name: 'المصرف الرئيسي', category: 'الأصول النقدية والمصارف', currency: 'USD', balance: 0 },
-                        { id: '201', code: '2101', name: 'زبون نقدي عام', category: 'الزبائن والذمم المدينة', currency: 'USD', balance: 0 },
-                        { id: '301', code: '3101', name: 'مورد نقدي عام', category: 'الموردون والذمم الدائنة', currency: 'USD', balance: 0 },
-                        { id: '401', code: '4101', name: 'حساب المبيعات العام', category: 'الإيرادات', currency: 'USD', balance: 0 },
-                        { id: '501', code: '5101', name: 'حساب المشتريات وتكلفة البضاعة', category: 'المشتريات والتكاليف', currency: 'USD', balance: 0 },
-                        { id: '502', code: '5201', name: 'المصاريف الإدارية والعمومية', category: 'المصاريف التشغيلية', currency: 'USD', balance: 0 }
+                        { id: '101', code: '181', name: 'الصندوق الرئيسي (ليرة سورية)', category: 'الأصول النقدية والمصارف', currency: 'SYP', balance: 0 },
+                        { id: '102', code: '182', name: 'صندوق الدولار الأمريكي', category: 'الأصول النقدية والمصارف', currency: 'USD', balance: 0 },
+                        { id: '103', code: '183', name: 'المصرف الرئيسي', category: 'الأصول النقدية والمصارف', currency: 'USD', balance: 0 },
+                        { id: '201', code: '161', name: 'زبون نقدي عام', category: 'الزبائن والذمم المدينة', currency: 'USD', balance: 0 },
+                        { id: '301', code: '261', name: 'مورد نقدي عام', category: 'الموردون والذمم الدائنة', currency: 'USD', balance: 0 },
+                        { id: '401', code: '411', name: 'حساب المبيعات العام', category: 'الإيرادات', currency: 'USD', balance: 0 },
+                        { id: '501', code: '311', name: 'حساب المشتريات وتكلفة البضاعة', category: 'المشتريات والتكاليف', currency: 'USD', balance: 0 },
+                        { id: '502', code: '313', name: 'المصاريف الإدارية والعمومية', category: 'المصاريف التشغيلية', currency: 'USD', balance: 0 }
                     ];
                 },
 
@@ -7599,23 +7599,23 @@
                         .reduce((s, i) => s + (Number(i.qty) || 0) + (Number(i.bonusQty) || 0), 0);
                 },
 
-                nextAccountCode(category, name = '') {
+                standardBaseCodeForAccount(category, name = '') {
                     const cat = category || '';
                     const nm = (name || '').trim();
-                    let base = 191;
                     if (cat.includes('النقدية') || cat.includes('المصارف')) {
-                        base = (nm.includes('مصرف') || nm.includes('بنك')) ? 183 : 181;
-                    } else if (cat.includes('الزبائن')) {
-                        base = 161;
-                    } else if (cat.includes('الموردون')) {
-                        base = 261;
-                    } else if (cat.includes('المصاريف')) {
-                        base = 313;
-                    } else if (cat.includes('الإيرادات') || cat.includes('المبيعات')) {
-                        base = 411;
-                    } else if (cat.includes('حقوق') || cat.includes('رأس')) {
-                        base = 211;
+                        return (nm.includes('مصرف') || nm.includes('بنك')) ? 183 : 181;
                     }
+                    if (cat.includes('الزبائن')) return 161;
+                    if (cat.includes('الموردون')) return 261;
+                    if (cat.includes('المشتريات')) return 311;
+                    if (cat.includes('المصاريف')) return 313;
+                    if (cat.includes('الإيرادات') || cat.includes('المبيعات')) return 411;
+                    if (cat.includes('حقوق') || cat.includes('رأس')) return 211;
+                    return 191;
+                },
+
+                nextAccountCode(category, name = '') {
+                    const base = this.standardBaseCodeForAccount(category, name);
                     const used = new Set((this.accounts || []).map(a => String(a.code || '').trim()));
                     let code = base;
                     while (used.has(String(code))) code++;
@@ -7632,19 +7632,11 @@
                 ensureAutoCodes(forceStandardAccounts = false) {
                     if (forceStandardAccounts && this.guardWriteAction()) return;
                     let changed = false;
+                    const legacyDefaults = new Set(['1101', '1102', '1201', '2101', '3101', '4101', '5101', '5201']);
                     if (forceStandardAccounts) {
                         const usedAcc = new Set();
                         (this.accounts || []).forEach(acc => {
-                            const cat = acc.category || '';
-                            const nm = (acc.name || '').trim();
-                            let base = 191;
-                            if (cat.includes('النقدية') || cat.includes('المصارف')) {
-                                base = (nm.includes('مصرف') || nm.includes('بنك')) ? 183 : 181;
-                            } else if (cat.includes('الزبائن')) base = 161;
-                            else if (cat.includes('الموردون')) base = 261;
-                            else if (cat.includes('المصاريف')) base = 313;
-                            else if (cat.includes('الإيرادات') || cat.includes('المبيعات')) base = 411;
-                            else if (cat.includes('حقوق') || cat.includes('رأس')) base = 211;
+                            const base = this.standardBaseCodeForAccount(acc.category, acc.name);
                             let code = base;
                             while (usedAcc.has(String(code))) code++;
                             usedAcc.add(String(code));
@@ -7652,6 +7644,12 @@
                             changed = true;
                         });
                     } else {
+                        (this.accounts || []).forEach(acc => {
+                            const cur = String(acc.code || '').trim();
+                            if (!cur || legacyDefaults.has(cur)) {
+                                acc.code = '';
+                            }
+                        });
                         (this.accounts || []).forEach(acc => {
                             if (!acc.code || String(acc.code).trim() === '') {
                                 acc.code = this.nextAccountCode(acc.category, acc.name);
