@@ -3206,8 +3206,9 @@
                                     <i class="fa-solid fa-chevron-left"></i>
                                 </button>
                             </div>
-                            <button type="button" x-show="viewingInvoiceIndex !== -1" @click="openInvoiceModal(currentInvoice.type)" title="إنشاء فاتورة جديدة" class="px-2.5 py-1.5 bg-blue-900 hover:bg-blue-800 text-white rounded font-bold">
+                            <button type="button" @click="requestNewInvoiceFromModal()" title="إنشاء فاتورة جديدة" class="px-2.5 py-1.5 bg-blue-900 hover:bg-blue-800 text-white rounded font-bold flex items-center gap-1 text-[11px]">
                                 <i class="fa-solid fa-plus"></i>
+                                <span>فاتورة جديدة</span>
                             </button>
                             <button type="button" @click="showColumnWidthPanel = !showColumnWidthPanel" title="ضبط عرض أعمدة الفاتورة" class="px-2.5 py-1.5 rounded font-bold flex items-center gap-1 transition" :class="showColumnWidthPanel ? 'bg-blue-900 text-white' : 'bg-blue-50 hover:bg-blue-100 text-blue-900'">
                                 <i class="fa-solid fa-left-right"></i> عرض الأعمدة
@@ -3239,7 +3240,7 @@
                             <div x-show="invoiceSettings.showInvoiceTypeInPrint" class="text-xs font-bold text-slate-500" x-text="invoiceTypeLabel(currentInvoice.type)"></div>
                             <div class="flex items-center gap-2 text-sm text-slate-700 font-bold pt-1">
                                 <span>رقم الفاتورة:</span>
-                                <span class="font-mono text-slate-900" x-text="'#' + currentInvoice.id"></span>
+                                <span class="font-mono text-slate-900" x-text="'#' + formatInvDigits(currentInvoice.id)"></span>
                             </div>
                         </div>
 
@@ -3602,6 +3603,10 @@
                                 <i class="fa-solid fa-trash-can"></i> حذف الفاتورة
                             </button>
                             <button type="button" @click="attemptCloseInvoice()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded font-bold" x-text="viewingInvoiceIndex === -1 ? 'إلغاء' : 'إغلاق'"></button>
+                            <button type="button" @click="requestNewInvoiceFromModal()" class="px-4 py-2 bg-blue-900 hover:bg-blue-800 text-white rounded font-bold shadow flex items-center gap-1.5">
+                                <i class="fa-solid fa-plus"></i>
+                                <span>فاتورة جديدة</span>
+                            </button>
                             <button type="button" @click="saveInvoice()" class="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded font-bold shadow" x-text="viewingInvoiceIndex === -1 ? 'حفظ وترحيل الفاتورة' : 'حفظ التعديلات على الفاتورة'"></button>
                         </div>
                     </div>
@@ -3793,6 +3798,13 @@
                                         <option value="text-[11px]">صغير</option>
                                         <option value="text-xs">متوسط (الافتراضي)</option>
                                         <option value="text-sm">كبير</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block font-bold mb-1">لغة أرقام الفاتورة</label>
+                                    <select x-model="invoiceSettings.numberLocale" class="w-full border border-slate-300 rounded p-2 bg-white font-bold">
+                                        <option value="en">أرقام إنكليزية (123456)</option>
+                                        <option value="ar">أرقام عربية (١٢٣٤٥٦)</option>
                                     </select>
                                 </div>
                                 <div class="flex items-end pb-1">
@@ -4209,7 +4221,11 @@
                     if (action === 'discard') {
                         if (kind === 'invoice') {
                             this.invoiceDirty = false;
-                            this.showInvoiceModal = false;
+                            if (onDiscard) {
+                                onDiscard();
+                            } else {
+                                this.showInvoiceModal = false;
+                            }
                         } else if (kind === 'voucher') {
                             this.resetVoucherForm();
                             if (onDiscard) onDiscard();
@@ -4222,7 +4238,8 @@
 
                     if (action === 'save') {
                         if (kind === 'invoice') {
-                            this.saveInvoice();
+                            const savedOk = this.saveInvoice();
+                            if (savedOk && onDiscard) onDiscard();
                         } else if (kind === 'voucher') {
                             const prevCount = this.vouchers.length;
                             const wasEdit = Boolean(this.editingVoucherId);
@@ -4250,6 +4267,20 @@
                         'invoice',
                         'تذكير بحفظ الفاتورة',
                         'تم إجراء تعديلات على الفاتورة ولم يتم حفظها بعد. هل تريد حفظها أم تجاهل التعديلات؟'
+                    );
+                },
+
+                requestNewInvoiceFromModal() {
+                    const invType = (this.currentInvoice && this.currentInvoice.type) ? this.currentInvoice.type : 'sale';
+                    if (!this.invoiceDirty) {
+                        this.openInvoiceModal(invType);
+                        return;
+                    }
+                    this.startUnsavedPrompt(
+                        'invoice',
+                        'تذكير بحفظ الفاتورة',
+                        'تم إجراء تعديلات على الفاتورة الحالية ولم يتم حفظها بعد. هل تريد حفظها قبل فتح فاتورة جديدة؟',
+                        () => { this.openInvoiceModal(invType); }
                     );
                 },
 
@@ -4577,6 +4608,7 @@
                     accentColor: '#e11d48',
                     tableHeaderColor: '#2c3545',
                     fontSize: 'text-xs',
+                    numberLocale: 'en',
                     stripedRows: true,
                     showRowNumbers: false,
                     showInvoiceTypeInPrint: true,
@@ -5204,12 +5236,22 @@
                     return baseVal;
                 },
 
+                formatInvDigits(val) {
+                    const str = String(val ?? '');
+                    if (this.invoiceSettings && this.invoiceSettings.numberLocale === 'ar') {
+                        return str.replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+                    }
+                    return str
+                        .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+                        .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+                },
+
                 formatInvoiceMoney(amount) {
                     const val = Number(amount || 0);
-                    if (this.currentInvoice.currency === 'SYP') {
-                        return Math.round(val).toLocaleString() + ' ل.س';
-                    }
-                    return val.toFixed(2) + ' $';
+                    const out = this.currentInvoice.currency === 'SYP'
+                        ? (Math.round(val).toLocaleString('en-US') + ' ل.س')
+                        : (val.toFixed(2) + ' $');
+                    return this.formatInvDigits(out);
                 },
 
                 formatMoney(usd) {
@@ -5446,6 +5488,7 @@
                         accentColor: '#e11d48',
                         tableHeaderColor: '#2c3545',
                         fontSize: 'text-xs',
+                    numberLocale: 'en',
                         stripedRows: true,
                         showRowNumbers: false,
                         showInvoiceTypeInPrint: true,
@@ -6272,10 +6315,21 @@
                     }[t] || t;
                 },
 
+                nextInvoiceNumber() {
+                    const seqNums = (this.invoices || [])
+                        .map(i => Number(i.id))
+                        .filter(n => Number.isInteger(n) && n > 0 && n < 100000);
+                    let next = seqNums.length > 0 ? (Math.max(...seqNums) + 1) : 1;
+                    while ((this.invoices || []).some(i => String(i.id) === String(next))) {
+                        next++;
+                    }
+                    return String(next);
+                },
+
                 openInvoiceModal(type) {
                     this.suppressInvoiceDirtyWatch = true;
-                    const today = new Date().toLocaleDateString('ar-SY');
-                    const invId = Date.now().toString().slice(-6);
+                    const today = this.formatInvDigits(new Date().toLocaleDateString('en-CA'));
+                    const invId = this.nextInvoiceNumber();
                     this.viewingInvoiceIndex = -1;
                     this.currentInvoice = {
                         id: invId,
@@ -6477,7 +6531,7 @@
                         return;
                     }
                     const isEdit = this.viewingInvoiceIndex !== -1 && this.invoices[this.viewingInvoiceIndex];
-                    const invId = isEdit ? this.invoices[this.viewingInvoiceIndex].id : (this.currentInvoice.id || Date.now().toString().slice(-6));
+                    const invId = isEdit ? this.invoices[this.viewingInvoiceIndex].id : (this.currentInvoice.id || this.nextInvoiceNumber());
 
                     if (isEdit) {
                         const oldInv = this.invoices[this.viewingInvoiceIndex];
