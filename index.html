@@ -1213,7 +1213,7 @@
                                         <tbody class="divide-y divide-slate-200">
                                             <template x-for="inv in filteredInvoices()" :key="inv.id">
                                                 <tr @click="openSavedInvoiceById(inv.id)" class="hover:bg-blue-50 cursor-pointer transition" title="اضغط لفتح الفاتورة">
-                                                    <td class="p-2.5 font-mono" x-text="'#' + inv.id"></td>
+                                                    <td class="p-2.5 font-mono" x-text="'#' + formatInvDigits(inv.id)"></td>
                                                     <td class="p-2.5 font-bold" x-text="invoiceTypeLabel(inv.type)"></td>
                                                     <td class="p-2.5" x-text="inv.partyName"></td>
                                                     <td class="p-2.5" x-text="inv.date"></td>
@@ -1613,9 +1613,9 @@
                                                         <span x-text="entry.desc"></span>
                                                         <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-blue-600 opacity-70"></i>
                                                     </td>
-                                                    <td class="p-2.5 text-emerald-700 font-bold" x-text="entry.debit > 0 ? formatMoney(entry.debit) : '-'"></td>
-                                                    <td class="p-2.5 text-red-600 font-bold" x-text="entry.credit > 0 ? formatMoney(entry.credit) : '-'"></td>
-                                                    <td class="p-2.5 font-extrabold text-blue-950" x-text="formatMoney(entry.runningBalance)"></td>
+                                                    <td class="p-2.5 text-emerald-700 font-bold" x-text="entry.debit > 0 ? formatAccountMoney(entry.debit, selectedStatementAccountId) : '-'"></td>
+                                                    <td class="p-2.5 text-red-600 font-bold" x-text="entry.credit > 0 ? formatAccountMoney(entry.credit, selectedStatementAccountId) : '-'"></td>
+                                                    <td class="p-2.5 font-extrabold text-blue-950" x-text="formatAccountMoney(entry.runningBalance, selectedStatementAccountId)"></td>
                                                 </tr>
                                             </template>
                                             <template x-if="selectedStatementAccountId && statementEntriesWithRunningBalance().length === 0">
@@ -2542,7 +2542,10 @@
                                             <template x-for="acc in partyBalanceRows()" :key="'pb-' + acc.id">
                                                 <tr class="hover:bg-blue-50/40">
                                                     <td class="p-2.5 font-mono text-slate-500" x-text="acc.code"></td>
-                                                    <td class="p-2.5 font-bold text-blue-950" x-text="acc.name"></td>
+                                                    <td class="p-2.5 font-bold text-blue-950">
+                                                        <span x-text="acc.name"></span>
+                                                        <span x-show="acc.currency === 'SYP'" class="mr-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">ل.س</span>
+                                                    </td>
                                                     <td class="p-2.5">
                                                         <span class="px-2 py-0.5 rounded font-bold text-[11px]"
                                                               :class="acc.category.includes('الزبائن') ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'"
@@ -2560,7 +2563,7 @@
                                                     </td>
                                                     <td class="p-2.5 font-mono font-extrabold"
                                                         :class="acc.balance > 0 ? 'text-emerald-700' : (acc.balance < 0 ? 'text-red-600' : 'text-slate-500')">
-                                                        <span x-text="formatMoney(acc.balance)"></span>
+                                                        <span x-text="formatAccountMoney(acc.balance, acc)"></span>
                                                         <span x-show="Number(acc.creditLimitUSD) > 0 && acc.balance > Number(acc.creditLimitUSD)" class="mr-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">تجاوز السقف</span>
                                                     </td>
                                                     <td class="p-2.5 text-center">
@@ -3287,7 +3290,7 @@
                                                 :class="idx === partyHighlightIndex ? 'bg-blue-100 text-blue-950 font-bold' : 'hover:bg-blue-50'">
                                             <span x-text="acc.name"></span>
                                             <span class="flex items-center gap-1.5">
-                                                <span class="text-[10px] font-bold" :class="acc.balance >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="'الرصيد: ' + formatMoney(acc.balance)"></span>
+                                                <span class="text-[10px] font-bold" :class="acc.balance >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="'الرصيد: ' + formatAccountMoney(acc.balance, acc)"></span>
                                                 <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600" x-text="acc.category.includes('الزبائن') ? 'زبون' : 'مورد'"></span>
                                             </span>
                                         </button>
@@ -3556,6 +3559,29 @@
                                 </div>
                             </div>
                         </div>
+
+                        <!-- ملخص الرصيد السابق وقيمة الفاتورة والرصيد الحالي (يظهر في الفاتورة وعند الطباعة) -->
+                        <template x-if="currentInvoice.partyId">
+                            <div class="grid grid-cols-3 gap-2 sm:gap-4 bg-slate-50 border border-slate-300 rounded-lg p-3 text-center text-xs">
+                                <div class="bg-white border border-slate-200 rounded p-2">
+                                    <div class="text-[11px] font-bold text-slate-500">الرصيد السابق</div>
+                                    <div class="font-mono font-extrabold text-sm mt-0.5"
+                                         :class="invoicePrevBalanceUSD() >= 0 ? 'text-slate-800' : 'text-rose-700'"
+                                         x-text="formatInvoiceBalance(invoicePrevBalanceUSD())"></div>
+                                </div>
+                                <div class="bg-white border border-blue-200 rounded p-2">
+                                    <div class="text-[11px] font-bold text-blue-700">قيمة الفاتورة</div>
+                                    <div class="font-mono font-extrabold text-sm text-blue-950 mt-0.5"
+                                         x-text="formatInvoiceMoney(invoiceTotalInCurrency())"></div>
+                                </div>
+                                <div class="bg-white border border-emerald-300 rounded p-2">
+                                    <div class="text-[11px] font-bold text-emerald-700">الرصيد الحالي</div>
+                                    <div class="font-mono font-extrabold text-sm mt-0.5"
+                                         :class="invoiceCurrentBalanceUSD() >= 0 ? 'text-emerald-800' : 'text-rose-700'"
+                                         x-text="formatInvoiceBalance(invoiceCurrentBalanceUSD())"></div>
+                                </div>
+                            </div>
+                        </template>
 
                         <!-- التوقيع -->
                         <div x-show="invoiceSettings.showSignature || invoiceSettings.showSecondSignature" class="flex flex-wrap justify-between items-center gap-6 pt-2">
@@ -4440,6 +4466,11 @@
                         this.loginEmail = savedUser;
                         this.login(true);
                     }
+                    if (Array.isArray(this.invoiceSettings.columnOrder) && !this.invoiceSettings.columnOrder.includes('bonus')) {
+                        const qIdx = this.invoiceSettings.columnOrder.indexOf('qty');
+                        this.invoiceSettings.columnOrder.splice(qIdx !== -1 ? qIdx + 1 : 3, 0, 'bonus');
+                    }
+                    if (!this.invoiceSettings.numberLocale) this.invoiceSettings.numberLocale = 'en';
                     if (!this.newJournal.lines || this.newJournal.lines.length === 0) {
                         this.resetJournalForm();
                     }
@@ -5246,6 +5277,42 @@
                         .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
                 },
 
+                invoicePrevBalanceUSD() {
+                    const party = this.accounts.find(a => a.id === this.currentInvoice.partyId);
+                    if (!party) return 0;
+                    const bal = Number(party.balance) || 0;
+                    if (this.viewingInvoiceIndex !== -1 && this.invoices[this.viewingInvoiceIndex]) {
+                        const oldInv = this.invoices[this.viewingInvoiceIndex];
+                        const oldDelta = (this.ledger || [])
+                            .filter(l => l.sourceType === 'invoice' && l.sourceId === oldInv.id && l.accountId === party.id)
+                            .reduce((s, l) => s + ((Number(l.debit) || 0) - (Number(l.credit) || 0)), 0);
+                        return bal - oldDelta;
+                    }
+                    return bal;
+                },
+
+                invoiceCurrentBalanceUSD() {
+                    const prev = this.invoicePrevBalanceUSD();
+                    if (this.currentInvoice.paymentAccountId !== 'credit') return prev;
+                    const invCurr = this.currentInvoice.currency || 'USD';
+                    const rate = this.exchangeRate || 1;
+                    const invTotalRaw = this.invoiceTotalInCurrency();
+                    const invTotalUSD = invCurr === 'SYP' ? (invTotalRaw / rate) : invTotalRaw;
+                    const t = this.currentInvoice.type;
+                    const delta = (t === 'sale' || t === 'purchase_return') ? invTotalUSD : -invTotalUSD;
+                    return prev + delta;
+                },
+
+                formatInvoiceBalance(usd) {
+                    const val = Number(usd || 0);
+                    const invCurr = this.currentInvoice.currency || 'USD';
+                    const rate = this.exchangeRate || 1;
+                    const out = invCurr === 'SYP'
+                        ? (Math.round(val * rate).toLocaleString('en-US') + ' ل.س')
+                        : (val.toFixed(2) + ' $');
+                    return this.formatInvDigits(out);
+                },
+
                 formatInvoiceMoney(amount) {
                     const val = Number(amount || 0);
                     const out = this.currentInvoice.currency === 'SYP'
@@ -5258,6 +5325,18 @@
                     const val = Number(usd || 0);
                     if (this.displayCurrency === 'SYP') {
                         return Math.round(val * this.exchangeRate).toLocaleString() + ' ل.س';
+                    }
+                    return val.toFixed(2) + ' $';
+                },
+
+                formatAccountMoney(usd, accOrId) {
+                    const val = Number(usd || 0);
+                    const acc = (accOrId && typeof accOrId === 'object')
+                        ? accOrId
+                        : this.accounts.find(a => a.id == accOrId);
+                    const curr = (acc && acc.currency) ? acc.currency : this.displayCurrency;
+                    if (curr === 'SYP') {
+                        return Math.round(val * (this.exchangeRate || 1)).toLocaleString() + ' ل.س';
                     }
                     return val.toFixed(2) + ' $';
                 },
@@ -7836,7 +7915,7 @@
                         list = list.filter(a => a.group === this.partyBalGroupFilter);
                     }
                     if (!this.partyBalShowZero) {
-                        list = list.filter(a => Math.abs(Number(a.balance) || 0) > 0.005);
+                        list = list.filter(a => Math.abs(Number(a.balance) || 0) > 0.00001);
                     }
                     if (this.partyBalSearch && this.partyBalSearch.trim() !== '') {
                         const q = this.normalizeArabic(this.partyBalSearch);
