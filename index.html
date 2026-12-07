@@ -1123,7 +1123,7 @@
                                     </div>
                                 </div>
                                 <div class="overflow-x-auto border border-slate-300 rounded">
-                                    <table class="w-full text-right text-xs">
+                                    <table @keydown="handleGridKeyNav($event, 'inventory')" class="w-full text-right text-xs">
                                         <thead class="bg-slate-100 border-b border-slate-300 font-bold text-slate-700">
                                             <tr>
                                                 <th class="p-2.5">اسم المادة</th>
@@ -1386,7 +1386,7 @@
 
                                         <!-- جدول أسطر القيد -->
                                         <div class="overflow-visible border border-slate-300 rounded">
-                                            <table class="w-full text-right text-xs border-collapse">
+                                            <table @keydown="handleGridKeyNav($event, 'journal')" class="w-full text-right text-xs border-collapse">
                                                 <thead>
                                                     <tr class="bg-[#2c3545] text-white font-bold">
                                                         <th class="p-2.5 w-[36%]">الحساب (ابحث بالحرف)</th>
@@ -2778,7 +2778,7 @@
                                             <span class="font-bold text-blue-950">المواد الخام / الأولية المستهلكة</span>
                                             <button type="button" @click="addMfgRawLine()" class="bg-blue-900 hover:bg-blue-800 text-white px-2.5 py-1 rounded font-bold">+ إضافة مادة خام</button>
                                         </div>
-                                        <table class="w-full text-right border border-slate-200">
+                                        <table @keydown="handleGridKeyNav($event, 'mfg')" class="w-full text-right border border-slate-200">
                                             <thead class="bg-slate-100 font-bold">
                                                 <tr>
                                                     <th class="p-2">المادة الخام</th>
@@ -3338,7 +3338,7 @@
 
                     <!-- جدول المواد: كل مادة في سطر مستقل قابل للكتابة والتعديل مباشرة -->
                     <div class="overflow-visible">
-                        <table class="w-full table-fixed text-center border-collapse">
+                        <table @keydown="handleGridKeyNav($event, 'invoice')" class="w-full table-fixed text-center border-collapse">
                             <thead>
                                 <tr class="text-white font-bold text-xs" :style="`background-color: ${invoiceSettings.tableHeaderColor}`">
                                     <th x-show="invoiceSettings.showRowNumbers" class="p-2.5 w-[4%]">#</th>
@@ -3367,7 +3367,8 @@
                                                                    @input="row.dropdownOpen = true; row.highlightIndex = 0; row.matId = ''; row.name = row.search"
                                                                    @keydown.arrow-down.prevent="row.dropdownOpen = true; row.highlightIndex = Math.min(row.highlightIndex + 1, filteredRowMaterials(row.search).length - 1)"
                                                                    @keydown.arrow-up.prevent="row.highlightIndex = Math.max(row.highlightIndex - 1, 0)"
-                                                                   @keydown.enter.prevent="handleRowMaterialEnter(row)"
+                                                                   data-mat-search="1"
+                                                                   @keydown.enter.prevent="handleRowMaterialEnter(row, $event)"
                                                                    @keydown.escape="row.dropdownOpen = false"
                                                                    placeholder="اكتب اسم المادة..."
                                                                    class="w-full bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-800 focus:bg-white rounded px-2 py-1 outline-none font-semibold text-slate-800">
@@ -3395,7 +3396,6 @@
                                                     <input type="number" :step="currentInvoice.currency === 'SYP' ? '1' : '0.01'" min="0" x-model.number="row.price"
                                                            @contextmenu.prevent="openPriceContextMenu($event, row)"
                                                            @change="ensureTrailingEmptyRow()"
-                                                           @keydown.enter.prevent="ensureTrailingEmptyRow()"
                                                            title="انقر بالزر الأيمن للماوس لاختيار (آخر شراء / سعر عام / جملة)"
                                                            class="w-full text-center bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-800 focus:bg-white rounded px-1 py-1 outline-none font-semibold text-slate-700">
                                                 </template>
@@ -3404,8 +3404,7 @@
                                                         <input type="number" step="1" min="0" x-model.number="row.qty"
                                                                @contextmenu.prevent="showRowMaterialStock($event, row)"
                                                                @change="ensureTrailingEmptyRow()"
-                                                               @keydown.enter.prevent="ensureTrailingEmptyRow()"
-                                                               title="انقر بالزر الأيمن للماوس لعرض الكمية المتوفرة من المادة"
+                                                                   title="انقر بالزر الأيمن للماوس لعرض الكمية المتوفرة من المادة"
                                                                class="w-full text-center bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-800 focus:bg-white rounded px-1 py-1 outline-none font-semibold text-slate-700">
                                                         <template x-if="row.matId && getRowPackSize(row) > 1">
                                                             <button type="button" @click="toggleRowUnitMode(row)"
@@ -4081,7 +4080,7 @@
                     <!-- جدول المواد للتعديل المباشر -->
                     <div class="flex-1 min-h-0 overflow-y-auto p-4">
                         <div class="overflow-x-auto border border-slate-300 rounded">
-                            <table class="w-full text-right">
+                            <table @keydown="handleGridKeyNav($event, 'bulk')" class="w-full text-right">
                                 <thead class="bg-slate-100 border-b border-slate-300 font-bold text-slate-700">
                                     <tr>
                                         <th class="p-2.5">المادة</th>
@@ -5530,17 +5529,125 @@
                     return this.smartFilter(this.materials, query || '', m => m.name);
                 },
 
-                handleRowMaterialEnter(row) {
+                handleRowMaterialEnter(row, evt) {
                     const q = (row.search || '').trim().toLowerCase();
                     if (q) {
                         const exactMat = this.materials.find(m => m.barcode && m.barcode.toLowerCase() === q);
                         if (exactMat) {
                             this.selectRowMaterial(row, exactMat);
+                            if (evt && evt.target) this.$nextTick(() => this.moveGridCell(evt.target, 'next', 'invoice'));
                             return;
                         }
                     }
                     if (row.dropdownOpen && this.filteredRowMaterials(row.search)[row.highlightIndex]) {
                         this.selectRowMaterial(row, this.filteredRowMaterials(row.search)[row.highlightIndex]);
+                    }
+                    if (evt && evt.target) {
+                        this.$nextTick(() => this.moveGridCell(evt.target, 'next', 'invoice'));
+                    }
+                },
+
+                handleGridKeyNav(e, mode) {
+                    const key = e.key;
+                    if (!['Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(key)) return;
+                    const el = e.target;
+                    if (!el || !['INPUT', 'SELECT'].includes(el.tagName)) return;
+                    const td = el.closest('td');
+                    const tr = el.closest('tr');
+                    const table = el.closest('table');
+                    if (!td || !tr || !table) return;
+
+                    // Let open autocomplete dropdowns handle Up/Down/Enter
+                    const hasOpenDropdown = Array.from(td.querySelectorAll('div[x-show]')).some(d => d.style.display !== 'none' && d.offsetParent !== null);
+                    if (hasOpenDropdown && (key === 'ArrowUp' || key === 'ArrowDown' || key === 'Enter')) return;
+
+                    // Material search input handles Enter via handleRowMaterialEnter
+                    if (key === 'Enter' && el.hasAttribute('data-mat-search')) return;
+
+                    if (key === 'Enter') {
+                        e.preventDefault();
+                        if (mode === 'invoice') this.ensureTrailingEmptyRow();
+                        this.$nextTick(() => this.moveGridCell(el, 'next', mode));
+                        return;
+                    }
+
+                    if (key === 'ArrowUp' || key === 'ArrowDown') {
+                        e.preventDefault();
+                        if (key === 'ArrowDown' && mode === 'invoice') this.ensureTrailingEmptyRow();
+                        this.$nextTick(() => this.moveGridCell(el, key === 'ArrowDown' ? 'down' : 'up', mode));
+                        return;
+                    }
+
+                    if (key === 'ArrowLeft' || key === 'ArrowRight') {
+                        const isTextLike = el.tagName === 'INPUT' && ['text', 'search', 'email', ''].includes((el.type || 'text').toLowerCase());
+                        if (isTextLike && el.value && el.value.length > 0) {
+                            const atStart = el.selectionStart === 0 && el.selectionEnd === 0;
+                            const atEnd = el.selectionStart === el.value.length && el.selectionEnd === el.value.length;
+                            if (key === 'ArrowLeft' && !atEnd) return;
+                            if (key === 'ArrowRight' && !atStart) return;
+                        }
+                        e.preventDefault();
+                        // RTL: ArrowLeft = next column, ArrowRight = prev column
+                        this.moveGridCell(el, key === 'ArrowLeft' ? 'next' : 'prev', mode);
+                    }
+                },
+
+                moveGridCell(el, dir, mode) {
+                    const table = el.closest('table');
+                    if (!table) return;
+                    const isFocusable = (node) => node && !node.disabled && node.type !== 'hidden' && node.offsetParent !== null && !node.closest('button');
+                    const rows = Array.from(table.querySelectorAll('tbody tr')).filter(r => r.offsetParent !== null);
+                    const curTr = el.closest('tr');
+                    const rIdx = rows.indexOf(curTr);
+                    if (rIdx === -1) return;
+
+                    const rowInputs = (r) => Array.from(r.querySelectorAll('input, select')).filter(isFocusable);
+                    const curInputs = rowInputs(curTr);
+                    const cIdx = curInputs.indexOf(el);
+                    if (cIdx === -1) return;
+
+                    let target = null;
+                    if (dir === 'next') {
+                        if (cIdx + 1 < curInputs.length) {
+                            target = curInputs[cIdx + 1];
+                        } else if (rIdx + 1 < rows.length) {
+                            const nextInputs = rowInputs(rows[rIdx + 1]);
+                            if (nextInputs.length > 0) target = nextInputs[0];
+                        } else if (mode === 'journal') {
+                            this.addJournalLine();
+                            this.$nextTick(() => {
+                                const updatedRows = Array.from(table.querySelectorAll('tbody tr')).filter(r => r.offsetParent !== null);
+                                if (updatedRows[rIdx + 1]) {
+                                    const ni = rowInputs(updatedRows[rIdx + 1]);
+                                    if (ni[0]) { ni[0].focus(); if (ni[0].select) ni[0].select(); }
+                                }
+                            });
+                            return;
+                        }
+                    } else if (dir === 'prev') {
+                        if (cIdx - 1 >= 0) {
+                            target = curInputs[cIdx - 1];
+                        } else if (rIdx - 1 >= 0) {
+                            const prevInputs = rowInputs(rows[rIdx - 1]);
+                            if (prevInputs.length > 0) target = prevInputs[prevInputs.length - 1];
+                        }
+                    } else if (dir === 'down') {
+                        if (rIdx + 1 < rows.length) {
+                            const downInputs = rowInputs(rows[rIdx + 1]);
+                            target = downInputs[Math.min(cIdx, downInputs.length - 1)] || null;
+                        }
+                    } else if (dir === 'up') {
+                        if (rIdx - 1 >= 0) {
+                            const upInputs = rowInputs(rows[rIdx - 1]);
+                            target = upInputs[Math.min(cIdx, upInputs.length - 1)] || null;
+                        }
+                    }
+
+                    if (target) {
+                        target.focus();
+                        if (target.tagName === 'INPUT' && typeof target.select === 'function') {
+                            target.select();
+                        }
                     }
                 },
 
