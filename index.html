@@ -964,6 +964,12 @@
                                                 <option :value="cat" x-text="cat"></option>
                                             </template>
                                         </select>
+                                        <button type="button" @click="materialSortFEFO = !materialSortFEFO"
+                                                :class="materialSortFEFO ? 'bg-rose-700 text-white border-rose-700' : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-rose-50'"
+                                                class="border rounded px-2.5 py-1.5 text-xs font-bold flex items-center gap-1" title="ترتيب المواد حسب الأقرب انتهاءً للصلاحية (FEFO)">
+                                            <i class="fa-solid fa-hourglass-half"></i>
+                                            <span>الأقرب انتهاءً (FEFO)</span>
+                                        </button>
                                         <button type="button" @click="addNewMaterialCategoryPrompt()" class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1.5 rounded text-xs font-bold">
                                             + فئة جديدة
                                         </button>
@@ -2403,8 +2409,10 @@
                                                         </select>
                                                     </td>
                                                     <td class="p-2.5 font-mono font-extrabold"
-                                                        :class="acc.balance > 0 ? 'text-emerald-700' : (acc.balance < 0 ? 'text-red-600' : 'text-slate-500')"
-                                                        x-text="formatMoney(acc.balance)"></td>
+                                                        :class="acc.balance > 0 ? 'text-emerald-700' : (acc.balance < 0 ? 'text-red-600' : 'text-slate-500')">
+                                                        <span x-text="formatMoney(acc.balance)"></span>
+                                                        <span x-show="Number(acc.creditLimitUSD) > 0 && acc.balance > Number(acc.creditLimitUSD)" class="mr-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">تجاوز السقف</span>
+                                                    </td>
                                                     <td class="p-2.5 text-center">
                                                         <div class="flex items-center justify-center gap-1.5">
                                                             <button type="button" @click="openEditAccountModal(acc)" title="تعديل بطاقة الزبون/المورد" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-2 py-1 rounded font-bold text-[11px]">
@@ -2816,7 +2824,7 @@
                             </select>
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <div>
                             <label class="block font-bold mb-1">نوع التسعير الافتراضي</label>
                             <select x-model="newAccount.priceTier" class="w-full border border-slate-300 rounded p-2 bg-amber-50/60 font-bold text-blue-950">
@@ -2824,6 +2832,10 @@
                                 <option value="wholesale">سعر الجملة</option>
                                 <option value="last_buy">آخر سعر شراء</option>
                             </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">الحد الائتماني ($)</label>
+                            <input type="number" min="0" step="1" x-model.number="newAccount.creditLimitUSD" placeholder="0 = غير محدد" class="w-full border border-slate-300 rounded p-2 bg-white font-bold text-rose-800">
                         </div>
                         <div>
                             <label class="block font-bold mb-1">ملاحظات البطاقة</label>
@@ -2943,6 +2955,18 @@
                         <div>
                             <label class="block font-bold mb-1">رقم التشغيلة (Batch)</label>
                             <input type="text" x-model="newMat.batchNo" placeholder="اختياري..." class="w-full border border-slate-300 rounded p-2 bg-white">
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">الوحدة الأساسية</label>
+                            <input type="text" x-model="newMat.unitName" placeholder="علبة / قطعة" class="w-full border border-slate-300 rounded p-2 bg-white">
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">وحدة التعبئة (اختياري)</label>
+                            <input type="text" x-model="newMat.packUnitName" placeholder="كرتونة / دزينة" class="w-full border border-slate-300 rounded p-2 bg-white">
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1">الكمية بالعبوة</label>
+                            <input type="number" min="1" step="1" x-model.number="newMat.packSize" placeholder="1" class="w-full border border-slate-300 rounded p-2 bg-white font-bold text-center">
                         </div>
                         <div>
                             <label class="block font-bold mb-1">الحد الأدنى للتنبيه</label>
@@ -3096,6 +3120,12 @@
                                     </div>
                                     <button type="button" @click="showAccountModal = true" title="إضافة زبون/مورد جديد فوراً" class="no-print bg-amber-500 hover:bg-amber-600 text-white px-2 py-0.5 rounded font-bold">+</button>
                                 </div>
+                                <template x-if="invoiceCreditWarning()">
+                                    <div class="no-print mt-1 px-2.5 py-1 rounded bg-rose-50 border border-rose-300 text-rose-800 text-[11px] font-bold flex items-center gap-1.5">
+                                        <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
+                                        <span x-text="invoiceCreditWarning()"></span>
+                                    </div>
+                                </template>
                                 <div x-show="partyDropdownOpen" x-transition
                                      class="no-print absolute z-50 left-0 right-0 mt-1 bg-white border border-slate-300 rounded-md shadow-xl max-h-52 overflow-y-auto divide-y divide-slate-100">
                                     <template x-for="(acc, idx) in filteredInvoiceParties()" :key="acc.id">
@@ -3220,12 +3250,25 @@
                                                            class="w-full text-center bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-800 focus:bg-white rounded px-1 py-1 outline-none font-semibold text-slate-700">
                                                 </template>
                                                 <template x-if="colKey === 'qty'">
-                                                    <input type="number" step="1" min="0" x-model.number="row.qty"
-                                                           @contextmenu.prevent="showRowMaterialStock($event, row)"
-                                                           @change="ensureTrailingEmptyRow()"
-                                                           @keydown.enter.prevent="ensureTrailingEmptyRow()"
-                                                           title="انقر بالزر الأيمن للماوس لعرض الكمية المتوفرة من المادة"
-                                                           class="w-full text-center bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-800 focus:bg-white rounded px-1 py-1 outline-none font-semibold text-slate-700">
+                                                    <div class="flex flex-col items-center gap-0.5">
+                                                        <input type="number" step="1" min="0" x-model.number="row.qty"
+                                                               @contextmenu.prevent="showRowMaterialStock($event, row)"
+                                                               @change="ensureTrailingEmptyRow()"
+                                                               @keydown.enter.prevent="ensureTrailingEmptyRow()"
+                                                               title="انقر بالزر الأيمن للماوس لعرض الكمية المتوفرة من المادة"
+                                                               class="w-full text-center bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-800 focus:bg-white rounded px-1 py-1 outline-none font-semibold text-slate-700">
+                                                        <template x-if="row.matId && getRowPackSize(row) > 1">
+                                                            <button type="button" @click="toggleRowUnitMode(row)"
+                                                                    class="no-print text-[9px] px-1.5 py-0.5 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold whitespace-nowrap"
+                                                                    x-text="row.unitMode === 'pack' ? (getRowPackName(row) + ' ×' + getRowPackSize(row)) : getRowUnitName(row)"></button>
+                                                        </template>
+                                                    </div>
+                                                </template>
+                                                <template x-if="colKey === 'bonus'">
+                                                    <input type="number" step="1" min="0" x-model.number="row.bonusQty"
+                                                           placeholder="0"
+                                                           title="كمية البونص المجانية (تخصم من المستودع دون احتساب سعر)"
+                                                           class="w-full text-center bg-transparent border border-transparent hover:border-emerald-300 focus:border-emerald-700 focus:bg-white rounded px-1 py-1 outline-none font-bold text-emerald-700">
                                                 </template>
                                                 <template x-if="colKey === 'discount'">
                                                     <div class="flex items-center justify-center gap-0.5">
@@ -3492,6 +3535,10 @@
                                 <label class="flex items-center gap-2 font-bold cursor-pointer">
                                     <input type="checkbox" x-model="invoiceSettings.enableItemDiscount" class="rounded">
                                     <span>إظهار عمود الحسم لكل مادة في الجدول</span>
+                                </label>
+                                <label class="flex items-center gap-2 font-bold cursor-pointer text-emerald-800">
+                                    <input type="checkbox" x-model="invoiceSettings.enableItemBonus" class="rounded">
+                                    <span>إظهار عمود البونص (الكمية المجانية)</span>
                                 </label>
                                 <label class="flex items-center gap-2 font-bold cursor-pointer">
                                     <input type="checkbox" x-model="invoiceSettings.enableItemNotes" class="rounded">
@@ -4243,6 +4290,7 @@
                 voucherTargetDropdownOpen: false,
                 materialTableSearch: '',
                 materialCategoryFilter: '',
+                materialSortFEFO: false,
                 accountGroupFilter: '',
                 invoiceTableSearch: '',
                 materialCategories: ['أدوية', 'مستلزمات طبية', 'مستحضرات تجميل'],
@@ -4358,10 +4406,10 @@
                 bulkPriceSearch: '',
                 bulkPercentAdjust: 0,
                 bulkPriceRows: [],
-                newAccount: { name: '', category: 'الأصول النقدية والمصارف', group: '', salesRep: '', phone: '', email: '', address: '', notes: '', priceTier: 'retail', currency: 'USD' },
+                newAccount: { name: '', category: 'الأصول النقدية والمصارف', group: '', salesRep: '', phone: '', email: '', address: '', notes: '', priceTier: 'retail', creditLimitUSD: 0, currency: 'USD' },
 
                 showMaterialModal: false,
-                newMat: { name: '', barcode: '', category: 'أدوية', qty: 0, baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0, baseWholesalePrice: 0, expiryDate: '', batchNo: '', minQty: 5 },
+                newMat: { name: '', barcode: '', category: 'أدوية', qty: 0, baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0, baseWholesalePrice: 0, expiryDate: '', batchNo: '', minQty: 5, unitName: 'علبة', packUnitName: 'كرتونة', packSize: 1 },
                 scannerModal: { show: false, target: 'invoice', targetMatId: null, usingNative: true, status: '', manualCode: '', stream: null, rafId: null, html5Scanner: null },
 
                 companyInfo: JSON.parse(localStorage.getItem('mahasen_company_info') || 'null') || {
@@ -4382,6 +4430,7 @@
                     enableDiscount: true,
                     enableNotes: true,
                     enableItemDiscount: true,
+                    enableItemBonus: true,
                     enableItemNotes: true,
                     enableTax: false,
                     defaultTaxPct: 0,
@@ -4395,8 +4444,8 @@
                     paperSize: 'A4',
                     printOrientation: 'portrait',
                     printMargin: '12mm',
-                    columnOrder: ['material', 'price', 'qty', 'discount', 'note', 'total'],
-                    columnWidths: { material: 36, price: 11, qty: 8, discount: 12, note: 17, total: 12 }
+                    columnOrder: ['material', 'price', 'qty', 'bonus', 'discount', 'note', 'total'],
+                    columnWidths: { material: 32, price: 11, qty: 8, bonus: 8, discount: 11, note: 14, total: 12 }
                 }, JSON.parse(localStorage.getItem('mahasen_invoice_settings') || 'null') || {}),
                 showInvoiceSettingsModal: false,
                 showColumnWidthPanel: false,
@@ -4833,13 +4882,23 @@
                         list = list.filter(m => m.category === this.materialCategoryFilter);
                     }
                     const q = (this.materialTableSearch || this.quickSearch || '').trim();
-                    if (!q) return list;
-                    const normQ = this.normalizeArabic(q);
-                    return this.smartFilter(
-                        list.filter(m => this.normalizeArabic(m.name).includes(normQ) || this.normalizeArabic(m.category).includes(normQ) || (m.barcode && m.barcode.toLowerCase().includes(normQ))),
-                        q,
-                        m => m.name
-                    );
+                    let res = list;
+                    if (q) {
+                        const normQ = this.normalizeArabic(q);
+                        res = this.smartFilter(
+                            list.filter(m => this.normalizeArabic(m.name).includes(normQ) || this.normalizeArabic(m.category).includes(normQ) || (m.barcode && m.barcode.toLowerCase().includes(normQ))),
+                            q,
+                            m => m.name
+                        );
+                    }
+                    if (this.materialSortFEFO) {
+                        res = [...res].sort((a, b) => {
+                            const da = a.expiryDate ? this.parseDateToYMD(a.expiryDate) : '9999-12-31';
+                            const db = b.expiryDate ? this.parseDateToYMD(b.expiryDate) : '9999-12-31';
+                            return da.localeCompare(db);
+                        });
+                    }
+                    return res;
                 },
 
                 filteredInvoices() {
@@ -4909,10 +4968,15 @@
                 },
 
                 visibleInvoiceColumns() {
-                    const order = Array.isArray(this.invoiceSettings.columnOrder) && this.invoiceSettings.columnOrder.length === 6
-                        ? this.invoiceSettings.columnOrder
-                        : ['material', 'price', 'qty', 'discount', 'note', 'total'];
+                    let order = Array.isArray(this.invoiceSettings.columnOrder) && this.invoiceSettings.columnOrder.length >= 6
+                        ? [...this.invoiceSettings.columnOrder]
+                        : ['material', 'price', 'qty', 'bonus', 'discount', 'note', 'total'];
+                    if (!order.includes('bonus')) {
+                        const qIdx = order.indexOf('qty');
+                        order.splice(qIdx !== -1 ? qIdx + 1 : 3, 0, 'bonus');
+                    }
                     return order.filter(k => {
+                        if (k === 'bonus' && this.invoiceSettings.enableItemBonus === false) return false;
                         if (k === 'discount' && !this.invoiceSettings.enableItemDiscount) return false;
                         if (k === 'note' && !this.invoiceSettings.enableItemNotes) return false;
                         return true;
@@ -4924,6 +4988,7 @@
                         material: 'المادة',
                         price: 'السعر الإفرادي',
                         qty: 'الكمية',
+                        bonus: 'بونص',
                         discount: 'الحسم',
                         note: 'ملاحظات',
                         total: 'السعر الإجمالي'
@@ -4938,7 +5003,7 @@
                 },
 
                 getColumnWidth(colKey) {
-                    const defaults = { material: 36, price: 11, qty: 8, discount: 12, note: 17, total: 12 };
+                    const defaults = { material: 32, price: 11, qty: 8, bonus: 8, discount: 11, note: 14, total: 12 };
                     if (!this.invoiceSettings.columnWidths) {
                         this.invoiceSettings.columnWidths = { ...defaults };
                     }
@@ -4947,14 +5012,14 @@
 
                 setColumnWidth(colKey, val) {
                     if (!this.invoiceSettings.columnWidths) {
-                        this.invoiceSettings.columnWidths = { material: 36, price: 11, qty: 8, discount: 12, note: 17, total: 12 };
+                        this.invoiceSettings.columnWidths = { material: 32, price: 11, qty: 8, bonus: 8, discount: 11, note: 14, total: 12 };
                     }
                     this.invoiceSettings.columnWidths[colKey] = Math.max(5, Math.min(60, Number(val) || 10));
                     localStorage.setItem('mahasen_invoice_settings', JSON.stringify(this.invoiceSettings));
                 },
 
                 resetColumnWidths() {
-                    this.invoiceSettings.columnWidths = { material: 36, price: 11, qty: 8, discount: 12, note: 17, total: 12 };
+                    this.invoiceSettings.columnWidths = { material: 32, price: 11, qty: 8, bonus: 8, discount: 11, note: 14, total: 12 };
                     localStorage.setItem('mahasen_invoice_settings', JSON.stringify(this.invoiceSettings));
                     this.notify('تمت استعادة العرض الافتراضي للأعمدة.');
                 },
@@ -4997,6 +5062,7 @@
                         enableDiscount: true,
                         enableNotes: true,
                     enableItemDiscount: true,
+                    enableItemBonus: true,
                     enableItemNotes: true,
                     enableTax: false,
                     defaultTaxPct: 0,
@@ -5010,8 +5076,8 @@
                         paperSize: 'A4',
                         printOrientation: 'portrait',
                         printMargin: '12mm',
-                    columnOrder: ['material', 'price', 'qty', 'discount', 'note', 'total'],
-                    columnWidths: { material: 36, price: 11, qty: 8, discount: 12, note: 17, total: 12 }
+                    columnOrder: ['material', 'price', 'qty', 'bonus', 'discount', 'note', 'total'],
+                    columnWidths: { material: 32, price: 11, qty: 8, bonus: 8, discount: 11, note: 14, total: 12 }
                     };
                     localStorage.setItem('mahasen_invoice_settings', JSON.stringify(this.invoiceSettings));
                     this.notify('تمت استعادة الإعدادات الافتراضية.');
@@ -5038,6 +5104,8 @@
                         dropdownOpen: false,
                         highlightIndex: 0,
                         qty: 1,
+                        bonusQty: 0,
+                        unitMode: 'unit',
                         price: 0,
                         discount: 0,
                         discountType: 'amount',
@@ -5234,6 +5302,7 @@
                         address: acc.address || '',
                         notes: acc.notes || '',
                         priceTier: acc.priceTier || (acc.category && acc.category.includes('الموردون') ? 'last_buy' : 'retail'),
+                        creditLimitUSD: Number(acc.creditLimitUSD) || 0,
                         currency: acc.currency || 'USD'
                     };
                     this.accountModalMinimized = false;
@@ -5265,6 +5334,7 @@
                             acc.address = (this.newAccount.address || '').trim();
                             acc.notes = (this.newAccount.notes || '').trim();
                             acc.priceTier = this.newAccount.priceTier || 'retail';
+                            acc.creditLimitUSD = Math.max(0, Number(this.newAccount.creditLimitUSD) || 0);
                             acc.currency = this.newAccount.currency;
                             this.logActivity('تعديل', 'حساب', `تعديل بطاقة: ${acc.name}`);
                             this.closeAccountModal();
@@ -5288,6 +5358,7 @@
                         address: (this.newAccount.address || '').trim(),
                         notes: (this.newAccount.notes || '').trim(),
                         priceTier: this.newAccount.priceTier || 'retail',
+                        creditLimitUSD: Math.max(0, Number(this.newAccount.creditLimitUSD) || 0),
                         currency: this.newAccount.currency,
                         balance: 0
                     });
@@ -5502,7 +5573,10 @@
                         baseWholesalePrice: mat.baseWholesalePrice !== undefined ? Number(mat.baseWholesalePrice) : (baseCurr === 'SYP' ? Math.round((Number(mat.wholesaleUSD || mat.sellUSD || 0)) * (this.exchangeRate||1)) : Number(mat.wholesaleUSD || mat.sellUSD || 0)),
                         expiryDate: mat.expiryDate || '',
                         batchNo: mat.batchNo || '',
-                        minQty: Number(mat.minQty ?? 5)
+                        minQty: Number(mat.minQty ?? 5),
+                        unitName: mat.unitName || 'علبة',
+                        packUnitName: mat.packUnitName || 'كرتونة',
+                        packSize: Math.max(1, Number(mat.packSize) || 1)
                     };
                     this.materialModalMinimized = false;
                     this.showMaterialModal = true;
@@ -5640,6 +5714,9 @@
                             mat.expiryDate = this.newMat.expiryDate || '';
                             mat.batchNo = (this.newMat.batchNo || '').trim();
                             mat.minQty = Number(this.newMat.minQty ?? 5);
+                            mat.unitName = (this.newMat.unitName || 'علبة').trim();
+                            mat.packUnitName = (this.newMat.packUnitName || 'كرتونة').trim();
+                            mat.packSize = Math.max(1, Number(this.newMat.packSize) || 1);
                             this.logActivity('تعديل', 'مادة', `تعديل بطاقة مادة: ${mat.name}`);
                             this.closeMaterialModal();
                             this.saveState();
@@ -5665,7 +5742,10 @@
                         wholesaleUSD: wholesaleUSD,
                         expiryDate: this.newMat.expiryDate || '',
                         batchNo: (this.newMat.batchNo || '').trim(),
-                        minQty: Number(this.newMat.minQty ?? 5)
+                        minQty: Number(this.newMat.minQty ?? 5),
+                        unitName: (this.newMat.unitName || 'علبة').trim(),
+                        packUnitName: (this.newMat.packUnitName || 'كرتونة').trim(),
+                        packSize: Math.max(1, Number(this.newMat.packSize) || 1)
                     });
                     if (this.showInvoiceModal) {
                         const createdMat = this.materials.find(m => m.id === newId);
@@ -5740,6 +5820,8 @@
                         dropdownOpen: false,
                         highlightIndex: 0,
                         qty: Number(it.qty) || 0,
+                        bonusQty: Number(it.bonusQty) || 0,
+                        unitMode: it.unitMode || 'unit',
                         price: it.price !== undefined ? Number(it.price) : (invCurr === 'SYP' ? Math.round((Number(it.priceUSD) || 0) * rate) : Number(it.priceUSD || 0)),
                         discount: Number(it.discount) || 0,
                         discountType: it.discountType || 'amount',
@@ -5869,12 +5951,23 @@
                             const priceUSD = invCurr === 'SYP' ? (rawPrice / rate) : rawPrice;
                             const netRaw = this.rowNetTotal(i);
                             const netUSD = invCurr === 'SYP' ? (netRaw / rate) : netRaw;
+                            const matObj = this.materials.find(m => m.id === i.matId);
+                            const packSz = (matObj && (Number(matObj.packSize) || 1) > 1) ? Number(matObj.packSize) : 1;
+                            const uMode = (i.unitMode === 'pack' && packSz > 1) ? 'pack' : 'unit';
+                            const uMult = uMode === 'pack' ? packSz : 1;
+                            const bQty = Math.max(0, Number(i.bonusQty) || 0);
+                            const sUnits = (Number(i.qty) + bQty) * uMult;
                             return {
                                 matId: i.matId,
                                 name: i.name,
                                 qty: Number(i.qty),
+                                bonusQty: bQty,
+                                unitMode: uMode,
+                                unitMultiplier: uMult,
+                                stockUnits: sUnits,
                                 price: rawPrice,
                                 priceUSD: priceUSD,
+                                unitCostBaseUSD: priceUSD / uMult,
                                 discount: Number(i.discount) || 0,
                                 discountType: i.discountType || 'amount',
                                 note: i.note || '',
@@ -5894,10 +5987,11 @@
                         (oldInv.items || []).forEach(oldItem => {
                             const mat = this.materials.find(m => m.id === oldItem.matId);
                             if (!mat) return;
+                            const oldUnits = oldItem.stockUnits !== undefined ? Number(oldItem.stockUnits) : ((Number(oldItem.qty) || 0) + (Number(oldItem.bonusQty) || 0)) * (Number(oldItem.unitMultiplier) || 1);
                             if (oldInv.type === 'purchase' || oldInv.type === 'sale_return') {
-                                mat.qty -= Number(oldItem.qty) || 0;
+                                mat.qty -= oldUnits;
                             } else {
-                                mat.qty += Number(oldItem.qty) || 0;
+                                mat.qty += oldUnits;
                             }
                         });
                         this.reverseLedgerBySource('invoice', invId);
@@ -5915,20 +6009,22 @@
                     validItems.forEach(item => {
                         const mat = this.materials.find(m => m.id === item.matId);
                         if (!mat) return;
+                        const sUnits = item.stockUnits !== undefined ? Number(item.stockUnits) : item.qty;
+                        const unitBaseUSD = item.unitCostBaseUSD !== undefined ? item.unitCostBaseUSD : item.priceUSD;
                         if (this.currentInvoice.type === 'purchase') {
-                            mat.qty += item.qty;
-                            mat.lastBuyUSD = item.priceUSD;
+                            mat.qty += sUnits;
+                            mat.lastBuyUSD = unitBaseUSD;
                             if (mat.baseCurrency === 'SYP') {
-                                mat.baseBuyPrice = invCurr === 'SYP' ? item.price : Math.round(item.priceUSD * rate);
+                                mat.baseBuyPrice = Math.round(unitBaseUSD * rate);
                             } else {
-                                mat.baseBuyPrice = item.priceUSD;
+                                mat.baseBuyPrice = unitBaseUSD;
                             }
                         } else if (this.currentInvoice.type === 'sale') {
-                            mat.qty -= item.qty;
+                            mat.qty -= sUnits;
                         } else if (this.currentInvoice.type === 'sale_return') {
-                            mat.qty += item.qty;
+                            mat.qty += sUnits;
                         } else if (this.currentInvoice.type === 'purchase_return') {
-                            mat.qty -= item.qty;
+                            mat.qty -= sUnits;
                         }
                     });
 
@@ -6061,10 +6157,11 @@
                         (inv.items || []).forEach(it => {
                             const mat = this.materials.find(m => m.id === it.matId);
                             if (!mat) return;
+                            const delUnits = it.stockUnits !== undefined ? Number(it.stockUnits) : ((Number(it.qty) || 0) + (Number(it.bonusQty) || 0)) * (Number(it.unitMultiplier) || 1);
                             if (inv.type === 'purchase' || inv.type === 'sale_return') {
-                                mat.qty -= Number(it.qty) || 0;
+                                mat.qty -= delUnits;
                             } else {
-                                mat.qty += Number(it.qty) || 0;
+                                mat.qty += delUnits;
                             }
                         });
                         this.reverseLedgerBySource('invoice', inv.id);
@@ -6153,10 +6250,11 @@
                         (inv.items || []).forEach(it => {
                             const mat = this.materials.find(m => m.id === it.matId);
                             if (!mat) return;
+                            const restUnits = it.stockUnits !== undefined ? Number(it.stockUnits) : ((Number(it.qty) || 0) + (Number(it.bonusQty) || 0)) * (Number(it.unitMultiplier) || 1);
                             if (inv.type === 'purchase' || inv.type === 'sale_return') {
-                                mat.qty += Number(it.qty) || 0;
+                                mat.qty += restUnits;
                             } else {
-                                mat.qty -= Number(it.qty) || 0;
+                                mat.qty -= restUnits;
                             }
                         });
                         this.invoices.unshift(JSON.parse(JSON.stringify(inv)));
@@ -6498,6 +6596,49 @@
                     this.notify('هذا القيد قديم ولا يحتوي على مرجع مصدر قابل للفتح.', 'error');
                 },
 
+                invoiceCreditWarning() {
+                    if (!this.currentInvoice || this.currentInvoice.type !== 'sale') return '';
+                    if (this.currentInvoice.paymentAccountId !== 'credit') return '';
+                    const party = this.accounts.find(a => a.id === this.currentInvoice.partyId);
+                    if (!party || !(Number(party.creditLimitUSD) > 0)) return '';
+                    const invCurr = this.currentInvoice.currency || 'USD';
+                    const rate = this.exchangeRate || 1;
+                    const invTotalRaw = this.invoiceGrandTotal();
+                    const invTotalUSD = invCurr === 'SYP' ? (invTotalRaw / rate) : invTotalRaw;
+                    const projected = (Number(party.balance) || 0) + invTotalUSD;
+                    if (projected > Number(party.creditLimitUSD)) {
+                        return `تنبيه: تجاوز الحد الائتماني المسموح للصيدلية/الزبون! (الرصيد المتوقع: ${this.formatMoney(projected)} / السقف: ${this.formatMoney(party.creditLimitUSD)})`;
+                    }
+                    return '';
+                },
+
+                getRowPackSize(row) {
+                    const mat = this.materials.find(m => m.id === row.matId);
+                    return mat ? Math.max(1, Number(mat.packSize) || 1) : 1;
+                },
+
+                getRowUnitName(row) {
+                    const mat = this.materials.find(m => m.id === row.matId);
+                    return (mat && mat.unitName) ? mat.unitName : 'علبة';
+                },
+
+                getRowPackName(row) {
+                    const mat = this.materials.find(m => m.id === row.matId);
+                    return (mat && mat.packUnitName) ? mat.packUnitName : 'كرتونة';
+                },
+
+                toggleRowUnitMode(row) {
+                    const packSz = this.getRowPackSize(row);
+                    if (packSz <= 1) return;
+                    if (row.unitMode === 'pack') {
+                        row.unitMode = 'unit';
+                        row.price = Number(((Number(row.price) || 0) / packSz).toFixed(4));
+                    } else {
+                        row.unitMode = 'pack';
+                        row.price = Number(((Number(row.price) || 0) * packSz).toFixed(4));
+                    }
+                },
+
                 getAccountBalance(accId) {
                     const acc = this.accounts.find(a => a.id == accId);
                     return acc ? acc.balance : 0;
@@ -6756,11 +6897,12 @@
                                 };
                             }
                             const qty = Number(it.qty) || 0;
+                            const outUnits = it.stockUnits !== undefined ? Number(it.stockUnits) : (qty + (Number(it.bonusQty) || 0)) * (Number(it.unitMultiplier) || 1);
                             const rev = it.netUSD !== undefined ? Number(it.netUSD) : (qty * (Number(it.priceUSD) || 0));
                             const unitCost = this.getMaterialCostUSD(it.matId, this.profitCostMethod, this.profitFromDate, this.profitToDate);
-                            map[it.matId].soldQty += sign * qty;
+                            map[it.matId].soldQty += sign * outUnits;
                             map[it.matId].revenueUSD += sign * rev;
-                            map[it.matId].costUSD += sign * (qty * unitCost);
+                            map[it.matId].costUSD += sign * (outUnits * unitCost);
                         });
                     });
                     return Object.values(map)
@@ -6937,13 +7079,14 @@
                         if (!this.isDateInRange(inv.date, this.mvFromDate, this.mvToDate)) continue;
                         (inv.items || []).forEach(it => {
                             if (it.matId !== matId) return;
-                            const q = Number(it.qty) || 0;
+                            const q = it.stockUnits !== undefined ? Number(it.stockUnits) : ((Number(it.qty) || 0) + (Number(it.bonusQty) || 0)) * (Number(it.unitMultiplier) || 1);
+                            const bTag = (Number(it.bonusQty) || 0) > 0 ? ` (بونص: ${it.bonusQty})` : '';
                             const isIn = (inv.type === 'purchase' || inv.type === 'sale_return');
                             events.push({
                                 key: `inv_${inv.id}_${Math.random()}`,
                                 invoiceId: inv.id,
                                 date: inv.date,
-                                source: `${this.invoiceTypeLabel(inv.type)} #${inv.id}`,
+                                source: `${this.invoiceTypeLabel(inv.type)} #${inv.id}${bTag}`,
                                 party: inv.partyName || '-',
                                 salesRep: inv.salesRep || '-',
                                 inQty: isIn ? q : 0,
