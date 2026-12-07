@@ -235,42 +235,111 @@
                     <h1 class="text-2xl font-extrabold text-blue-950">محاسن للمحاسبة والمستودعات</h1>
                     <p class="text-xs text-slate-500 mt-1">إدارة مستودعات المستلزمات الطبية والصيدلانية والتجميلية</p>
                 </div>
-                <template x-if="savedAccounts.length > 0">
-                    <div class="mb-4 space-y-1.5">
-                        <div class="text-[11px] font-bold text-slate-500">حسابات محفوظة (دخول سريع):</div>
-                        <div class="flex flex-wrap gap-1.5">
-                            <template x-for="email in savedAccounts" :key="email">
-                                <button type="button" @click="selectSavedAccount(email)" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 rounded-full text-xs font-bold transition flex items-center gap-1">
-                                    <i x-show="accountHasPassword(email)" class="fa-solid fa-lock text-[10px] text-amber-600"></i>
-                                    <span x-text="email"></span>
-                                </button>
-                            </template>
-                        </div>
-                    </div>
-                </template>
-                <form @submit.prevent="login()" class="space-y-4">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني للحساب (قاعدة بيانات مستقلة لكل إيميل)</label>
-                        <input type="email" x-model="loginEmail" required placeholder="warehouse@mahasen.com"
-                            class="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-800 outline-none text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
-                            <span>كلمة المرور للحساب</span>
-                            <span class="text-[10px] font-normal text-slate-500" x-text="loginEmail && accountHasPassword(loginEmail.trim().toLowerCase()) ? 'مطلوبة لهذا الحساب' : 'اختيارية عند إنشاء حساب جديد'"></span>
-                        </label>
-                        <div class="relative">
-                            <input :type="showLoginPassword ? 'text' : 'password'" x-model="loginPassword" id="login-password-input" placeholder="••••••••"
-                                class="w-full px-3 py-2.5 pl-9 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-800 outline-none text-sm">
-                            <button type="button" @click="showLoginPassword = !showLoginPassword" class="absolute left-3 top-3 text-slate-400 hover:text-slate-700">
-                                <i class="fa-solid" :class="showLoginPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
-                            </button>
-                        </div>
-                    </div>
-                    <button type="submit" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-2.5 rounded-lg shadow transition text-sm">
-                        دخول النظام المحاسبي
+                <!-- أزرار التبديل بين تسجيل الدخول وإنشاء حساب جديد -->
+                <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-lg mb-5 text-xs font-bold">
+                    <button type="button" @click="authMode = 'login'"
+                            :class="authMode === 'login' ? 'bg-blue-900 text-white shadow' : 'text-slate-600 hover:text-blue-900'"
+                            class="py-2 rounded-md transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        <span>تسجيل الدخول</span>
                     </button>
-                </form>
+                    <button type="button" @click="authMode = 'register'"
+                            :class="authMode === 'register' ? 'bg-emerald-700 text-white shadow' : 'text-slate-600 hover:text-emerald-800'"
+                            class="py-2 rounded-md transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span>إنشاء حساب جديد</span>
+                    </button>
+                </div>
+
+                <!-- 1. نموذج تسجيل الدخول -->
+                <div x-show="authMode === 'login'">
+                    <template x-if="savedAccounts.length > 0">
+                        <div class="mb-4 space-y-1.5">
+                            <div class="text-[11px] font-bold text-slate-500">حسابات محفوظة (دخول سريع):</div>
+                            <div class="flex flex-wrap gap-1.5">
+                                <template x-for="email in savedAccounts" :key="email">
+                                    <button type="button" @click="selectSavedAccount(email)" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 rounded-full text-xs font-bold transition flex items-center gap-1">
+                                        <i x-show="accountHasPassword(email)" class="fa-solid fa-lock text-[10px] text-amber-600"></i>
+                                        <span x-text="email"></span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                    <form @submit.prevent="login()" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني للحساب (قاعدة بيانات مستقلة لكل إيميل)</label>
+                            <input type="email" x-model="loginEmail" required placeholder="warehouse@mahasen.com"
+                                class="w-full px-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-800 outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1 flex items-center justify-between">
+                                <span>كلمة المرور للحساب</span>
+                                <span class="text-[10px] font-normal text-slate-500" x-text="loginEmail && accountHasPassword(loginEmail.trim().toLowerCase()) ? 'مطلوبة لهذا الحساب' : 'أو أنشئ حساباً جديداً من الأعلى'"></span>
+                            </label>
+                            <div class="relative">
+                                <input :type="showLoginPassword ? 'text' : 'password'" x-model="loginPassword" id="login-password-input" placeholder="••••••••"
+                                    class="w-full px-3 py-2.5 pl-9 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-800 outline-none text-sm">
+                                <button type="button" @click="showLoginPassword = !showLoginPassword" class="absolute left-3 top-3 text-slate-400 hover:text-slate-700">
+                                    <i class="fa-solid" :class="showLoginPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-2.5 rounded-lg shadow transition text-sm">
+                            دخول النظام المحاسبي
+                        </button>
+                    </form>
+                </div>
+
+                <!-- 2. نموذج إنشاء حساب جديد مستقل -->
+                <div x-show="authMode === 'register'" x-cloak>
+                    <form @submit.prevent="registerAccount()" class="space-y-3 text-xs">
+                        <div>
+                            <label class="block font-bold text-slate-700 mb-1">البريد الإلكتروني للحساب <span class="text-rose-600">*</span></label>
+                            <input type="email" x-model="regForm.email" required placeholder="company@example.com"
+                                   class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-700 outline-none">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">كلمة المرور (المدير) <span class="text-rose-600">*</span></label>
+                                <div class="relative">
+                                    <input :type="showRegPassword ? 'text' : 'password'" x-model="regForm.password" required placeholder="••••••••"
+                                           class="w-full px-3 py-2 pl-8 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-700 outline-none">
+                                    <button type="button" @click="showRegPassword = !showRegPassword" class="absolute left-2.5 top-2.5 text-slate-400 hover:text-slate-700">
+                                        <i class="fa-solid" :class="showRegPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">كلمة مرور الضيف (للقراءة فقط)</label>
+                                <input type="password" x-model="regForm.guestPassword" placeholder="اختياري..."
+                                       class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-700 outline-none">
+                            </div>
+                        </div>
+                        <div class="border-t border-slate-200 pt-2.5 space-y-2.5">
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">اسم الشركة / المستودع <span class="text-rose-600">*</span></label>
+                                <input type="text" x-model="regForm.companyName" required placeholder="مثال: شركة النور لمستحضرات التجميل"
+                                       class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-700 outline-none">
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">إيميل الشركة (للفواتير)</label>
+                                    <input type="email" x-model="regForm.companyEmail" placeholder="info@company.com"
+                                           class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-700 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">رقم الهاتف (اختياري)</label>
+                                    <input type="text" x-model="regForm.companyPhone" placeholder="+963 ..."
+                                           class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-700 outline-none">
+                                </div>
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-lg shadow transition text-sm mt-2">
+                            إنشاء الحساب والدخول للنظام
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
     </template>
@@ -4003,6 +4072,9 @@
                 loginEmail: '',
                 loginPassword: '',
                 showLoginPassword: false,
+                authMode: 'login',
+                showRegPassword: false,
+                regForm: { email: '', password: '', guestPassword: '', companyName: '', companyEmail: '', companyPhone: '' },
                 pwForm: { current: '', next: '', confirm: '' },
                 savedAccounts: JSON.parse(localStorage.getItem('mahasen_saved_accounts') || '[]'),
                 viewingInvoiceIndex: -1,
@@ -4608,6 +4680,72 @@
                     }
                 },
 
+                registerAccount() {
+                    const email = (this.regForm.email || '').trim().toLowerCase();
+                    const pw = (this.regForm.password || '').trim();
+                    const guestPw = (this.regForm.guestPassword || '').trim();
+                    const compName = (this.regForm.companyName || '').trim();
+                    const compEmail = (this.regForm.companyEmail || '').trim() || email;
+                    const compPhone = (this.regForm.companyPhone || '').trim();
+
+                    if (!email || !compName || !pw) {
+                        this.notify('يرجى إدخال البريد الإلكتروني وكلمة المرور واسم الشركة.', 'error');
+                        return;
+                    }
+                    if (localStorage.getItem(`mahasen_pw_${email}`) || this.savedAccounts.includes(email)) {
+                        this.notify('هذا البريد الإلكتروني مسجل مسبقاً. يمكنك تسجيل الدخول مباشرة.', 'error');
+                        this.loginEmail = email;
+                        this.authMode = 'login';
+                        return;
+                    }
+                    if (guestPw && guestPw === pw) {
+                        this.notify('يجب أن تختلف كلمة مرور الضيف عن كلمة مرور المدير.', 'error');
+                        return;
+                    }
+
+                    localStorage.setItem(`mahasen_pw_${email}`, this.hashPassword(pw));
+                    if (guestPw) {
+                        localStorage.setItem(`mahasen_guest_pw_${email}`, this.hashPassword(guestPw));
+                    }
+                    localStorage.setItem(`mahasen_mode_${email}`, 'admin');
+                    localStorage.setItem(`mahasen_role_${email}`, 'admin');
+
+                    const compObj = {
+                        ...this.companyInfo,
+                        name: compName,
+                        email: compEmail,
+                        phone: compPhone
+                    };
+                    this.companyInfo = compObj;
+                    localStorage.setItem(`mahasen_company_${email}`, JSON.stringify(compObj));
+                    localStorage.setItem('mahasen_company_info', JSON.stringify(compObj));
+
+                    this.accessMode = 'admin';
+                    this.currentUser = email;
+                    this.userRole = 'admin';
+                    this.loginEmail = email;
+                    this.loginPassword = '';
+                    this.regForm = { email: '', password: '', guestPassword: '', companyName: '', companyEmail: '', companyPhone: '' };
+                    this.authMode = 'login';
+                    localStorage.setItem('mahasen_current_user', this.currentUser);
+                    if (!this.savedAccounts.includes(this.currentUser)) {
+                        this.savedAccounts.push(this.currentUser);
+                        localStorage.setItem('mahasen_saved_accounts', JSON.stringify(this.savedAccounts));
+                    }
+                    this.availableYears = ['2026'];
+                    this.fiscalYear = '2026';
+                    const perAcctComp = localStorage.getItem(`mahasen_company_${this.currentUser}`);
+                    if (perAcctComp) {
+                        try {
+                            this.companyInfo = Object.assign({}, this.companyInfo, JSON.parse(perAcctComp));
+                            localStorage.setItem('mahasen_company_info', JSON.stringify(this.companyInfo));
+                        } catch (_) {}
+                    }
+                    this.isLoggedIn = true;
+                    this.loadState();
+                    this.notify(`مرحباً بكم في ${compName}! تم إنشاء الحساب المستقل بنجاح.`);
+                },
+
                 login(silent = false) {
                     if (!this.loginEmail) return;
                     const email = this.loginEmail.trim().toLowerCase();
@@ -4965,6 +5103,9 @@
 
                 saveCompanyInfo() {
                     localStorage.setItem('mahasen_company_info', JSON.stringify(this.companyInfo));
+                    if (this.currentUser) {
+                        localStorage.setItem(`mahasen_company_${this.currentUser}`, JSON.stringify(this.companyInfo));
+                    }
                 },
 
                 visibleInvoiceColumns() {
