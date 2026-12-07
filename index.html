@@ -6436,8 +6436,9 @@
 
                 nextInvoiceNumber() {
                     const seqNums = (this.invoices || [])
-                        .map(i => Number(i.id))
-                        .filter(n => Number.isInteger(n) && n > 0 && n < 100000);
+                        .map(i => String(i.id || '').trim())
+                        .filter(s => /^[1-9]\d{0,4}$/.test(s))
+                        .map(Number);
                     let next = seqNums.length > 0 ? (Math.max(...seqNums) + 1) : 1;
                     while ((this.invoices || []).some(i => String(i.id) === String(next))) {
                         next++;
