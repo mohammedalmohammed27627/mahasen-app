@@ -622,7 +622,7 @@
                 <div class="flex flex-wrap items-center gap-3 bg-white/90 px-3 py-1.5 rounded-lg border border-slate-300 shadow-sm text-xs">
                     <div class="flex items-center gap-1.5">
                         <span class="font-bold text-slate-700">سعر الصرف (1$):</span>
-                        <input type="number" x-model.number="exchangeRate" @change="updateSYPPrices()" class="w-24 border border-slate-300 rounded px-2 py-1 text-center font-bold text-blue-900">
+                        <input type="number" step="any" inputmode="decimal" x-model.number="exchangeRate" @change="updateSYPPrices()" class="w-24 border border-slate-300 rounded px-2 py-1 text-center font-bold text-blue-900">
                         <span class="text-slate-500 font-bold">ل.س</span>
                     </div>
                     <div class="h-4 w-[1px] bg-slate-300"></div>
@@ -709,7 +709,7 @@
                                             <span class="font-bold text-slate-800" x-text="acc.name"></span>
                                             <span class="text-[10px] text-slate-500 mr-1" x-text="'(' + acc.category + ')'"></span>
                                         </span>
-                                        <span class="text-[11px] font-mono font-bold" :class="acc.balance >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="formatMoney(acc.balance)"></span>
+                                        <span class="text-[11px] font-mono font-bold" :class="acc.balance >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="formatAccountBalanceWithSide(acc.balance, acc)"></span>
                                     </button>
                                 </template>
                             </div>
@@ -1083,7 +1083,7 @@
                                                         <span x-show="!acc.phone && !acc.address">-</span>
                                                     </td>
                                                     <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-slate-100 font-bold" x-text="acc.currency"></span></td>
-                                                    <td class="p-2.5 font-bold" :class="acc.balance >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="formatMoney(acc.balance)"></td>
+                                                    <td class="p-2.5 font-bold" :class="acc.balance >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="formatAccountBalanceWithSide(acc.balance, acc)"></td>
                                                     <td class="p-2.5 text-center">
                                                         <button type="button" @click="openEditAccountModal(acc)" class="bg-blue-100 hover:bg-blue-200 text-blue-900 px-2.5 py-1 rounded font-bold text-[11px]">
                                                             <i class="fa-solid fa-id-card ml-1"></i> تعديل
@@ -1310,7 +1310,7 @@
                                                                 <span class="font-bold text-slate-800" x-text="acc.name"></span>
                                                                 <span class="text-[10px] text-slate-500 mr-1" x-text="'(' + acc.category + ')'"></span>
                                                             </span>
-                                                            <span class="font-mono text-[11px] font-bold" :class="acc.balance >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="formatMoney(acc.balance)"></span>
+                                                            <span class="font-mono text-[11px] font-bold" :class="acc.balance >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="formatAccountBalanceWithSide(acc.balance, acc)"></span>
                                                         </button>
                                                     </template>
                                                     <template x-if="smartFilter(accounts, voucherTargetSearch, a => (a.code ? a.code + ' ' : '') + a.name).length === 0">
@@ -1320,7 +1320,7 @@
                                             </div>
                                             <div>
                                                 <label class="block font-bold mb-1">المبلغ بالدولار ($)</label>
-                                                <input type="number" step="0.01" x-model.number="newVoucher.amountUSD" class="w-full border border-slate-300 rounded p-2 bg-white">
+                                                <input type="number" step="any" inputmode="decimal" min="0" x-model.number="newVoucher.amountUSD" class="w-full border border-slate-300 rounded p-2 bg-white">
                                             </div>
                                             <div class="sm:col-span-2">
                                                 <label class="block font-bold mb-1">البيان / ملاحظات</label>
@@ -1445,7 +1445,7 @@
                                                                                 :class="aIdx === row.highlightIndex ? 'bg-blue-100 text-blue-950 font-bold' : 'hover:bg-blue-50'">
                                                                             <span x-text="acc.code + ' - ' + acc.name"></span>
                                                                             <span class="flex items-center gap-2">
-                                                                                <span class="text-[10px] font-bold" :class="acc.balance >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="formatMoney(acc.balance)"></span>
+                                                                                <span class="text-[10px] font-bold" :class="acc.balance >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="formatAccountBalanceWithSide(acc.balance, acc)"></span>
                                                                                 <span class="text-[10px] text-slate-500" x-text="acc.category"></span>
                                                                             </span>
                                                                         </button>
@@ -1457,7 +1457,7 @@
                                                             </td>
                                                             <!-- مدين -->
                                                             <td class="p-2">
-                                                                <input type="number" :step="newJournal.currency === 'SYP' ? '1' : '0.01'" min="0" x-model.number="row.debit"
+                                                                <input type="number" step="any" inputmode="decimal" min="0" x-model.number="row.debit"
                                                                        @input="if (row.debit > 0) { row.credit = 0; ensureTrailingJournalLine(); }"
                                                                        @change="if (row.debit > 0) focusNextJournalRow(idx)"
                                                                        @keydown.enter.prevent="ensureTrailingJournalLine(); focusNextJournalRow(idx)"
@@ -1465,7 +1465,7 @@
                                                             </td>
                                                             <!-- دائن -->
                                                             <td class="p-2">
-                                                                <input type="number" :step="newJournal.currency === 'SYP' ? '1' : '0.01'" min="0" x-model.number="row.credit"
+                                                                <input type="number" step="any" inputmode="decimal" min="0" x-model.number="row.credit"
                                                                        @input="if (row.credit > 0) { row.debit = 0; ensureTrailingJournalLine(); }"
                                                                        @change="if (row.credit > 0) focusNextJournalRow(idx)"
                                                                        @keydown.enter.prevent="ensureTrailingJournalLine(); focusNextJournalRow(idx)"
@@ -1586,7 +1586,7 @@
                                                             class="w-full text-right px-3 py-2 flex items-center justify-between gap-2 text-xs transition"
                                                             :class="idx === statementHighlightIndex ? 'bg-blue-100 text-blue-950 font-bold' : 'hover:bg-blue-50'">
                                                         <span x-text="acc.code + ' - ' + acc.name"></span>
-                                                        <span class="text-[10px] font-bold" :class="acc.balance >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="formatMoney(acc.balance)"></span>
+                                                        <span class="text-[10px] font-bold" :class="acc.balance >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="formatAccountBalanceWithSide(acc.balance, acc)"></span>
                                                     </button>
                                                 </template>
                                                 <template x-if="filteredStatementAccounts().length === 0">
@@ -1649,7 +1649,7 @@
                                                 <tr @click="openLedgerSource(entry)" class="hover:bg-blue-50 cursor-pointer transition" title="اضغط لفتح وتعديل المصدر الأساسي (فاتورة / سند / قيد)">
                                                     <td class="p-2.5" x-text="entry.date"></td>
                                                     <td class="p-2.5 font-semibold text-blue-950 flex items-center gap-1.5">
-                                                        <span x-text="entry.desc"></span>
+                                                        <span :class="statementDescBadgeClass(entry)" x-text="entry.desc"></span>
                                                         <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-blue-600 opacity-70"></i>
                                                     </td>
                                                     <template x-if="statementCurrencyMode === 'split'">
@@ -1665,10 +1665,10 @@
                                                         <td class="p-2.5 text-red-600 font-bold font-mono" x-text="entry.sypCredit > 0 ? Math.round(entry.sypCredit).toLocaleString() + ' ل.س' : '-'"></td>
                                                     </template>
                                                     <template x-if="statementCurrencyMode === 'split'">
-                                                        <td class="p-2.5 font-extrabold text-blue-950 font-mono" x-text="entry.runningUSD.toFixed(2) + ' $'"></td>
+                                                        <td class="p-2.5 font-extrabold text-blue-950 font-mono" x-text="Math.abs(entry.runningUSD).toFixed(2) + ' $' + (balanceSideLabel(entry.runningUSD) ? ' (' + balanceSideLabel(entry.runningUSD) + ')' : '')"></td>
                                                     </template>
                                                     <template x-if="statementCurrencyMode === 'split'">
-                                                        <td class="p-2.5 font-extrabold text-amber-900 font-mono" x-text="Math.round(entry.runningSYP).toLocaleString() + ' ل.س'"></td>
+                                                        <td class="p-2.5 font-extrabold text-amber-900 font-mono" x-text="Math.round(Math.abs(entry.runningSYP)).toLocaleString() + ' ل.س' + (balanceSideLabel(entry.runningSYP) ? ' (' + balanceSideLabel(entry.runningSYP) + ')' : '')"></td>
                                                     </template>
                                                     <template x-if="statementCurrencyMode !== 'split'">
                                                         <td class="p-2.5 text-emerald-700 font-bold font-mono" x-text="entry.debit > 0 ? (statementCurrencyMode === 'syp' ? Math.round(entry.debit * (exchangeRate || 1)).toLocaleString() + ' ل.س' : entry.debit.toFixed(2) + ' $') : '-'"></td>
@@ -1677,7 +1677,7 @@
                                                         <td class="p-2.5 text-red-600 font-bold font-mono" x-text="entry.credit > 0 ? (statementCurrencyMode === 'syp' ? Math.round(entry.credit * (exchangeRate || 1)).toLocaleString() + ' ل.س' : entry.credit.toFixed(2) + ' $') : '-'"></td>
                                                     </template>
                                                     <template x-if="statementCurrencyMode !== 'split'">
-                                                        <td class="p-2.5 font-extrabold text-blue-950 font-mono" x-text="statementCurrencyMode === 'syp' ? Math.round(entry.runningBalance * (exchangeRate || 1)).toLocaleString() + ' ل.س' : entry.runningBalance.toFixed(2) + ' $'"></td>
+                                                        <td class="p-2.5 font-extrabold text-blue-950 font-mono" x-text="(statementCurrencyMode === 'syp' ? Math.round(Math.abs(entry.runningBalance) * (exchangeRate || 1)).toLocaleString() + ' ل.س' : Math.abs(entry.runningBalance).toFixed(2) + ' $') + (balanceSideLabel(entry.runningBalance) ? ' (' + balanceSideLabel(entry.runningBalance) + ')' : '')"></td>
                                                     </template>
                                                 </tr>
                                             </template>
@@ -2626,7 +2626,7 @@
                                                     </td>
                                                     <td class="p-2.5 font-mono font-extrabold"
                                                         :class="acc.balance > 0 ? 'text-emerald-700' : (acc.balance < 0 ? 'text-red-600' : 'text-slate-500')">
-                                                        <span x-text="formatAccountMoney(acc.balance, acc)"></span>
+                                                        <span x-text="formatAccountBalanceWithSide(acc.balance, acc)"></span>
                                                         <span x-show="Number(acc.creditLimitUSD) > 0 && acc.balance > Number(acc.creditLimitUSD)" class="mr-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">تجاوز السقف</span>
                                                     </td>
                                                     <td class="p-2.5 text-center">
@@ -2834,7 +2834,7 @@
                                         </div>
                                         <div>
                                             <label class="block font-bold mb-1">تكاليف تشغيل/عمالة إضافية ($)</label>
-                                            <input type="number" min="0" step="0.01" x-model.number="newMfg.overheadUSD" class="w-full border border-slate-300 rounded p-2 bg-white font-bold text-center">
+                                            <input type="number" min="0" step="any" inputmode="decimal" x-model.number="newMfg.overheadUSD" class="w-full border border-slate-300 rounded p-2 bg-white font-bold text-center">
                                         </div>
                                     </div>
 
@@ -2884,7 +2884,7 @@
                                                             </div>
                                                         </td>
                                                         <td class="p-2 text-center">
-                                                            <input type="number" min="0" step="0.01" x-model.number="raw.qty" class="w-20 text-center border border-slate-300 rounded p-1">
+                                                            <input type="number" min="0" step="any" inputmode="decimal" x-model.number="raw.qty" class="w-20 text-center border border-slate-300 rounded p-1">
                                                         </td>
                                                         <td class="p-2 text-center font-mono" x-text="(Number(raw.unitCostUSD) || 0).toFixed(2) + ' $'"></td>
                                                         <td class="p-2 text-center font-mono font-bold text-blue-950" x-text="((Number(raw.qty)||0) * (Number(raw.unitCostUSD)||0)).toFixed(2) + ' $'"></td>
@@ -3051,7 +3051,7 @@
                         </div>
                         <div>
                             <label class="block font-bold mb-1">الحد الائتماني ($)</label>
-                            <input type="number" min="0" step="1" x-model.number="newAccount.creditLimitUSD" placeholder="0 = غير محدد" class="w-full border border-slate-300 rounded p-2 bg-white font-bold text-rose-800">
+                            <input type="number" min="0" step="any" inputmode="decimal" x-model.number="newAccount.creditLimitUSD" placeholder="0 = غير محدد" class="w-full border border-slate-300 rounded p-2 bg-white font-bold text-rose-800">
                         </div>
                         <div>
                             <label class="block font-bold mb-1">ملاحظات البطاقة</label>
@@ -3145,24 +3145,24 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <div>
                             <label class="block font-bold mb-1" x-text="newMat.baseCurrency === 'SYP' ? 'سعر الشراء (ل.س)' : 'سعر الشراء ($)'"></label>
-                            <input type="number" :step="newMat.baseCurrency === 'SYP' ? '1' : '0.01'" min="0" x-model.number="newMat.baseBuyPrice" class="w-full border border-slate-300 rounded p-2">
+                            <input type="number" step="any" inputmode="decimal" min="0" x-model.number="newMat.baseBuyPrice" class="w-full border border-slate-300 rounded p-2">
                             <div class="text-[10px] text-slate-500 mt-1" x-text="newMat.baseCurrency === 'SYP' ? ('يعادل: ' + ((Number(newMat.baseBuyPrice)||0) / (exchangeRate||1)).toFixed(2) + ' $') : ('يعادل: ' + Math.round((Number(newMat.baseBuyPrice)||0) * exchangeRate).toLocaleString() + ' ل.س')"></div>
                         </div>
                         <div>
                             <label class="block font-bold mb-1" x-text="newMat.baseCurrency === 'SYP' ? 'السعر العام (ل.س)' : 'السعر العام ($)'"></label>
-                            <input type="number" :step="newMat.baseCurrency === 'SYP' ? '1' : '0.01'" min="0" x-model.number="newMat.baseSellPrice" class="w-full border border-slate-300 rounded p-2">
+                            <input type="number" step="any" inputmode="decimal" min="0" x-model.number="newMat.baseSellPrice" class="w-full border border-slate-300 rounded p-2">
                             <div class="text-[10px] text-slate-500 mt-1" x-text="newMat.baseCurrency === 'SYP' ? ('يعادل: ' + ((Number(newMat.baseSellPrice)||0) / (exchangeRate||1)).toFixed(2) + ' $') : ('يعادل: ' + Math.round((Number(newMat.baseSellPrice)||0) * exchangeRate).toLocaleString() + ' ل.س')"></div>
                         </div>
                         <div>
                             <label class="block font-bold mb-1" x-text="newMat.baseCurrency === 'SYP' ? 'سعر الجملة (ل.س)' : 'سعر الجملة ($)'"></label>
-                            <input type="number" :step="newMat.baseCurrency === 'SYP' ? '1' : '0.01'" min="0" x-model.number="newMat.baseWholesalePrice" class="w-full border border-slate-300 rounded p-2">
+                            <input type="number" step="any" inputmode="decimal" min="0" x-model.number="newMat.baseWholesalePrice" class="w-full border border-slate-300 rounded p-2">
                             <div class="text-[10px] text-slate-500 mt-1" x-text="newMat.baseCurrency === 'SYP' ? ('يعادل: ' + ((Number(newMat.baseWholesalePrice)||0) / (exchangeRate||1)).toFixed(2) + ' $') : ('يعادل: ' + Math.round((Number(newMat.baseWholesalePrice)||0) * exchangeRate).toLocaleString() + ' ل.س')"></div>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         <div>
                             <label class="block font-bold mb-1">الكمية (الجرد)</label>
-                            <input type="number" x-model.number="newMat.qty" class="w-full border border-slate-300 rounded p-2 bg-white font-bold text-indigo-800">
+                            <input type="number" step="any" inputmode="decimal" x-model.number="newMat.qty" class="w-full border border-slate-300 rounded p-2 bg-white font-bold text-indigo-800">
                         </div>
                         <div>
                             <label class="block font-bold mb-1">تاريخ الصلاحية</label>
@@ -3353,7 +3353,7 @@
                                                 :class="idx === partyHighlightIndex ? 'bg-blue-100 text-blue-950 font-bold' : 'hover:bg-blue-50'">
                                             <span x-text="acc.name"></span>
                                             <span class="flex items-center gap-1.5">
-                                                <span class="text-[10px] font-bold" :class="acc.balance >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="'الرصيد: ' + formatAccountMoney(acc.balance, acc)"></span>
+                                                <span class="text-[10px] font-bold" :class="acc.balance >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="'الرصيد: ' + formatAccountBalanceWithSide(acc.balance, acc)"></span>
                                                 <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600" x-text="acc.category.includes('الزبائن') ? 'زبون' : 'مورد'"></span>
                                             </span>
                                         </button>
@@ -3462,8 +3462,16 @@
                                                         </div>
                                                     </div>
                                                 </template>
+                                                <template x-if="colKey === 'unit'">
+                                                    <select x-model="row.unit" @change="ensureTrailingEmptyRow()"
+                                                            class="w-full text-center bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-800 focus:bg-white rounded px-0.5 py-1 outline-none font-semibold text-slate-700 text-[11px]">
+                                                        <template x-for="u in standardUnits" :key="'u-' + u">
+                                                            <option :value="u" x-text="u"></option>
+                                                        </template>
+                                                    </select>
+                                                </template>
                                                 <template x-if="colKey === 'price'">
-                                                    <input type="number" :step="currentInvoice.currency === 'SYP' ? '1' : '0.01'" min="0" x-model.number="row.price"
+                                                    <input type="number" step="any" inputmode="decimal" min="0" x-model.number="row.price"
                                                            @contextmenu.prevent="openPriceContextMenu($event, row)"
                                                            @change="ensureTrailingEmptyRow()"
                                                            title="انقر بالزر الأيمن للماوس لاختيار (آخر شراء / سعر عام / جملة)"
@@ -3471,7 +3479,7 @@
                                                 </template>
                                                 <template x-if="colKey === 'qty'">
                                                     <div class="flex flex-col items-center gap-0.5">
-                                                        <input type="number" step="1" min="0" x-model.number="row.qty"
+                                                        <input type="number" step="any" inputmode="decimal" min="0" x-model.number="row.qty"
                                                                @contextmenu.prevent="showRowMaterialStock($event, row)"
                                                                @change="ensureTrailingEmptyRow()"
                                                                    title="انقر بالزر الأيمن للماوس لعرض الكمية المتوفرة من المادة"
@@ -3484,14 +3492,14 @@
                                                     </div>
                                                 </template>
                                                 <template x-if="colKey === 'bonus'">
-                                                    <input type="number" step="1" min="0" x-model.number="row.bonusQty"
+                                                    <input type="number" step="any" inputmode="decimal" min="0" x-model.number="row.bonusQty"
                                                            placeholder="0"
                                                            title="كمية البونص المجانية (تخصم من المستودع دون احتساب سعر)"
                                                            class="w-full text-center bg-transparent border border-transparent hover:border-emerald-300 focus:border-emerald-700 focus:bg-white rounded px-1 py-1 outline-none font-bold text-emerald-700">
                                                 </template>
                                                 <template x-if="colKey === 'discount'">
                                                     <div class="flex items-center justify-center gap-0.5">
-                                                        <input type="number" min="0" step="0.01" x-model.number="row.discount"
+                                                        <input type="number" min="0" step="any" inputmode="decimal" x-model.number="row.discount"
                                                                @change="ensureTrailingEmptyRow()"
                                                                placeholder="0"
                                                                class="w-12 text-center bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-800 focus:bg-white rounded px-1 py-1 outline-none font-semibold text-rose-700">
@@ -3508,7 +3516,7 @@
                                                 </template>
                                                 <template x-if="colKey === 'total'">
                                                     <input type="number"
-                                                           :step="currentInvoice.currency === 'SYP' ? '1' : '0.01'"
+                                                           step="any" inputmode="decimal"
                                                            min="0"
                                                            :value="currentInvoice.currency === 'SYP' ? Math.round(rowNetTotal(row)) : Number(rowNetTotal(row).toFixed(2))"
                                                            @change="updateRowUnitPriceFromTotal(row, $event.target.value)"
@@ -3596,7 +3604,7 @@
                                         <div class="flex items-center justify-between gap-2 text-xs">
                                             <span class="font-bold text-rose-700">الحسم (الخصم):</span>
                                             <div class="flex items-center gap-1">
-                                                <input type="number" min="0" step="0.01" x-model.number="currentInvoice.discountValue" class="w-20 border border-slate-300 rounded px-1.5 py-0.5 text-center font-bold bg-white">
+                                                <input type="number" min="0" step="any" inputmode="decimal" x-model.number="currentInvoice.discountValue" class="w-20 border border-slate-300 rounded px-1.5 py-0.5 text-center font-bold bg-white">
                                                 <select x-model="currentInvoice.discountType" class="border border-slate-300 rounded px-1.5 py-0.5 bg-white font-bold">
                                                     <option value="amount" x-text="currentInvoice.currency === 'SYP' ? 'ل.س' : '$'"></option>
                                                     <option value="percent">%</option>
@@ -3642,7 +3650,7 @@
                                     <div class="text-[11px] font-bold text-slate-500">الرصيد السابق</div>
                                     <div class="font-mono font-extrabold text-sm mt-0.5"
                                          :class="invoicePrevBalanceUSD() >= 0 ? 'text-slate-800' : 'text-rose-700'"
-                                         x-text="formatInvoiceBalance(invoicePrevBalanceUSD())"></div>
+                                         x-text="formatInvoiceBalanceWithSide(invoicePrevBalanceUSD())"></div>
                                 </div>
                                 <div class="bg-white border border-blue-200 rounded p-2">
                                     <div class="text-[11px] font-bold text-blue-700">قيمة الفاتورة</div>
@@ -3653,7 +3661,7 @@
                                     <div class="text-[11px] font-bold text-emerald-700">الرصيد الحالي</div>
                                     <div class="font-mono font-extrabold text-sm mt-0.5"
                                          :class="invoiceCurrentBalanceUSD() >= 0 ? 'text-emerald-800' : 'text-rose-700'"
-                                         x-text="formatInvoiceBalance(invoiceCurrentBalanceUSD())"></div>
+                                         x-text="formatInvoiceBalanceWithSide(invoiceCurrentBalanceUSD())"></div>
                                 </div>
                             </div>
                         </template>
@@ -3794,6 +3802,10 @@
                                 <label class="flex items-center gap-2 font-bold cursor-pointer text-blue-900">
                                     <input type="checkbox" x-model="invoiceSettings.enableRowNumbers" class="rounded">
                                     <span>إظهار عمود الرقم (#) لترقيم الأسطر</span>
+                                </label>
+                                <label class="flex items-center gap-2 font-bold cursor-pointer text-indigo-900">
+                                    <input type="checkbox" x-model="invoiceSettings.enableItemUnit" class="rounded">
+                                    <span>إظهار عمود الواحدة (قطعة، دستة، طرد، لتر...)</span>
                                 </label>
                                 <label class="flex items-center gap-2 font-bold cursor-pointer text-emerald-800">
                                     <input type="checkbox" x-model="invoiceSettings.enableItemBonus" class="rounded">
@@ -4221,15 +4233,15 @@
                                                 </select>
                                             </td>
                                             <td class="p-2">
-                                                <input type="number" :step="m.baseCurrency === 'SYP' ? '1' : '0.01'" min="0" x-model.number="m.baseBuyPrice"
+                                                <input type="number" step="any" inputmode="decimal" min="0" x-model.number="m.baseBuyPrice"
                                                        class="w-24 text-center border border-slate-300 rounded p-1 bg-white font-bold text-slate-700">
                                             </td>
                                             <td class="p-2">
-                                                <input type="number" :step="m.baseCurrency === 'SYP' ? '1' : '0.01'" min="0" x-model.number="m.baseSellPrice"
+                                                <input type="number" step="any" inputmode="decimal" min="0" x-model.number="m.baseSellPrice"
                                                        class="w-24 text-center border border-slate-300 rounded p-1 bg-white font-bold text-emerald-700">
                                             </td>
                                             <td class="p-2">
-                                                <input type="number" :step="m.baseCurrency === 'SYP' ? '1' : '0.01'" min="0" x-model.number="m.baseWholesalePrice"
+                                                <input type="number" step="any" inputmode="decimal" min="0" x-model.number="m.baseWholesalePrice"
                                                        class="w-24 text-center border border-slate-300 rounded p-1 bg-white font-bold text-amber-700">
                                             </td>
                                             <td class="p-2 font-mono text-[11px] text-slate-600"
@@ -4545,6 +4557,10 @@
                         this.loginEmail = savedUser;
                         this.login(true);
                     }
+                    if (Array.isArray(this.invoiceSettings.columnOrder) && !this.invoiceSettings.columnOrder.includes('unit')) {
+                        const mIdx = this.invoiceSettings.columnOrder.indexOf('material');
+                        this.invoiceSettings.columnOrder.splice(mIdx !== -1 ? mIdx + 1 : 2, 0, 'unit');
+                    }
                     if (Array.isArray(this.invoiceSettings.columnOrder) && !this.invoiceSettings.columnOrder.includes('rowNo')) {
                         this.invoiceSettings.columnOrder.unshift('rowNo');
                     }
@@ -4592,6 +4608,13 @@
                 invoiceTableSearch: '',
                 invoiceSortOrder: 'asc',
                 materialCategories: ['أدوية', 'مستلزمات طبية', 'مستحضرات تجميل'],
+                standardUnits: [
+                    'قطعة', 'حبة', 'علبة', 'باكيت', 'دستة', 'طرد', 'كرتونة', 'صندوق', 'ربطة', 'شريط',
+                    'زجاجة', 'أمبولة', 'أنبوب', 'عبوة', 'كيس', 'رول', 'طقم',
+                    'غ (غرام)', 'كغ (كيلوغرام)', 'ملغ (ملليغرام)', 'طن', 'أونصة (oz)', 'باوند (lb)',
+                    'لتر (L)', 'مل (mL)', 'cc', 'جالون',
+                    'متر (m)', 'سم (cm)', 'مم (mm)', 'ياردة', 'قدم', 'إنش', 'متر مربع (m²)'
+                ],
                 partyGroups: ['عملاء التجزئة', 'عملاء الجملة', 'الصيدليات', 'المستشفيات', 'موردون محليون'],
                 salesReps: ['مندوب عام'],
                 branches: ['الفرع الرئيسي / المستودع العام'],
@@ -4731,6 +4754,7 @@
                     enableNotes: true,
                     enableItemDiscount: true,
                     enableRowNumbers: true,
+                    enableItemUnit: true,
                     enableItemBonus: true,
                     enableItemNotes: true,
                     enableTax: false,
@@ -4745,8 +4769,8 @@
                     paperSize: 'A4',
                     printOrientation: 'portrait',
                     printMargin: '12mm',
-                    columnOrder: ['rowNo', 'material', 'price', 'qty', 'bonus', 'discount', 'note', 'total'],
-                    columnWidths: { rowNo: 5, material: 30, price: 11, qty: 8, bonus: 7, discount: 11, note: 13, total: 12 }
+                    columnOrder: ['rowNo', 'material', 'unit', 'price', 'qty', 'bonus', 'discount', 'note', 'total'],
+                    columnWidths: { rowNo: 5, material: 26, unit: 9, price: 10, qty: 8, bonus: 7, discount: 10, note: 12, total: 11 }
                 }, JSON.parse(localStorage.getItem('mahasen_invoice_settings') || 'null') || {}),
                 showInvoiceSettingsModal: false,
                 showColumnWidthPanel: false,
@@ -5415,6 +5439,28 @@
                     return val.toFixed(2) + ' $';
                 },
 
+                balanceSideLabel(val) {
+                    const v = Number(val || 0);
+                    if (v > 0.00001) return 'لنا';
+                    if (v < -0.00001) return 'له';
+                    return '';
+                },
+
+                formatMoneyWithSide(usd) {
+                    const side = this.balanceSideLabel(usd);
+                    return this.formatMoney(Math.abs(Number(usd || 0))) + (side ? ' (' + side + ')' : '');
+                },
+
+                formatAccountBalanceWithSide(usd, accOrId) {
+                    const side = this.balanceSideLabel(usd);
+                    return this.formatAccountMoney(Math.abs(Number(usd || 0)), accOrId) + (side ? ' (' + side + ')' : '');
+                },
+
+                formatInvoiceBalanceWithSide(usd) {
+                    const side = this.balanceSideLabel(usd);
+                    return this.formatInvoiceBalance(Math.abs(Number(usd || 0))) + (side ? ' (' + side + ')' : '');
+                },
+
                 formatAccountMoney(usd, accOrId) {
                     const val = Number(usd || 0);
                     const acc = (accOrId && typeof accOrId === 'object')
@@ -5574,12 +5620,17 @@
                     if (!order.includes('rowNo')) {
                         order.unshift('rowNo');
                     }
+                    if (!order.includes('unit')) {
+                        const mIdx = order.indexOf('material');
+                        order.splice(mIdx !== -1 ? mIdx + 1 : 2, 0, 'unit');
+                    }
                     if (!order.includes('bonus')) {
                         const qIdx = order.indexOf('qty');
                         order.splice(qIdx !== -1 ? qIdx + 1 : 3, 0, 'bonus');
                     }
                     return order.filter(k => {
                         if (k === 'rowNo' && this.invoiceSettings.enableRowNumbers === false) return false;
+                        if (k === 'unit' && this.invoiceSettings.enableItemUnit === false) return false;
                         if (k === 'bonus' && this.invoiceSettings.enableItemBonus === false) return false;
                         if (k === 'discount' && !this.invoiceSettings.enableItemDiscount) return false;
                         if (k === 'note' && !this.invoiceSettings.enableItemNotes) return false;
@@ -5589,9 +5640,10 @@
 
                 getInvoiceColumnName(colKey) {
                     return {
-                        rowNo: '#', material: 'المادة',
+                        rowNo: '#', unit: 'الواحدة', material: 'المادة',
                         price: 'السعر الإفرادي',
                         rowNo: 'الرقم (#)',
+                        unit: 'الواحدة',
                         qty: 'الكمية',
                         bonus: 'بونص',
                         discount: 'الحسم',
@@ -5608,7 +5660,7 @@
                 },
 
                 getColumnWidth(colKey) {
-                    const defaults = { rowNo: 5, material: 30, price: 11, qty: 8, bonus: 7, discount: 11, note: 13, total: 12 };
+                    const defaults = { rowNo: 5, material: 26, unit: 9, price: 10, qty: 8, bonus: 7, discount: 10, note: 12, total: 11 };
                     if (!this.invoiceSettings.columnWidths) {
                         this.invoiceSettings.columnWidths = { ...defaults };
                     }
@@ -5617,14 +5669,14 @@
 
                 setColumnWidth(colKey, val) {
                     if (!this.invoiceSettings.columnWidths) {
-                        this.invoiceSettings.columnWidths = { rowNo: 5, material: 30, price: 11, qty: 8, bonus: 7, discount: 11, note: 13, total: 12 };
+                        this.invoiceSettings.columnWidths = { rowNo: 5, material: 26, unit: 9, price: 10, qty: 8, bonus: 7, discount: 10, note: 12, total: 11 };
                     }
                     this.invoiceSettings.columnWidths[colKey] = Math.max(5, Math.min(60, Number(val) || 10));
                     localStorage.setItem('mahasen_invoice_settings', JSON.stringify(this.invoiceSettings));
                 },
 
                 resetColumnWidths() {
-                    this.invoiceSettings.columnWidths = { rowNo: 5, material: 30, price: 11, qty: 8, bonus: 7, discount: 11, note: 13, total: 12 };
+                    this.invoiceSettings.columnWidths = { rowNo: 5, material: 26, unit: 9, price: 10, qty: 8, bonus: 7, discount: 10, note: 12, total: 11 };
                     localStorage.setItem('mahasen_invoice_settings', JSON.stringify(this.invoiceSettings));
                     this.notify('تمت استعادة العرض الافتراضي للأعمدة.');
                 },
@@ -5669,6 +5721,7 @@
                         enableNotes: true,
                     enableItemDiscount: true,
                     enableRowNumbers: true,
+                    enableItemUnit: true,
                     enableItemBonus: true,
                     enableItemNotes: true,
                     enableTax: false,
@@ -5683,8 +5736,8 @@
                         paperSize: 'A4',
                         printOrientation: 'portrait',
                         printMargin: '12mm',
-                    columnOrder: ['rowNo', 'material', 'price', 'qty', 'bonus', 'discount', 'note', 'total'],
-                    columnWidths: { rowNo: 5, material: 30, price: 11, qty: 8, bonus: 7, discount: 11, note: 13, total: 12 }
+                    columnOrder: ['rowNo', 'material', 'unit', 'price', 'qty', 'bonus', 'discount', 'note', 'total'],
+                    columnWidths: { rowNo: 5, material: 26, unit: 9, price: 10, qty: 8, bonus: 7, discount: 10, note: 12, total: 11 }
                     };
                     localStorage.setItem('mahasen_invoice_settings', JSON.stringify(this.invoiceSettings));
                     this.notify('تمت استعادة الإعدادات الافتراضية.');
@@ -5713,6 +5766,7 @@
                         qty: 1,
                         bonusQty: 0,
                         unitMode: 'unit',
+                        unit: 'قطعة',
                         price: 0,
                         discount: 0,
                         discountType: 'amount',
@@ -5883,6 +5937,10 @@
                 selectRowMaterial(row, mat) {
                     row.matId = mat.id;
                     row.name = mat.name;
+                    if (mat.unitName) {
+                        if (!this.standardUnits.includes(mat.unitName)) this.standardUnits.unshift(mat.unitName);
+                        row.unit = mat.unitName;
+                    }
                     row.search = mat.name;
                     row.dropdownOpen = false;
                     const tier = this.getEffectiveInvoicePriceTier();
@@ -6581,6 +6639,7 @@
                         qty: Number(it.qty) || 0,
                         bonusQty: Number(it.bonusQty) || 0,
                         unitMode: it.unitMode || 'unit',
+                        unit: it.unit || 'قطعة',
                         price: it.price !== undefined ? Number(it.price) : (invCurr === 'SYP' ? Math.round((Number(it.priceUSD) || 0) * rate) : Number(it.priceUSD || 0)),
                         discount: Number(it.discount) || 0,
                         discountType: it.discountType || 'amount',
@@ -6635,24 +6694,48 @@
                 prevInvoice() {
                     const list = this.sameTypeInvoiceIndices();
                     if (list.length === 0) return;
+                    let targetIdx = null;
                     if (this.viewingInvoiceIndex === -1) {
-                        this.loadSavedInvoiceAt(list[0]);
+                        targetIdx = list[0];
+                    } else {
+                        const pos = list.indexOf(this.viewingInvoiceIndex);
+                        if (pos !== -1 && pos < list.length - 1) targetIdx = list[pos + 1];
+                    }
+                    if (targetIdx === null) return;
+                    if (this.invoiceDirty) {
+                        this.startUnsavedPrompt(
+                            'invoice',
+                            'تذكير بحفظ الفاتورة',
+                            'تم إجراء تعديلات على الفاتورة الحالية ولم يتم حفظها بعد. هل تريد حفظها قبل الانتقال للفاتورة السابقة؟',
+                            () => { this.loadSavedInvoiceAt(targetIdx); }
+                        );
                         return;
                     }
-                    const pos = list.indexOf(this.viewingInvoiceIndex);
-                    if (pos !== -1 && pos < list.length - 1) {
-                        this.loadSavedInvoiceAt(list[pos + 1]);
-                    }
+                    this.loadSavedInvoiceAt(targetIdx);
                 },
 
                 nextInvoice() {
                     const list = this.sameTypeInvoiceIndices();
                     const pos = list.indexOf(this.viewingInvoiceIndex);
+                    let actionFn = null;
                     if (pos > 0) {
-                        this.loadSavedInvoiceAt(list[pos - 1]);
+                        const targetIdx = list[pos - 1];
+                        actionFn = () => { this.loadSavedInvoiceAt(targetIdx); };
                     } else if (pos === 0) {
-                        this.openInvoiceModal(this.currentInvoice.type);
+                        const invType = this.currentInvoice.type;
+                        actionFn = () => { this.openInvoiceModal(invType); };
                     }
+                    if (!actionFn) return;
+                    if (this.invoiceDirty) {
+                        this.startUnsavedPrompt(
+                            'invoice',
+                            'تذكير بحفظ الفاتورة',
+                            'تم إجراء تعديلات على الفاتورة الحالية ولم يتم حفظها بعد. هل تريد حفظها قبل الانتقال للفاتورة التالية؟',
+                            actionFn
+                        );
+                        return;
+                    }
+                    actionFn();
                 },
 
                 rowNetTotal(row) {
@@ -6743,6 +6826,7 @@
                                 qty: Number(i.qty),
                                 bonusQty: bQty,
                                 unitMode: uMode,
+                                unit: i.unit || 'قطعة',
                                 unitMultiplier: uMult,
                                 stockUnits: sUnits,
                                 price: rawPrice,
@@ -7578,6 +7662,17 @@
                     );
                 },
 
+                statementDescBadgeClass(entry) {
+                    const d = (entry && entry.desc) ? String(entry.desc) : '';
+                    if (d.includes('فاتورة مبيع') && !d.includes('مرتجع')) {
+                        return 'bg-emerald-500/15 text-emerald-950 px-2 py-0.5 rounded font-bold';
+                    }
+                    if (d.includes('فاتورة شراء') && !d.includes('مرتجع')) {
+                        return 'bg-rose-500/15 text-rose-950 px-2 py-0.5 rounded font-bold';
+                    }
+                    return '';
+                },
+
                 statementFinalSummary() {
                     const rows = this.statementEntriesWithRunningBalance();
                     const rate = this.exchangeRate || 1;
@@ -7585,13 +7680,13 @@
                     if (this.statementCurrencyMode === 'split' && rows.length > 0) {
                         const last = rows[rows.length - 1];
                         return {
-                            usdText: last.runningUSD.toFixed(2) + ' $',
-                            sypText: Math.round(last.runningSYP).toLocaleString() + ' ل.س'
+                            usdText: Math.abs(last.runningUSD).toFixed(2) + ' $' + (this.balanceSideLabel(last.runningUSD) ? ' (' + this.balanceSideLabel(last.runningUSD) + ')' : ''),
+                            sypText: Math.round(Math.abs(last.runningSYP)).toLocaleString() + ' ل.س' + (this.balanceSideLabel(last.runningSYP) ? ' (' + this.balanceSideLabel(last.runningSYP) + ')' : '')
                         };
                     }
                     return {
-                        usdText: balUSDTotal.toFixed(2) + ' $',
-                        sypText: Math.round(balUSDTotal * rate).toLocaleString() + ' ل.س'
+                        usdText: Math.abs(balUSDTotal).toFixed(2) + ' $' + (this.balanceSideLabel(balUSDTotal) ? ' (' + this.balanceSideLabel(balUSDTotal) + ')' : ''),
+                        sypText: Math.round(Math.abs(balUSDTotal) * rate).toLocaleString() + ' ل.س' + (this.balanceSideLabel(balUSDTotal) ? ' (' + this.balanceSideLabel(balUSDTotal) + ')' : '')
                     };
                 },
 
@@ -8345,7 +8440,7 @@
                     const msg = [
                         `*كشف حساب: ${acc.name}*`,
                         ...lines,
-                        `الرصيد الختامي: *${this.formatMoney(acc.balance)}*`
+                        `الرصيد الختامي: *${this.formatAccountBalanceWithSide(acc.balance, acc)}*`
                     ].join('\n');
                     this.shareViaWhatsApp(msg);
                 },
