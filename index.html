@@ -193,6 +193,64 @@
         </div>
     </div>
 
+    <!-- نافذة استعادة كلمة المرور عبر الإيميل (Google Apps Script) -->
+    <div x-show="forgotModal.show" x-cloak class="fixed inset-0 bg-black/70 flex items-center justify-center z-[120] p-4">
+        <div class="bg-white rounded-xl max-w-md w-full p-6 space-y-4 text-xs shadow-2xl border-t-4 border-blue-900">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                <h3 class="font-extrabold text-sm text-blue-950 flex items-center gap-2">
+                    <i class="fa-solid fa-envelope-circle-check text-blue-700"></i>
+                    <span>استرداد كلمة المرور عبر الإيميل</span>
+                </h3>
+                <button type="button" @click="forgotModal.show = false" class="text-slate-400 hover:text-red-600 font-bold text-sm">✕</button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">البريد الإلكتروني للحساب</label>
+                    <input type="email" x-model="forgotModal.email" placeholder="example@gmail.com"
+                           class="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-blue-800">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">رابط Google Apps Script المربوط بالدرايف</label>
+                    <input type="text" x-model="forgotModal.gasUrl" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec"
+                           class="w-full border border-slate-300 rounded-lg px-3 py-2 text-left font-mono text-[11px] outline-none focus:ring-2 focus:ring-blue-800">
+                </div>
+                <div x-show="forgotModal.step === 1">
+                    <button type="button" @click="sendPasswordResetEmail()" :disabled="forgotModal.busy"
+                            class="w-full bg-blue-900 hover:bg-blue-800 disabled:opacity-50 text-white font-bold py-2.5 rounded-lg shadow transition">
+                        <span x-text="forgotModal.busy ? 'جاري إرسال الرمز...' : 'إرسال رمز التحقق إلى الإيميل'"></span>
+                    </button>
+                </div>
+                <div x-show="forgotModal.step === 2" class="space-y-3 border-t border-slate-200 pt-3">
+                    <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 p-2.5 rounded font-bold">
+                        تم إرسال رمز من 6 أرقام إلى بريدك الإلكتروني (صالح لمدة 15 دقيقة).
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">رمز التحقق (6 أرقام)</label>
+                        <input type="text" x-model="forgotModal.code" maxlength="6" placeholder="123456" dir="ltr"
+                               class="w-full border border-slate-300 rounded-lg px-3 py-2 text-center font-mono text-base tracking-widest font-extrabold outline-none focus:ring-2 focus:ring-emerald-700">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">كلمة المرور الجديدة</label>
+                        <input type="password" x-model="forgotModal.newPassword" placeholder="••••••••"
+                               class="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-emerald-700">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">تأكيد كلمة المرور الجديدة</label>
+                        <input type="password" x-model="forgotModal.confirmPassword" placeholder="••••••••"
+                               class="w-full border border-slate-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-emerald-700">
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" @click="forgotModal.step = 1" class="px-3 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg font-bold">إعادة إرسال</button>
+                        <button type="button" @click="verifyAndResetPassword()" :disabled="forgotModal.busy"
+                                class="flex-1 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-bold py-2 rounded-lg shadow transition">
+                            <span x-text="forgotModal.busy ? 'جاري التحقق...' : 'تأكيد وتغيير كلمة المرور'"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- شاشة تسجيل الدخول وتعدد الحسابات المستقلة -->
     <template x-if="!isLoggedIn">
         <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-800 to-blue-950 p-4">
@@ -285,8 +343,18 @@
                                 </button>
                             </div>
                         </div>
+                        <div class="flex items-center justify-between text-xs">
+                            <button type="button" @click="openForgotPasswordModal()" class="text-blue-800 hover:text-blue-950 font-bold underline">
+                                نسيت كلمة المرور؟ استرداد عبر الإيميل
+                            </button>
+                        </div>
                         <button type="submit" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-2.5 rounded-lg shadow transition text-sm">
                             دخول النظام المحاسبي
+                        </button>
+                        <button type="button" x-show="loginEmail && hasBiometric(loginEmail.trim().toLowerCase())" @click="loginWithBiometric()"
+                                class="w-full bg-slate-800 hover:bg-slate-900 text-amber-300 font-bold py-2.5 rounded-lg shadow transition text-sm flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-fingerprint text-lg"></i>
+                            <span>الدخول ببصمة الإصبع</span>
                         </button>
                     </form>
                 </div>
@@ -1662,6 +1730,19 @@
                                         <div>
                                             <label class="block font-bold mb-1">تأكيد كلمة المرور الجديدة</label>
                                             <input type="password" x-model="pwForm.confirm" placeholder="••••••••" class="w-full border border-slate-300 rounded p-2 bg-white">
+                                        </div>
+                                    </div>
+                                    <div x-show="accessMode !== 'guest'" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                                        <div class="text-slate-700 font-bold flex items-center gap-1.5">
+                                            <i class="fa-solid fa-fingerprint text-indigo-700"></i>
+                                            <span>الدخول السريع ببصمة الإصبع (على هذا الجهاز):</span>
+                                            <span class="px-2 py-0.5 rounded text-[10px]" :class="hasBiometric(currentUser) ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'" x-text="hasBiometric(currentUser) ? 'مفعّلة' : 'غير مفعّلة'"></span>
+                                        </div>
+                                        <div class="flex gap-2">
+                                            <button type="button" @click="enableBiometricLogin()" class="px-3 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded font-bold text-xs">
+                                                <span x-text="hasBiometric(currentUser) ? 'تحديث البصمة' : 'تفعيل البصمة'"></span>
+                                            </button>
+                                            <button type="button" x-show="hasBiometric(currentUser)" @click="disableBiometricLogin()" class="px-3 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-800 rounded font-bold text-xs">إلغاء البصمة</button>
                                         </div>
                                     </div>
                                     <div x-show="accessMode !== 'guest'" class="flex flex-wrap items-center gap-3 pt-1 border-t border-slate-200">
@@ -4075,6 +4156,7 @@
                 authMode: 'login',
                 showRegPassword: false,
                 regForm: { email: '', password: '', guestPassword: '', companyName: '', companyEmail: '', companyPhone: '' },
+                forgotModal: { show: false, step: 1, email: '', gasUrl: '', code: '', newPassword: '', confirmPassword: '', busy: false },
                 pwForm: { current: '', next: '', confirm: '' },
                 savedAccounts: JSON.parse(localStorage.getItem('mahasen_saved_accounts') || '[]'),
                 viewingInvoiceIndex: -1,
@@ -4677,6 +4759,174 @@
                         });
                     } else {
                         this.login();
+                    }
+                },
+
+                openForgotPasswordModal() {
+                    this.forgotModal = {
+                        show: true,
+                        step: 1,
+                        email: (this.loginEmail || '').trim().toLowerCase(),
+                        gasUrl: (this.gasUrl || localStorage.getItem('mahasen_gas_url') || '').trim(),
+                        code: '',
+                        newPassword: '',
+                        confirmPassword: '',
+                        busy: false
+                    };
+                },
+
+                async sendPasswordResetEmail() {
+                    const email = (this.forgotModal.email || '').trim().toLowerCase();
+                    const url = (this.forgotModal.gasUrl || '').trim();
+                    if (!email || !url) {
+                        this.notify('يرجى إدخال البريد الإلكتروني ورابط Google Apps Script.', 'error');
+                        return;
+                    }
+                    if (!url.includes('/exec')) {
+                        this.notify('يجب أن ينتهي رابط Apps Script بـ /exec.', 'error');
+                        return;
+                    }
+                    localStorage.setItem('mahasen_gas_url', url);
+                    this.gasUrl = url;
+                    this.forgotModal.busy = true;
+                    try {
+                        const fetchUrl = `${url}${url.includes('?') ? '&' : '?'}action=send_reset_code&email=${encodeURIComponent(email)}`;
+                        const res = await fetch(fetchUrl, { redirect: 'follow', credentials: 'omit' });
+                        const data = await res.json();
+                        if (data && data.ok) {
+                            this.forgotModal.step = 2;
+                            this.notify('تم إرسال رمز التحقق إلى بريدك الإلكتروني بنجاح.');
+                        } else {
+                            this.notify((data && data.error) || 'تعذر إرسال الرمز، تأكد من تحديث كود Apps Script ومنح إذن الإيميل.', 'error');
+                        }
+                    } catch (e) {
+                        this.notify('فشل الاتصال بـ Google Apps Script. تأكد من الرابط ومنح صلاحية الوصول للجميع (Anyone).', 'error');
+                    } finally {
+                        this.forgotModal.busy = false;
+                    }
+                },
+
+                async verifyAndResetPassword() {
+                    const email = (this.forgotModal.email || '').trim().toLowerCase();
+                    const url = (this.forgotModal.gasUrl || '').trim();
+                    const code = (this.forgotModal.code || '').trim();
+                    const pw = (this.forgotModal.newPassword || '').trim();
+                    const confirmPw = (this.forgotModal.confirmPassword || '').trim();
+                    if (!code || !pw) {
+                        this.notify('يرجى إدخال رمز التحقق وكلمة المرور الجديدة.', 'error');
+                        return;
+                    }
+                    if (pw !== confirmPw) {
+                        this.notify('كلمتا المرور غير متطابقتين.', 'error');
+                        return;
+                    }
+                    this.forgotModal.busy = true;
+                    try {
+                        const fetchUrl = `${url}${url.includes('?') ? '&' : '?'}action=verify_reset_code&email=${encodeURIComponent(email)}&code=${encodeURIComponent(code)}`;
+                        const res = await fetch(fetchUrl, { redirect: 'follow', credentials: 'omit' });
+                        const data = await res.json();
+                        if (data && data.ok && data.verified) {
+                            localStorage.setItem(`mahasen_pw_${email}`, this.hashPassword(pw));
+                            this.loginEmail = email;
+                            this.loginPassword = '';
+                            this.forgotModal.show = false;
+                            this.notify('تم التحقق وتعيين كلمة المرور الجديدة بنجاح! يمكنك الدخول الآن.');
+                        } else {
+                            this.notify((data && data.error) || 'الرمز غير صحيح أو منتهي الصلاحية.', 'error');
+                        }
+                    } catch (e) {
+                        this.notify('تعذر التحقق من الرمز عبر الخادم.', 'error');
+                    } finally {
+                        this.forgotModal.busy = false;
+                    }
+                },
+
+                hasBiometric(email) {
+                    if (!email) return false;
+                    return !!localStorage.getItem(`mahasen_bio_${email.trim().toLowerCase()}`);
+                },
+
+                bufToB64Url(buf) {
+                    const bytes = new Uint8Array(buf);
+                    let str = '';
+                    bytes.forEach(b => str += String.fromCharCode(b));
+                    return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+                },
+
+                b64UrlToBuf(b64url) {
+                    const pad = '='.repeat((4 - (b64url.length % 4)) % 4);
+                    const b64 = (b64url + pad).replace(/-/g, '+').replace(/_/g, '/');
+                    const bin = atob(b64);
+                    const bytes = new Uint8Array(bin.length);
+                    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                    return bytes.buffer;
+                },
+
+                async enableBiometricLogin() {
+                    if (this.guardWriteAction()) return;
+                    if (!window.PublicKeyCredential || !navigator.credentials) {
+                        this.notify('هذا المتصفح أو الرابط لا يدعم تسجيل الدخول بالبصمة (يتطلب HTTPS).', 'error');
+                        return;
+                    }
+                    try {
+                        const challenge = new Uint8Array(32);
+                        crypto.getRandomValues(challenge);
+                        const userId = new TextEncoder().encode(this.currentUser || 'mahasen');
+                        const cred = await navigator.credentials.create({
+                            publicKey: {
+                                challenge,
+                                rp: { name: 'Mahasen Accounting', id: window.location.hostname || undefined },
+                                user: { id: userId, name: this.currentUser, displayName: this.currentUser },
+                                pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
+                                authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+                                timeout: 60000
+                            }
+                        });
+                        if (cred && cred.rawId) {
+                            localStorage.setItem(`mahasen_bio_${this.currentUser}`, this.bufToB64Url(cred.rawId));
+                            this.notify('تم تفعيل الدخول ببصمة الإصبع لهذا الجهاز بنجاح ✓');
+                        }
+                    } catch (e) {
+                        this.notify('لم يتم تفعيل البصمة: ' + (e.message || 'تأكد من فتح التطبيق عبر رابط HTTPS وتفعيل البصمة في جهازك'), 'error');
+                    }
+                },
+
+                disableBiometricLogin() {
+                    if (this.guardWriteAction()) return;
+                    localStorage.removeItem(`mahasen_bio_${this.currentUser}`);
+                    this.notify('تم إلغاء الدخول بالبصمة لهذا الحساب.');
+                },
+
+                async loginWithBiometric() {
+                    const email = (this.loginEmail || '').trim().toLowerCase();
+                    const rawIdB64 = localStorage.getItem(`mahasen_bio_${email}`);
+                    if (!rawIdB64) {
+                        this.notify('البصمة غير مفعّلة لهذا الحساب على هذا الجهاز.', 'error');
+                        return;
+                    }
+                    if (!window.PublicKeyCredential || !navigator.credentials) {
+                        this.notify('المتصفح الحالي لا يدعم البصمة.', 'error');
+                        return;
+                    }
+                    try {
+                        const challenge = new Uint8Array(32);
+                        crypto.getRandomValues(challenge);
+                        const assertion = await navigator.credentials.get({
+                            publicKey: {
+                                challenge,
+                                allowCredentials: [{ id: this.b64UrlToBuf(rawIdB64), type: 'public-key' }],
+                                userVerification: 'required',
+                                timeout: 60000
+                            }
+                        });
+                        if (assertion) {
+                            localStorage.setItem(`mahasen_mode_${email}`, 'admin');
+                            this.loginEmail = email;
+                            this.login(true);
+                            this.notify('تم التحقق من البصمة وتسجيل الدخول بنجاح ✓');
+                        }
+                    } catch (e) {
+                        this.notify('فشل التحقق من البصمة أو تم الإلغاء.', 'error');
                     }
                 },
 
