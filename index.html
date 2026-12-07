@@ -679,13 +679,13 @@
                     <div x-show="quickSearchOpen && quickSearch.trim().length > 0" x-cloak x-transition
                          class="absolute right-0 left-0 mt-1 bg-white border border-slate-300 rounded-lg shadow-2xl max-h-80 overflow-y-auto z-[70] divide-y divide-slate-100 text-right">
                         <!-- المواد المطابقة -->
-                        <template x-if="smartFilter(materials, quickSearch, m => m.name).length > 0">
+                        <template x-if="smartFilter(materials, quickSearch, m => (m.code ? m.code + ' ' : '') + m.name + (m.barcode ? ' ' + m.barcode : '')).length > 0">
                             <div>
                                 <div class="px-3 py-1.5 bg-indigo-50 text-indigo-900 font-extrabold text-[11px] flex items-center justify-between">
                                     <span><i class="fa-solid fa-boxes-stacked ml-1"></i> المواد والمستودع</span>
-                                    <span x-text="smartFilter(materials, quickSearch, m => m.name).length + ' نتيجة'"></span>
+                                    <span x-text="smartFilter(materials, quickSearch, m => (m.code ? m.code + ' ' : '') + m.name + (m.barcode ? ' ' + m.barcode : '')).length + ' نتيجة'"></span>
                                 </div>
-                                <template x-for="m in smartFilter(materials, quickSearch, m => m.name).slice(0, 12)" :key="'qs-m-' + m.id">
+                                <template x-for="m in smartFilter(materials, quickSearch, m => (m.code ? m.code + ' ' : '') + m.name + (m.barcode ? ' ' + m.barcode : '')).slice(0, 12)" :key="'qs-m-' + m.id">
                                     <div class="px-3 py-2 hover:bg-blue-50 flex items-center justify-between gap-2 border-b border-slate-50">
                                         <button type="button" @click="quickSearchOpen = false; openMaterialMovement(m.id)" class="flex-1 text-right font-bold text-blue-950 hover:text-indigo-700 flex items-center justify-between gap-2">
                                             <span x-text="m.name"></span>
@@ -697,13 +697,13 @@
                             </div>
                         </template>
                         <!-- الحسابات والزبائن والموردون المطابقون -->
-                        <template x-if="smartFilter(accounts, quickSearch, a => a.name).length > 0">
+                        <template x-if="smartFilter(accounts, quickSearch, a => (a.code ? a.code + ' ' : '') + a.name).length > 0">
                             <div>
                                 <div class="px-3 py-1.5 bg-emerald-50 text-emerald-900 font-extrabold text-[11px] flex items-center justify-between">
                                     <span><i class="fa-solid fa-users ml-1"></i> الحسابات والزبائن والموردون</span>
-                                    <span x-text="smartFilter(accounts, quickSearch, a => a.name).length + ' نتيجة'"></span>
+                                    <span x-text="smartFilter(accounts, quickSearch, a => (a.code ? a.code + ' ' : '') + a.name).length + ' نتيجة'"></span>
                                 </div>
-                                <template x-for="acc in smartFilter(accounts, quickSearch, a => a.name).slice(0, 12)" :key="'qs-a-' + acc.id">
+                                <template x-for="acc in smartFilter(accounts, quickSearch, a => (a.code ? a.code + ' ' : '') + a.name).slice(0, 12)" :key="'qs-a-' + acc.id">
                                     <button type="button" @click="quickSearchOpen = false; statementAccountId = acc.id; openSection('statements')" class="w-full text-right px-3 py-2 hover:bg-emerald-50/70 flex items-center justify-between gap-2 border-b border-slate-50">
                                         <span>
                                             <span class="font-bold text-slate-800" x-text="acc.name"></span>
@@ -715,7 +715,7 @@
                             </div>
                         </template>
                         <!-- لا توجد نتائج -->
-                        <template x-if="smartFilter(materials, quickSearch, m => m.name).length === 0 && smartFilter(accounts, quickSearch, a => a.name).length === 0">
+                        <template x-if="smartFilter(materials, quickSearch, m => (m.code ? m.code + ' ' : '') + m.name + (m.barcode ? ' ' + m.barcode : '')).length === 0 && smartFilter(accounts, quickSearch, a => (a.code ? a.code + ' ' : '') + a.name).length === 0">
                             <div class="p-4 text-center text-slate-400">لا توجد مواد أو حسابات مطابقة لـ "<span class="font-bold text-slate-600" x-text="quickSearch"></span>"</div>
                         </template>
                     </div>
@@ -1027,7 +1027,15 @@
                         <template x-if="activeSection === 'accounts_tree'">
                             <div class="space-y-4">
                                 <div class="flex flex-wrap gap-2 justify-between items-center">
-                                    <h3 class="font-bold text-blue-950">دليل وشجرة الحسابات المالية (أرصدة صفرية ابتدائية)</h3>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <h3 class="font-bold text-blue-950">دليل وشجرة الحسابات المالية (أكواد قياسية تلقائية)</h3>
+                                        <button type="button" x-show="accessMode !== 'guest'" @click="ensureAutoCodes(true)"
+                                                class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded text-[11px] font-bold flex items-center gap-1"
+                                                title="تطبيق الترقيم المحاسبي القياسي (الصندوق 181، المصاريف 313...) على جميع الحسابات والمواد">
+                                            <i class="fa-solid fa-hashtag"></i>
+                                            <span>توليد الأكواد القياسية</span>
+                                        </button>
+                                    </div>
                                     <div class="flex flex-wrap items-center gap-2">
                                         <select x-model="accountGroupFilter" class="border border-slate-300 rounded px-2.5 py-1.5 text-xs font-bold bg-slate-50">
                                             <option value="">كل المجموعات</option>
@@ -1141,6 +1149,7 @@
                                             <template x-for="mat in filteredMaterials()" :key="mat.id">
                                                 <tr class="hover:bg-blue-50/50">
                                                     <td class="p-2.5 font-bold text-blue-950">
+                                                        <span x-show="mat.code" class="ml-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-50 text-blue-900 border border-blue-200" x-text="mat.code"></span>
                                                         <span x-text="mat.name"></span>
                                                         <span class="mr-1 text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600" x-text="mat.baseCurrency === 'SYP' ? 'أساسي: ل.س' : 'أساسي: $'"></span>
                                                     </td>
@@ -1294,7 +1303,7 @@
                                                 </div>
                                                 <div x-show="voucherTargetDropdownOpen" x-transition
                                                      class="absolute z-50 right-0 left-0 mt-1 bg-white border border-slate-300 rounded-md shadow-xl max-h-52 overflow-y-auto divide-y divide-slate-100">
-                                                    <template x-for="acc in smartFilter(accounts, voucherTargetSearch, a => a.name)" :key="'vt-' + acc.id">
+                                                    <template x-for="acc in smartFilter(accounts, voucherTargetSearch, a => (a.code ? a.code + ' ' : '') + a.name)" :key="'vt-' + acc.id">
                                                         <button type="button" @click="newVoucher.targetAccountId = acc.id; voucherTargetSearch = acc.name; voucherTargetDropdownOpen = false"
                                                                 class="w-full text-right px-3 py-2 hover:bg-blue-50 flex items-center justify-between gap-2 text-xs">
                                                             <span>
@@ -1304,7 +1313,7 @@
                                                             <span class="font-mono text-[11px] font-bold" :class="acc.balance >= 0 ? 'text-emerald-700' : 'text-red-600'" x-text="formatMoney(acc.balance)"></span>
                                                         </button>
                                                     </template>
-                                                    <template x-if="smartFilter(accounts, voucherTargetSearch, a => a.name).length === 0">
+                                                    <template x-if="smartFilter(accounts, voucherTargetSearch, a => (a.code ? a.code + ' ' : '') + a.name).length === 0">
                                                         <div class="p-2.5 text-center text-slate-400 text-xs">لا يوجد حساب مطابق</div>
                                                     </template>
                                                 </div>
@@ -1592,14 +1601,24 @@
                                     </div>
                                     <template x-if="selectedStatementAccountId">
                                         <div class="flex flex-wrap items-center gap-2">
+                                            <select x-model="statementCurrencyMode" class="border border-blue-300 rounded px-2.5 py-1.5 text-xs font-bold bg-blue-50 text-blue-950">
+                                                <option value="split">فصل العملتين ($ و ل.س)</option>
+                                                <option value="usd">معادلة الكل بالدولار ($)</option>
+                                                <option value="syp">معادلة الكل بالسوري (ل.س)</option>
+                                            </select>
                                             <button type="button" @click="exportStatementCSV()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1.5 rounded font-bold text-xs flex items-center gap-1">
                                                 <i class="fa-solid fa-file-excel"></i> تصدير Excel
                                             </button>
                                             <button type="button" @click="shareStatementViaWhatsApp()" class="bg-green-600 hover:bg-green-700 text-white px-2.5 py-1.5 rounded font-bold text-xs flex items-center gap-1">
                                                 <i class="fa-brands fa-whatsapp"></i> واتساب
                                             </button>
-                                            <div class="text-xs font-extrabold bg-blue-50 text-blue-950 px-3 py-1.5 rounded border border-blue-200">
-                                                الرصيد الختامي: <span x-text="formatMoney(getAccountBalance(selectedStatementAccountId))"></span>
+                                            <div class="flex flex-wrap items-center gap-2 text-xs font-extrabold">
+                                                <span class="bg-blue-50 text-blue-950 px-2.5 py-1.5 rounded border border-blue-200">
+                                                    الرصيد الختامي الدولار: <span x-text="statementFinalSummary().usdText"></span>
+                                                </span>
+                                                <span class="bg-amber-50 text-amber-950 px-2.5 py-1.5 rounded border border-amber-300">
+                                                    الرصيد الختامي السوري: <span x-text="statementFinalSummary().sypText"></span>
+                                                </span>
                                             </div>
                                         </div>
                                     </template>
@@ -1607,7 +1626,17 @@
                                 <div class="overflow-x-auto border border-slate-300 rounded">
                                     <table class="w-full text-right text-xs">
                                         <thead class="bg-slate-100 border-b border-slate-300 font-bold">
-                                            <tr>
+                                            <tr x-show="statementCurrencyMode === 'split'">
+                                                <th class="p-2.5">التاريخ</th>
+                                                <th class="p-2.5">البيان</th>
+                                                <th class="p-2.5 text-emerald-800">مدين ($)</th>
+                                                <th class="p-2.5 text-rose-700">دائن ($)</th>
+                                                <th class="p-2.5 text-emerald-800">مدين (ل.س)</th>
+                                                <th class="p-2.5 text-rose-700">دائن (ل.س)</th>
+                                                <th class="p-2.5 text-blue-950">رصيد ($)</th>
+                                                <th class="p-2.5 text-amber-900">رصيد (ل.س)</th>
+                                            </tr>
+                                            <tr x-show="statementCurrencyMode !== 'split'">
                                                 <th class="p-2.5">التاريخ</th>
                                                 <th class="p-2.5">البيان</th>
                                                 <th class="p-2.5">مدين (+)</th>
@@ -1623,13 +1652,37 @@
                                                         <span x-text="entry.desc"></span>
                                                         <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-blue-600 opacity-70"></i>
                                                     </td>
-                                                    <td class="p-2.5 text-emerald-700 font-bold" x-text="entry.debit > 0 ? formatAccountMoney(entry.debit, selectedStatementAccountId) : '-'"></td>
-                                                    <td class="p-2.5 text-red-600 font-bold" x-text="entry.credit > 0 ? formatAccountMoney(entry.credit, selectedStatementAccountId) : '-'"></td>
-                                                    <td class="p-2.5 font-extrabold text-blue-950" x-text="formatAccountMoney(entry.runningBalance, selectedStatementAccountId)"></td>
+                                                    <template x-if="statementCurrencyMode === 'split'">
+                                                        <td class="p-2.5 text-emerald-700 font-bold font-mono" x-text="entry.usdDebit > 0 ? entry.usdDebit.toFixed(2) + ' $' : '-'"></td>
+                                                    </template>
+                                                    <template x-if="statementCurrencyMode === 'split'">
+                                                        <td class="p-2.5 text-red-600 font-bold font-mono" x-text="entry.usdCredit > 0 ? entry.usdCredit.toFixed(2) + ' $' : '-'"></td>
+                                                    </template>
+                                                    <template x-if="statementCurrencyMode === 'split'">
+                                                        <td class="p-2.5 text-emerald-700 font-bold font-mono" x-text="entry.sypDebit > 0 ? Math.round(entry.sypDebit).toLocaleString() + ' ل.س' : '-'"></td>
+                                                    </template>
+                                                    <template x-if="statementCurrencyMode === 'split'">
+                                                        <td class="p-2.5 text-red-600 font-bold font-mono" x-text="entry.sypCredit > 0 ? Math.round(entry.sypCredit).toLocaleString() + ' ل.س' : '-'"></td>
+                                                    </template>
+                                                    <template x-if="statementCurrencyMode === 'split'">
+                                                        <td class="p-2.5 font-extrabold text-blue-950 font-mono" x-text="entry.runningUSD.toFixed(2) + ' $'"></td>
+                                                    </template>
+                                                    <template x-if="statementCurrencyMode === 'split'">
+                                                        <td class="p-2.5 font-extrabold text-amber-900 font-mono" x-text="Math.round(entry.runningSYP).toLocaleString() + ' ل.س'"></td>
+                                                    </template>
+                                                    <template x-if="statementCurrencyMode !== 'split'">
+                                                        <td class="p-2.5 text-emerald-700 font-bold font-mono" x-text="entry.debit > 0 ? (statementCurrencyMode === 'syp' ? Math.round(entry.debit * (exchangeRate || 1)).toLocaleString() + ' ل.س' : entry.debit.toFixed(2) + ' $') : '-'"></td>
+                                                    </template>
+                                                    <template x-if="statementCurrencyMode !== 'split'">
+                                                        <td class="p-2.5 text-red-600 font-bold font-mono" x-text="entry.credit > 0 ? (statementCurrencyMode === 'syp' ? Math.round(entry.credit * (exchangeRate || 1)).toLocaleString() + ' ل.س' : entry.credit.toFixed(2) + ' $') : '-'"></td>
+                                                    </template>
+                                                    <template x-if="statementCurrencyMode !== 'split'">
+                                                        <td class="p-2.5 font-extrabold text-blue-950 font-mono" x-text="statementCurrencyMode === 'syp' ? Math.round(entry.runningBalance * (exchangeRate || 1)).toLocaleString() + ' ل.س' : entry.runningBalance.toFixed(2) + ' $'"></td>
+                                                    </template>
                                                 </tr>
                                             </template>
                                             <template x-if="selectedStatementAccountId && statementEntriesWithRunningBalance().length === 0">
-                                                <tr><td colspan="5" class="p-6 text-center text-slate-400">لا توجد حركات مسجلة على هذا الحساب بعد.</td></tr>
+                                                <tr><td :colspan="statementCurrencyMode === 'split' ? 8 : 5" class="p-6 text-center text-slate-400">لا توجد حركات مسجلة على هذا الحساب بعد.</td></tr>
                                             </template>
                                         </tbody>
                                     </table>
@@ -2553,7 +2606,7 @@
                                                 <tr class="hover:bg-blue-50/40">
                                                     <td class="p-2.5 font-mono text-slate-500" x-text="acc.code"></td>
                                                     <td class="p-2.5 font-bold text-blue-950">
-                                                        <span x-text="acc.name"></span>
+                                                        <span><span x-show="acc.code" class="text-[10px] font-mono text-slate-500 ml-1" x-text="acc.code + ' -'"></span><span x-text="acc.name"></span></span>
                                                         <span x-show="acc.currency === 'SYP'" class="mr-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">ل.س</span>
                                                     </td>
                                                     <td class="p-2.5">
@@ -2763,14 +2816,14 @@
                                             </div>
                                             <div x-show="newMfg.outputDropdownOpen" x-transition
                                                  class="absolute z-50 right-0 left-0 mt-1 bg-white border border-slate-300 rounded-md shadow-xl max-h-48 overflow-y-auto divide-y divide-slate-100">
-                                                <template x-for="m in smartFilter(materials, newMfg.outputSearch, m => m.name)" :key="'out-' + m.id">
+                                                <template x-for="m in smartFilter(materials, newMfg.outputSearch, m => (m.code ? m.code + ' ' : '') + m.name)" :key="'out-' + m.id">
                                                     <button type="button" @click="newMfg.outputMatId = m.id; newMfg.outputSearch = m.name; newMfg.outputDropdownOpen = false"
                                                             class="w-full text-right px-3 py-2 hover:bg-indigo-50 flex items-center justify-between gap-2 text-xs">
                                                         <span class="font-bold text-slate-800" x-text="m.name"></span>
                                                         <span class="text-[11px] text-slate-500" x-text="'الحالي: ' + m.qty"></span>
                                                     </button>
                                                 </template>
-                                                <template x-if="smartFilter(materials, newMfg.outputSearch, m => m.name).length === 0">
+                                                <template x-if="smartFilter(materials, newMfg.outputSearch, m => (m.code ? m.code + ' ' : '') + m.name).length === 0">
                                                     <div class="p-2.5 text-center text-slate-400 text-xs">لا توجد مادة مطابقة</div>
                                                 </template>
                                             </div>
@@ -2818,14 +2871,14 @@
                                                             </div>
                                                             <div x-show="raw.dropdownOpen" x-transition
                                                                  class="absolute z-50 right-0 left-0 mt-1 bg-white border border-slate-300 rounded-md shadow-xl max-h-44 overflow-y-auto divide-y divide-slate-100">
-                                                                <template x-for="m in smartFilter(materials, raw.search, m => m.name)" :key="'raw-' + m.id">
+                                                                <template x-for="m in smartFilter(materials, raw.search, m => (m.code ? m.code + ' ' : '') + m.name)" :key="'raw-' + m.id">
                                                                     <button type="button" @click="raw.matId = m.id; raw.search = m.name; raw.dropdownOpen = false; onSelectMfgRaw(raw)"
                                                                             class="w-full text-right px-3 py-2 hover:bg-indigo-50 flex items-center justify-between gap-2 text-xs">
                                                                         <span class="font-bold text-slate-800" x-text="m.name"></span>
                                                                         <span class="text-[11px] text-slate-500" x-text="'متوفر: ' + m.qty"></span>
                                                                     </button>
                                                                 </template>
-                                                                <template x-if="smartFilter(materials, raw.search, m => m.name).length === 0">
+                                                                <template x-if="smartFilter(materials, raw.search, m => (m.code ? m.code + ' ' : '') + m.name).length === 0">
                                                                     <div class="p-2.5 text-center text-slate-400 text-xs">لا توجد مادة مطابقة</div>
                                                                 </template>
                                                             </div>
@@ -3370,6 +3423,9 @@
                                             <td class="p-2 relative"
                                                 :class="colKey === 'material' || colKey === 'note' ? 'text-right' : (colKey === 'total' ? 'font-bold text-slate-800' : '')"
                                                 @click.outside="if (colKey === 'material') row.dropdownOpen = false">
+                                                <template x-if="colKey === 'rowNo'">
+                                                    <span class="font-mono font-bold text-slate-500 text-xs" x-text="formatInvDigits(rIdx + 1)"></span>
+                                                </template>
                                                 <template x-if="colKey === 'material'">
                                                     <div>
                                                         <div class="relative">
@@ -3474,8 +3530,17 @@
                             </tbody>
                         </table>
 
+                        <!-- ملخص عدد أقلام المواد وإجمالي الكميات ضمن مساحة صغيرة (يظهر بالطباعة أيضاً) -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 text-[11px] text-slate-700">
+                            <div class="inline-flex items-center gap-3 bg-slate-100 border border-slate-300 rounded px-3 py-1 font-bold">
+                                <span>عدد الأقلام: <strong class="text-blue-950 font-mono" x-text="formatInvDigits(invoiceItemCount())"></strong></span>
+                                <span class="text-slate-400">|</span>
+                                <span>إجمالي الكميات: <strong class="text-emerald-800 font-mono" x-text="formatInvDigits(invoiceTotalQtyCount())"></strong></span>
+                            </div>
+                        </div>
+
                         <!-- أزرار إضافة سطر مادة جديد أو مسح باركود أو تعريف مادة جديدة -->
-                        <div class="no-print flex flex-wrap items-center justify-between gap-2 pt-3">
+                        <div class="no-print flex flex-wrap items-center justify-between gap-2 pt-2">
                             <div class="flex flex-wrap items-center gap-2">
                                 <button type="button" @click="addInvoiceRow()" class="bg-blue-900 hover:bg-blue-800 text-white px-3 py-1.5 rounded font-bold text-xs flex items-center gap-1.5">
                                     <i class="fa-solid fa-plus"></i> إضافة سطر مادة جديد
@@ -3726,6 +3791,10 @@
                                     <input type="checkbox" x-model="invoiceSettings.enableItemDiscount" class="rounded">
                                     <span>إظهار عمود الحسم لكل مادة في الجدول</span>
                                 </label>
+                                <label class="flex items-center gap-2 font-bold cursor-pointer text-blue-900">
+                                    <input type="checkbox" x-model="invoiceSettings.enableRowNumbers" class="rounded">
+                                    <span>إظهار عمود الرقم (#) لترقيم الأسطر</span>
+                                </label>
                                 <label class="flex items-center gap-2 font-bold cursor-pointer text-emerald-800">
                                     <input type="checkbox" x-model="invoiceSettings.enableItemBonus" class="rounded">
                                     <span>إظهار عمود البونص (الكمية المجانية)</span>
@@ -3945,7 +4014,7 @@
                                 </div>
                                 <div x-show="mvMatDropdownOpen" x-transition
                                      class="absolute z-50 right-0 left-0 mt-1 bg-white border border-slate-300 rounded-md shadow-2xl max-h-56 overflow-y-auto divide-y divide-slate-100">
-                                    <template x-for="m in smartFilter(materials, mvMatSearch, m => m.name)" :key="'mvmat-' + m.id">
+                                    <template x-for="m in smartFilter(materials, mvMatSearch, m => (m.code ? m.code + ' ' : '') + m.name)" :key="'mvmat-' + m.id">
                                         <button type="button" @click="selectMaterialMovement(m.id); mvMatSearch = m.name; mvMatDropdownOpen = false"
                                                 class="w-full text-right px-3 py-2 hover:bg-indigo-50 flex items-center justify-between gap-2 text-xs"
                                                 :class="materialMovementModal.matId === m.id ? 'bg-indigo-50 font-extrabold text-indigo-950' : ''">
@@ -3953,7 +4022,7 @@
                                             <span class="text-[10px] text-slate-500" x-text="'رصيد: ' + m.qty"></span>
                                         </button>
                                     </template>
-                                    <template x-if="smartFilter(materials, mvMatSearch, m => m.name).length === 0">
+                                    <template x-if="smartFilter(materials, mvMatSearch, m => (m.code ? m.code + ' ' : '') + m.name).length === 0">
                                         <div class="p-2.5 text-center text-slate-400 text-xs">لا توجد مادة مطابقة</div>
                                     </template>
                                 </div>
@@ -3976,7 +4045,7 @@
                                      class="absolute z-50 right-0 left-0 mt-1 bg-white border border-slate-300 rounded-md shadow-2xl max-h-52 overflow-y-auto divide-y divide-slate-100">
                                     <button type="button" @click="mvPartyFilter = ''; mvPartySearch = ''; mvPartyDropdownOpen = false"
                                             class="w-full text-right px-3 py-2 hover:bg-slate-100 font-bold text-slate-700 text-xs">كل الزبائن والموردين</button>
-                                    <template x-for="acc in smartFilter(accounts.filter(a => a.category.includes('الزبائن') || a.category.includes('الموردون')), mvPartySearch, a => a.name)" :key="'mvacc-' + acc.id">
+                                    <template x-for="acc in smartFilter(accounts.filter(a => a.category.includes('الزبائن') || a.category.includes('الموردون')), mvPartySearch, a => (a.code ? a.code + ' ' : '') + a.name)" :key="'mvacc-' + acc.id">
                                         <button type="button" @click="mvPartyFilter = acc.id; mvPartySearch = acc.name; mvPartyDropdownOpen = false"
                                                 class="w-full text-right px-3 py-2 hover:bg-blue-50 flex items-center justify-between gap-2 text-xs">
                                             <span class="font-bold text-slate-800" x-text="acc.name"></span>
@@ -4476,6 +4545,9 @@
                         this.loginEmail = savedUser;
                         this.login(true);
                     }
+                    if (Array.isArray(this.invoiceSettings.columnOrder) && !this.invoiceSettings.columnOrder.includes('rowNo')) {
+                        this.invoiceSettings.columnOrder.unshift('rowNo');
+                    }
                     if (Array.isArray(this.invoiceSettings.columnOrder) && !this.invoiceSettings.columnOrder.includes('bonus')) {
                         const qIdx = this.invoiceSettings.columnOrder.indexOf('qty');
                         this.invoiceSettings.columnOrder.splice(qIdx !== -1 ? qIdx + 1 : 3, 0, 'bonus');
@@ -4616,6 +4688,7 @@
                 statementDropdownOpen: false,
                 statementHighlightIndex: 0,
                 statementEntrySearch: '',
+                statementCurrencyMode: 'split',
                 stockPopup: { show: false, x: 0, y: 0, name: '', qty: 0 },
                 pricePopup: { show: false, x: 0, y: 0, row: null, matName: '', lastBuy: 0, retail: 0, wholesale: 0 },
                 profitCostMethod: 'last',
@@ -4657,6 +4730,7 @@
                     enableDiscount: true,
                     enableNotes: true,
                     enableItemDiscount: true,
+                    enableRowNumbers: true,
                     enableItemBonus: true,
                     enableItemNotes: true,
                     enableTax: false,
@@ -4671,8 +4745,8 @@
                     paperSize: 'A4',
                     printOrientation: 'portrait',
                     printMargin: '12mm',
-                    columnOrder: ['material', 'price', 'qty', 'bonus', 'discount', 'note', 'total'],
-                    columnWidths: { material: 32, price: 11, qty: 8, bonus: 8, discount: 11, note: 14, total: 12 }
+                    columnOrder: ['rowNo', 'material', 'price', 'qty', 'bonus', 'discount', 'note', 'total'],
+                    columnWidths: { rowNo: 5, material: 30, price: 11, qty: 8, bonus: 7, discount: 11, note: 13, total: 12 }
                 }, JSON.parse(localStorage.getItem('mahasen_invoice_settings') || 'null') || {}),
                 showInvoiceSettingsModal: false,
                 showColumnWidthPanel: false,
@@ -5204,6 +5278,7 @@
                         this.manufacturingOrders = [];
                         this.saveState();
                     }
+                    this.ensureAutoCodes(false);
                 },
 
                 saveState() {
@@ -5435,7 +5510,7 @@
 
                 filteredInvoiceParties() {
                     const parties = this.accounts.filter(a => a.category.includes('الزبائن') || a.category.includes('الموردون'));
-                    return this.smartFilter(parties, this.partySearch, a => a.name);
+                    return this.smartFilter(parties, this.partySearch, a => (a.code ? a.code + ' ' : '') + a.name);
                 },
 
                 setInvoiceCurrency(newCurr) {
@@ -5496,11 +5571,15 @@
                     let order = Array.isArray(this.invoiceSettings.columnOrder) && this.invoiceSettings.columnOrder.length >= 6
                         ? [...this.invoiceSettings.columnOrder]
                         : ['material', 'price', 'qty', 'bonus', 'discount', 'note', 'total'];
+                    if (!order.includes('rowNo')) {
+                        order.unshift('rowNo');
+                    }
                     if (!order.includes('bonus')) {
                         const qIdx = order.indexOf('qty');
                         order.splice(qIdx !== -1 ? qIdx + 1 : 3, 0, 'bonus');
                     }
                     return order.filter(k => {
+                        if (k === 'rowNo' && this.invoiceSettings.enableRowNumbers === false) return false;
                         if (k === 'bonus' && this.invoiceSettings.enableItemBonus === false) return false;
                         if (k === 'discount' && !this.invoiceSettings.enableItemDiscount) return false;
                         if (k === 'note' && !this.invoiceSettings.enableItemNotes) return false;
@@ -5510,8 +5589,9 @@
 
                 getInvoiceColumnName(colKey) {
                     return {
-                        material: 'المادة',
+                        rowNo: '#', material: 'المادة',
                         price: 'السعر الإفرادي',
+                        rowNo: 'الرقم (#)',
                         qty: 'الكمية',
                         bonus: 'بونص',
                         discount: 'الحسم',
@@ -5528,7 +5608,7 @@
                 },
 
                 getColumnWidth(colKey) {
-                    const defaults = { material: 32, price: 11, qty: 8, bonus: 8, discount: 11, note: 14, total: 12 };
+                    const defaults = { rowNo: 5, material: 30, price: 11, qty: 8, bonus: 7, discount: 11, note: 13, total: 12 };
                     if (!this.invoiceSettings.columnWidths) {
                         this.invoiceSettings.columnWidths = { ...defaults };
                     }
@@ -5537,14 +5617,14 @@
 
                 setColumnWidth(colKey, val) {
                     if (!this.invoiceSettings.columnWidths) {
-                        this.invoiceSettings.columnWidths = { material: 32, price: 11, qty: 8, bonus: 8, discount: 11, note: 14, total: 12 };
+                        this.invoiceSettings.columnWidths = { rowNo: 5, material: 30, price: 11, qty: 8, bonus: 7, discount: 11, note: 13, total: 12 };
                     }
                     this.invoiceSettings.columnWidths[colKey] = Math.max(5, Math.min(60, Number(val) || 10));
                     localStorage.setItem('mahasen_invoice_settings', JSON.stringify(this.invoiceSettings));
                 },
 
                 resetColumnWidths() {
-                    this.invoiceSettings.columnWidths = { material: 32, price: 11, qty: 8, bonus: 8, discount: 11, note: 14, total: 12 };
+                    this.invoiceSettings.columnWidths = { rowNo: 5, material: 30, price: 11, qty: 8, bonus: 7, discount: 11, note: 13, total: 12 };
                     localStorage.setItem('mahasen_invoice_settings', JSON.stringify(this.invoiceSettings));
                     this.notify('تمت استعادة العرض الافتراضي للأعمدة.');
                 },
@@ -5588,6 +5668,7 @@
                         enableDiscount: true,
                         enableNotes: true,
                     enableItemDiscount: true,
+                    enableRowNumbers: true,
                     enableItemBonus: true,
                     enableItemNotes: true,
                     enableTax: false,
@@ -5602,8 +5683,8 @@
                         paperSize: 'A4',
                         printOrientation: 'portrait',
                         printMargin: '12mm',
-                    columnOrder: ['material', 'price', 'qty', 'bonus', 'discount', 'note', 'total'],
-                    columnWidths: { material: 32, price: 11, qty: 8, bonus: 8, discount: 11, note: 14, total: 12 }
+                    columnOrder: ['rowNo', 'material', 'price', 'qty', 'bonus', 'discount', 'note', 'total'],
+                    columnWidths: { rowNo: 5, material: 30, price: 11, qty: 8, bonus: 7, discount: 11, note: 13, total: 12 }
                     };
                     localStorage.setItem('mahasen_invoice_settings', JSON.stringify(this.invoiceSettings));
                     this.notify('تمت استعادة الإعدادات الافتراضية.');
@@ -5662,7 +5743,7 @@
                         byName.forEach(m => { if (!merged.some(x => x.id === m.id)) merged.push(m); });
                         return merged;
                     }
-                    return this.smartFilter(this.materials, query || '', m => m.name);
+                    return this.smartFilter(this.materials, query || '', m => (m.code ? m.code + ' ' : '') + m.name + (m.barcode ? ' ' + m.barcode : ''));
                 },
 
                 handleRowMaterialEnter(row, evt) {
@@ -5977,7 +6058,7 @@
                         }
                         return;
                     }
-                    const code = String(1000 + this.accounts.length + 1);
+                    const code = this.nextAccountCode(this.newAccount.category, this.newAccount.name);
                     const newId = String(Date.now());
                     const createdName = this.newAccount.name;
                     this.accounts.push({
@@ -6363,6 +6444,7 @@
                     const createdMatName = this.newMat.name;
                     this.materials.push({
                         id: newId,
+                        code: this.nextMaterialCode(),
                         name: createdMatName,
                         barcode: (this.newMat.barcode || '').trim(),
                         category: this.newMat.category,
@@ -6701,18 +6783,19 @@
                     });
 
                     const desc = `${this.invoiceTypeLabel(this.currentInvoice.type)} رقم #${invId}`;
+                    const origTotal = invCurr === 'SYP' ? Math.round(total * rate) : total;
                     if (this.currentInvoice.type === 'sale') {
                         party.balance += total;
-                        this.ledger.push({ id: Date.now() + 1, sourceType: 'invoice', sourceId: invId, accountId: party.id, date: today, desc, debit: total, credit: 0 });
+                        this.ledger.push({ id: Date.now() + 1, sourceType: 'invoice', sourceId: invId, accountId: party.id, date: today, desc, debit: total, credit: 0, origCurrency: invCurr, origDebit: origTotal, origCredit: 0 });
                     } else if (this.currentInvoice.type === 'purchase') {
                         party.balance -= total;
-                        this.ledger.push({ id: Date.now() + 2, sourceType: 'invoice', sourceId: invId, accountId: party.id, date: today, desc, debit: 0, credit: total });
+                        this.ledger.push({ id: Date.now() + 2, sourceType: 'invoice', sourceId: invId, accountId: party.id, date: today, desc, debit: 0, credit: total, origCurrency: invCurr, origDebit: 0, origCredit: origTotal });
                     } else if (this.currentInvoice.type === 'sale_return') {
                         party.balance -= total;
-                        this.ledger.push({ id: Date.now() + 3, sourceType: 'invoice', sourceId: invId, accountId: party.id, date: today, desc, debit: 0, credit: total });
+                        this.ledger.push({ id: Date.now() + 3, sourceType: 'invoice', sourceId: invId, accountId: party.id, date: today, desc, debit: 0, credit: total, origCurrency: invCurr, origDebit: 0, origCredit: origTotal });
                     } else if (this.currentInvoice.type === 'purchase_return') {
                         party.balance += total;
-                        this.ledger.push({ id: Date.now() + 4, sourceType: 'invoice', sourceId: invId, accountId: party.id, date: today, desc, debit: total, credit: 0 });
+                        this.ledger.push({ id: Date.now() + 4, sourceType: 'invoice', sourceId: invId, accountId: party.id, date: today, desc, debit: total, credit: 0, origCurrency: invCurr, origDebit: origTotal, origCredit: 0 });
                     }
 
                     if (this.currentInvoice.paymentAccountId !== 'credit') {
@@ -6721,13 +6804,13 @@
                             if (this.currentInvoice.type === 'sale' || this.currentInvoice.type === 'purchase_return') {
                                 cashAcc.balance += total;
                                 party.balance -= total;
-                                this.ledger.push({ id: Date.now() + 5, sourceType: 'invoice', sourceId: invId, accountId: cashAcc.id, date: today, desc: 'قبض ' + desc, debit: total, credit: 0 });
-                                this.ledger.push({ id: Date.now() + 6, sourceType: 'invoice', sourceId: invId, accountId: party.id, date: today, desc: 'تسديد نقدي ' + desc, debit: 0, credit: total });
+                                this.ledger.push({ id: Date.now() + 5, sourceType: 'invoice', sourceId: invId, accountId: cashAcc.id, date: today, desc: 'قبض ' + desc, debit: total, credit: 0, origCurrency: invCurr, origDebit: origTotal, origCredit: 0 });
+                                this.ledger.push({ id: Date.now() + 6, sourceType: 'invoice', sourceId: invId, accountId: party.id, date: today, desc: 'تسديد نقدي ' + desc, debit: 0, credit: total, origCurrency: invCurr, origDebit: 0, origCredit: origTotal });
                             } else {
                                 cashAcc.balance -= total;
                                 party.balance += total;
-                                this.ledger.push({ id: Date.now() + 7, sourceType: 'invoice', sourceId: invId, accountId: cashAcc.id, date: today, desc: 'دفع ' + desc, debit: 0, credit: total });
-                                this.ledger.push({ id: Date.now() + 8, sourceType: 'invoice', sourceId: invId, accountId: party.id, date: today, desc: 'قبض نقدي ' + desc, debit: total, credit: 0 });
+                                this.ledger.push({ id: Date.now() + 7, sourceType: 'invoice', sourceId: invId, accountId: cashAcc.id, date: today, desc: 'دفع ' + desc, debit: 0, credit: total, origCurrency: invCurr, origDebit: 0, origCredit: origTotal });
+                                this.ledger.push({ id: Date.now() + 8, sourceType: 'invoice', sourceId: invId, accountId: party.id, date: today, desc: 'قبض نقدي ' + desc, debit: total, credit: 0, origCurrency: invCurr, origDebit: origTotal, origCredit: 0 });
                             }
                         }
                     }
@@ -7078,7 +7161,7 @@
                 },
 
                 filteredJournalAccounts(query) {
-                    return this.smartFilter(this.accounts, query || '', a => a.name);
+                    return this.smartFilter(this.accounts, query || '', a => (a.code ? a.code + ' ' : '') + a.name);
                 },
 
                 selectJournalAccount(row, acc, idx) {
@@ -7317,7 +7400,7 @@
                 },
 
                 filteredStatementAccounts() {
-                    return this.smartFilter(this.accounts, this.statementAccountSearch, a => a.name);
+                    return this.smartFilter(this.accounts, this.statementAccountSearch, a => (a.code ? a.code + ' ' : '') + a.name);
                 },
 
                 selectStatementAccount(acc) {
@@ -7410,14 +7493,48 @@
                     };
                 },
 
+                resolveEntryCurrencyData(entry, acc) {
+                    const rate = this.exchangeRate || 1;
+                    let curr = entry.origCurrency;
+                    if (!curr && entry.sourceType === 'invoice' && entry.sourceId) {
+                        const inv = this.invoices.find(i => String(i.id) === String(entry.sourceId));
+                        if (inv && inv.currency) curr = inv.currency;
+                    }
+                    if (!curr && acc && acc.currency) curr = acc.currency;
+                    if (!curr) curr = 'USD';
+
+                    const debUSD = Number(entry.debit) || 0;
+                    const credUSD = Number(entry.credit) || 0;
+                    if (curr === 'SYP') {
+                        const sDeb = entry.origDebit !== undefined ? Number(entry.origDebit) : Math.round(debUSD * rate);
+                        const sCred = entry.origCredit !== undefined ? Number(entry.origCredit) : Math.round(credUSD * rate);
+                        return { curr: 'SYP', usdDebit: 0, usdCredit: 0, sypDebit: sDeb, sypCredit: sCred };
+                    }
+                    const uDeb = entry.origDebit !== undefined ? Number(entry.origDebit) : debUSD;
+                    const uCred = entry.origCredit !== undefined ? Number(entry.origCredit) : credUSD;
+                    return { curr: 'USD', usdDebit: uDeb, usdCredit: uCred, sypDebit: 0, sypCredit: 0 };
+                },
+
                 statementEntriesWithRunningBalance() {
                     if (!this.selectedStatementAccountId) return [];
+                    const acc = this.accounts.find(a => a.id == this.selectedStatementAccountId);
                     let running = 0;
+                    let runUSD = 0;
+                    let runSYP = 0;
                     const allEntries = this.ledger
                         .filter(l => l.accountId == this.selectedStatementAccountId)
                         .map(entry => {
-                            running += (entry.debit - entry.credit);
-                            return { ...entry, runningBalance: running };
+                            running += ((Number(entry.debit) || 0) - (Number(entry.credit) || 0));
+                            const cData = this.resolveEntryCurrencyData(entry, acc);
+                            runUSD += (cData.usdDebit - cData.usdCredit);
+                            runSYP += (cData.sypDebit - cData.sypCredit);
+                            return {
+                                ...entry,
+                                ...cData,
+                                runningBalance: running,
+                                runningUSD: runUSD,
+                                runningSYP: runSYP
+                            };
                         });
                     const q = this.normalizeArabic(this.statementEntrySearch);
                     if (!q) return allEntries;
@@ -7425,6 +7542,107 @@
                         this.normalizeArabic(e.desc).includes(q) ||
                         this.normalizeArabic(e.date).includes(q)
                     );
+                },
+
+                statementFinalSummary() {
+                    const rows = this.statementEntriesWithRunningBalance();
+                    const rate = this.exchangeRate || 1;
+                    const balUSDTotal = this.getAccountBalance(this.selectedStatementAccountId);
+                    if (this.statementCurrencyMode === 'split' && rows.length > 0) {
+                        const last = rows[rows.length - 1];
+                        return {
+                            usdText: last.runningUSD.toFixed(2) + ' $',
+                            sypText: Math.round(last.runningSYP).toLocaleString() + ' ل.س'
+                        };
+                    }
+                    return {
+                        usdText: balUSDTotal.toFixed(2) + ' $',
+                        sypText: Math.round(balUSDTotal * rate).toLocaleString() + ' ل.س'
+                    };
+                },
+
+                invoiceItemCount() {
+                    return (this.currentInvoice.items || []).filter(i => i.matId || (i.name && i.name.trim() !== '')).length;
+                },
+
+                invoiceTotalQtyCount() {
+                    return (this.currentInvoice.items || [])
+                        .filter(i => i.matId || (i.name && i.name.trim() !== ''))
+                        .reduce((s, i) => s + (Number(i.qty) || 0) + (Number(i.bonusQty) || 0), 0);
+                },
+
+                nextAccountCode(category, name = '') {
+                    const cat = category || '';
+                    const nm = (name || '').trim();
+                    let base = 191;
+                    if (cat.includes('النقدية') || cat.includes('المصارف')) {
+                        base = (nm.includes('مصرف') || nm.includes('بنك')) ? 183 : 181;
+                    } else if (cat.includes('الزبائن')) {
+                        base = 161;
+                    } else if (cat.includes('الموردون')) {
+                        base = 261;
+                    } else if (cat.includes('المصاريف')) {
+                        base = 313;
+                    } else if (cat.includes('الإيرادات') || cat.includes('المبيعات')) {
+                        base = 411;
+                    } else if (cat.includes('حقوق') || cat.includes('رأس')) {
+                        base = 211;
+                    }
+                    const used = new Set((this.accounts || []).map(a => String(a.code || '').trim()));
+                    let code = base;
+                    while (used.has(String(code))) code++;
+                    return String(code);
+                },
+
+                nextMaterialCode() {
+                    const used = new Set((this.materials || []).map(m => String(m.code || '').trim()));
+                    let code = 1001;
+                    while (used.has(String(code))) code++;
+                    return String(code);
+                },
+
+                ensureAutoCodes(forceStandardAccounts = false) {
+                    if (forceStandardAccounts && this.guardWriteAction()) return;
+                    let changed = false;
+                    if (forceStandardAccounts) {
+                        const usedAcc = new Set();
+                        (this.accounts || []).forEach(acc => {
+                            const cat = acc.category || '';
+                            const nm = (acc.name || '').trim();
+                            let base = 191;
+                            if (cat.includes('النقدية') || cat.includes('المصارف')) {
+                                base = (nm.includes('مصرف') || nm.includes('بنك')) ? 183 : 181;
+                            } else if (cat.includes('الزبائن')) base = 161;
+                            else if (cat.includes('الموردون')) base = 261;
+                            else if (cat.includes('المصاريف')) base = 313;
+                            else if (cat.includes('الإيرادات') || cat.includes('المبيعات')) base = 411;
+                            else if (cat.includes('حقوق') || cat.includes('رأس')) base = 211;
+                            let code = base;
+                            while (usedAcc.has(String(code))) code++;
+                            usedAcc.add(String(code));
+                            acc.code = String(code);
+                            changed = true;
+                        });
+                    } else {
+                        (this.accounts || []).forEach(acc => {
+                            if (!acc.code || String(acc.code).trim() === '') {
+                                acc.code = this.nextAccountCode(acc.category, acc.name);
+                                changed = true;
+                            }
+                        });
+                    }
+                    (this.materials || []).forEach(mat => {
+                        if (!mat.code || String(mat.code).trim() === '') {
+                            mat.code = this.nextMaterialCode();
+                            changed = true;
+                        }
+                    });
+                    if (changed) {
+                        this.saveState();
+                    }
+                    if (forceStandardAccounts) {
+                        this.notify('تم توليد الأكواد القياسية لجميع الحسابات والمواد بنجاح.');
+                    }
                 },
 
                 totalInventoryUSD() {
