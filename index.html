@@ -20,6 +20,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- مكتبة مسح الباركود و QR بالكاميرا (احتياطية عند عدم توفر BarcodeDetector) -->
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+    <!-- مكتبة قراءة وتصدير ملفات Excel (.xlsx / .xls) مباشرة -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
         html, body { font-family: 'Cairo', sans-serif; background-color: #eef2f6; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
@@ -2009,29 +2011,35 @@
 
                                 <div class="md:col-span-2 bg-emerald-50/70 p-4 rounded border border-emerald-200 space-y-3">
                                     <div>
-                                        <h4 class="font-bold text-sm text-emerald-950"><i class="fa-solid fa-file-import ml-1"></i> استيراد المواد والزبائن والموردين من برنامج آخر (Excel / CSV)</h4>
-                                        <p class="text-slate-600 mt-0.5">صدّر القوائم من البرنامج التجاري القديم بصيغة CSV (UTF-8) أو استخدم النماذج الجاهزة أدناه لملئها في Excel واستيرادها دفعة واحدة.</p>
+                                        <h4 class="font-bold text-sm text-emerald-950"><i class="fa-solid fa-file-import ml-1"></i> استيراد وتصدير المواد والزبائن والموردين (.xlsx / .xls / .csv)</h4>
+                                        <p class="text-slate-600 mt-0.5">يمكنك استيراد ملفات Excel مباشرة (<b>.xlsx / .xls</b>) أو <b>CSV (UTF-8)</b>، أو تصدير بيانات نظام محاسن إلى Excel، أو تحميل النماذج الجاهزة.</p>
                                     </div>
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                                         <div class="bg-white p-3 rounded border border-emerald-100 space-y-2">
-                                            <div class="font-bold text-blue-950">1. استيراد قائمة المواد</div>
-                                            <div class="text-[11px] text-slate-500">الأعمدة: الاسم، الفئة، الكمية، سعر الشراء، سعر المبيع، العملة، الباركود</div>
+                                            <div class="font-bold text-blue-950">1. المواد والمستودع</div>
+                                            <div class="text-[11px] text-slate-500">الأعمدة: الاسم، الفئة، الكمية، الشراء، المبيع، العملة، الباركود، الجملة، الصلاحية، التشغيلة، الحد الأدنى</div>
                                             <div class="flex flex-wrap gap-2">
-                                                <button type="button" @click="downloadMaterialsCsvTemplate()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-2.5 py-1.5 rounded font-bold">تحميل نموذج Excel/CSV</button>
+                                                <button type="button" @click="downloadMaterialsCsvTemplate()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-2.5 py-1.5 rounded font-bold">نموذج فارغ</button>
+                                                <button type="button" @click="exportMaterialsExcel()" class="bg-teal-700 hover:bg-teal-800 text-white px-2.5 py-1.5 rounded font-bold">
+                                                    <i class="fa-solid fa-file-excel ml-1"></i> تصدير المواد
+                                                </button>
                                                 <label class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded font-bold cursor-pointer">
                                                     <i class="fa-solid fa-upload ml-1"></i> استيراد المواد
-                                                    <input type="file" accept=".csv" @change="importMaterialsCSV($event)" class="hidden">
+                                                    <input type="file" accept=".xlsx,.xls,.csv" @change="importMaterialsCSV($event)" class="hidden">
                                                 </label>
                                             </div>
                                         </div>
                                         <div class="bg-white p-3 rounded border border-emerald-100 space-y-2">
-                                            <div class="font-bold text-blue-950">2. استيراد الزبائن والموردين</div>
+                                            <div class="font-bold text-blue-950">2. الزبائن والموردين</div>
                                             <div class="text-[11px] text-slate-500">الأعمدة: الاسم، النوع (زبون/مورد)، الرصيد ($)، الهاتف، العنوان، المجموعة، المندوب</div>
                                             <div class="flex flex-wrap gap-2">
-                                                <button type="button" @click="downloadPartiesCsvTemplate()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-2.5 py-1.5 rounded font-bold">تحميل نموذج Excel/CSV</button>
+                                                <button type="button" @click="downloadPartiesCsvTemplate()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-2.5 py-1.5 rounded font-bold">نموذج فارغ</button>
+                                                <button type="button" @click="exportPartiesExcel()" class="bg-indigo-700 hover:bg-indigo-800 text-white px-2.5 py-1.5 rounded font-bold">
+                                                    <i class="fa-solid fa-file-excel ml-1"></i> تصدير الزبائن/الموردين
+                                                </button>
                                                 <label class="bg-blue-900 hover:bg-blue-800 text-white px-3 py-1.5 rounded font-bold cursor-pointer">
                                                     <i class="fa-solid fa-upload ml-1"></i> استيراد الزبائن/الموردين
-                                                    <input type="file" accept=".csv" @change="importPartiesCSV($event)" class="hidden">
+                                                    <input type="file" accept=".xlsx,.xls,.csv" @change="importPartiesCSV($event)" class="hidden">
                                                 </label>
                                             </div>
                                         </div>
@@ -9369,18 +9377,19 @@
                             const note = cols[1] || 'حركة مستوردة من CSV';
                             const vId = String(Date.now() + i).slice(-6);
                             const absAmt = Math.abs(amt);
+                            const vDocNo = this.nextVoucherNumber();
                             if (amt > 0) {
                                 bankAcc.balance += absAmt;
                                 expAcc.balance -= absAmt;
-                                this.ledger.push({ id: Date.now() + i * 2 + 1, sourceType: 'voucher', sourceId: vId, accountId: bankAcc.id, date, desc: note, debit: absAmt, credit: 0 });
-                                this.ledger.push({ id: Date.now() + i * 2 + 2, sourceType: 'voucher', sourceId: vId, accountId: expAcc.id, date, desc: note, debit: 0, credit: absAmt });
-                                this.vouchers.unshift({ id: vId, type: 'receipt', cashAccountId: bankAcc.id, targetAccountId: expAcc.id, amountUSD: absAmt, note, date });
+                                this.ledger.push({ id: Date.now() + i * 2 + 1, sourceType: 'voucher', sourceId: vId, accountId: bankAcc.id, date, desc: note, debit: absAmt, credit: 0, origCurrency: 'USD', origDebit: absAmt, origCredit: 0 });
+                                this.ledger.push({ id: Date.now() + i * 2 + 2, sourceType: 'voucher', sourceId: vId, accountId: expAcc.id, date, desc: note, debit: 0, credit: absAmt, origCurrency: 'USD', origDebit: 0, origCredit: absAmt });
+                                this.vouchers.unshift({ id: vId, docNo: vDocNo, type: 'receipt', cashAccountId: bankAcc.id, targetAccountId: expAcc.id, amountUSD: absAmt, note, date });
                             } else {
                                 bankAcc.balance -= absAmt;
                                 expAcc.balance += absAmt;
-                                this.ledger.push({ id: Date.now() + i * 2 + 1, sourceType: 'voucher', sourceId: vId, accountId: bankAcc.id, date, desc: note, debit: 0, credit: absAmt });
-                                this.ledger.push({ id: Date.now() + i * 2 + 2, sourceType: 'voucher', sourceId: vId, accountId: expAcc.id, date, desc: note, debit: absAmt, credit: 0 });
-                                this.vouchers.unshift({ id: vId, type: 'payment', cashAccountId: bankAcc.id, targetAccountId: expAcc.id, amountUSD: absAmt, note, date });
+                                this.ledger.push({ id: Date.now() + i * 2 + 1, sourceType: 'voucher', sourceId: vId, accountId: bankAcc.id, date, desc: note, debit: 0, credit: absAmt, origCurrency: 'USD', origDebit: 0, origCredit: absAmt });
+                                this.ledger.push({ id: Date.now() + i * 2 + 2, sourceType: 'voucher', sourceId: vId, accountId: expAcc.id, date, desc: note, debit: absAmt, credit: 0, origCurrency: 'USD', origDebit: absAmt, origCredit: 0 });
+                                this.vouchers.unshift({ id: vId, docNo: vDocNo, type: 'payment', cashAccountId: bankAcc.id, targetAccountId: expAcc.id, amountUSD: absAmt, note, date });
                             }
                             imported++;
                         });
@@ -9392,44 +9401,178 @@
                     reader.readAsText(file);
                 },
 
+                exportTemplateXlsxOrCsv(baseName, headers, rows) {
+                    if (window.XLSX) {
+                        const ws = window.XLSX.utils.aoa_to_sheet([headers, ...rows]);
+                        ws['!views'] = [{ rightToLeft: true }];
+                        const wb = window.XLSX.utils.book_new();
+                        window.XLSX.utils.book_append_sheet(wb, ws, 'البيانات');
+                        window.XLSX.writeFile(wb, `${baseName}.xlsx`);
+                        return;
+                    }
+                    this.exportToCSV(`${baseName}.csv`, headers, rows);
+                },
+
                 downloadMaterialsCsvTemplate() {
-                    this.exportToCSV(
-                        'Materials_Template.csv',
-                        ['اسم المادة', 'الفئة', 'الكمية', 'سعر الشراء', 'سعر المبيع', 'العملة (USD/SYP)', 'الباركود'],
-                        [['باراسيتامول 500', 'أدوية', '100', '1.50', '2.25', 'USD', '6210000001']]
+                    this.exportTemplateXlsxOrCsv(
+                        'Materials_Template',
+                        ['اسم المادة', 'الفئة', 'الكمية', 'سعر الشراء', 'سعر المبيع', 'العملة (USD/SYP)', 'الباركود', 'سعر الجملة', 'تاريخ الصلاحية (YYYY-MM-DD)', 'رقم التشغيلة', 'الحد الأدنى للمخزون'],
+                        [['باراسيتامول 500', 'أدوية', 100, 1.50, 2.25, 'USD', '6210000001', 1.90, '2027-12-31', 'B-101', 5]]
                     );
                 },
 
                 downloadPartiesCsvTemplate() {
-                    this.exportToCSV(
-                        'Parties_Template.csv',
+                    this.exportTemplateXlsxOrCsv(
+                        'Parties_Template',
                         ['الاسم', 'النوع (زبون/مورد)', 'الرصيد الافتتاحي ($)', 'الهاتف', 'العنوان', 'المجموعة', 'المندوب'],
-                        [['صيدلية الشفاء', 'زبون', '250', '+963991000000', 'حلب', 'الصيدليات', 'مندوب عام']]
+                        [['صيدلية الشفاء', 'زبون', 250, '+963991000000', 'حلب', 'الصيدليات', 'مندوب عام']]
                     );
                 },
 
-                importMaterialsCSV(e) {
+                exportMaterialsExcel() {
+                    const rate = this.exchangeRate || 1;
+                    const headers = ['اسم المادة', 'الفئة', 'الكمية', 'سعر الشراء', 'سعر المبيع', 'العملة (USD/SYP)', 'الباركود', 'سعر الجملة', 'تاريخ الصلاحية (YYYY-MM-DD)', 'رقم التشغيلة', 'الحد الأدنى للمخزون'];
+                    const rows = (this.materials || []).map(m => {
+                        const curr = m.baseCurrency || 'USD';
+                        const buy = m.baseBuyPrice !== undefined ? Number(m.baseBuyPrice) : (curr === 'SYP' ? Math.round((Number(m.lastBuyUSD) || 0) * rate) : Number(m.lastBuyUSD || 0));
+                        const sell = m.baseSellPrice !== undefined ? Number(m.baseSellPrice) : (curr === 'SYP' ? Math.round((Number(m.sellUSD) || 0) * rate) : Number(m.sellUSD || 0));
+                        const wholesale = m.baseWholesalePrice !== undefined ? Number(m.baseWholesalePrice) : (curr === 'SYP' ? Math.round((Number(m.wholesaleUSD || m.sellUSD || 0)) * rate) : Number(m.wholesaleUSD || m.sellUSD || 0));
+                        return [
+                            m.name || '',
+                            m.category || '',
+                            Number(m.qty) || 0,
+                            buy,
+                            sell,
+                            curr,
+                            m.barcode || '',
+                            wholesale,
+                            m.expiryDate || '',
+                            m.batchNo || '',
+                            Number(m.minQty ?? 5)
+                        ];
+                    });
+                    if (rows.length === 0) {
+                        this.notify('لا توجد مواد مسجلة للتصدير.', 'error');
+                        return;
+                    }
+                    this.exportTemplateXlsxOrCsv('Mahasen_Materials_Export', headers, rows);
+                    this.notify(`تم تصدير ${rows.length} مادة إلى Excel بنجاح.`);
+                },
+
+                exportPartiesExcel() {
+                    const headers = ['الاسم', 'النوع (زبون/مورد)', 'الرصيد ($)', 'الهاتف', 'العنوان', 'المجموعة', 'المندوب'];
+                    const parties = (this.accounts || []).filter(a => a.category && (a.category.includes('الزبائن') || a.category.includes('الموردون')));
+                    if (parties.length === 0) {
+                        this.notify('لا يوجد زبائن أو موردون للتصدير.', 'error');
+                        return;
+                    }
+                    const rows = parties.map(a => {
+                        const isSup = a.category.includes('الموردون');
+                        const bal = Number(a.balance) || 0;
+                        return [
+                            a.name || '',
+                            isSup ? 'مورد' : 'زبون',
+                            isSup ? Math.round((-bal) * 100) / 100 : Math.round(bal * 100) / 100,
+                            a.phone || '',
+                            a.address || '',
+                            a.group || '',
+                            a.salesRep || ''
+                        ];
+                    });
+                    this.exportTemplateXlsxOrCsv('Mahasen_Parties_Export', headers, rows);
+                    this.notify(`تم تصدير ${rows.length} حساب (زبون/مورد) إلى Excel بنجاح.`);
+                },
+
+                readSpreadsheetRows(file) {
+                    return new Promise((resolve, reject) => {
+                        const lower = (file.name || '').toLowerCase();
+                        const isExcel = lower.endsWith('.xlsx') || lower.endsWith('.xls');
+                        if (isExcel) {
+                            if (!window.XLSX) {
+                                reject(new Error('تعذر قراءة ملف Excel حالياً (مكتبة XLSX غير محملة). يرجى الحفظ بصيغة CSV UTF-8 أو التحقق من الاتصال.'));
+                                return;
+                            }
+                            const reader = new FileReader();
+                            reader.onload = (ev) => {
+                                try {
+                                    const data = new Uint8Array(ev.target.result);
+                                    const wb = window.XLSX.read(data, { type: 'array', cellDates: true });
+                                    const sheetName = wb.SheetNames[0];
+                                    const ws = wb.Sheets[sheetName];
+                                    const rows = window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
+                                    resolve(rows.filter(r => Array.isArray(r) && r.some(c => String(c || '').trim() !== '')));
+                                } catch (err) {
+                                    reject(err);
+                                }
+                            };
+                            reader.onerror = () => reject(new Error('فشل قراءة ملف Excel.'));
+                            reader.readAsArrayBuffer(file);
+                            return;
+                        }
+
+                        const reader = new FileReader();
+                        reader.onload = (ev) => {
+                            const text = String(ev.target.result || '').replace(/^\uFEFF/, '');
+                            const lines = text.split(/\r?\n/).filter(l => l.trim());
+                            if (lines.length === 0) {
+                                resolve([]);
+                                return;
+                            }
+                            const first = lines[0];
+                            const delim = (first.split(';').length > first.split(',').length) ? ';' : ((first.split('\t').length > first.split(',').length) ? '\t' : ',');
+                            const parseCsvLine = (line) => {
+                                const out = [];
+                                let cur = '', inQ = false;
+                                for (let i = 0; i < line.length; i++) {
+                                    const ch = line[i];
+                                    if (ch === '"') {
+                                        if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+                                        else { inQ = !inQ; }
+                                    } else if (ch === delim && !inQ) {
+                                        out.push(cur.trim());
+                                        cur = '';
+                                    } else {
+                                        cur += ch;
+                                    }
+                                }
+                                out.push(cur.trim());
+                                return out;
+                            };
+                            resolve(lines.map(parseCsvLine));
+                        };
+                        reader.onerror = () => reject(new Error('فشل قراءة الملف.'));
+                        reader.readAsText(file);
+                    });
+                },
+
+                async importMaterialsCSV(e) {
                     if (this.guardWriteAction()) return;
                     const file = e.target && e.target.files && e.target.files[0];
                     if (!file) return;
-                    const reader = new FileReader();
-                    reader.onload = (ev) => {
-                        const lines = String(ev.target.result || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+                    try {
+                        const rows = await this.readSpreadsheetRows(file);
                         const rate = this.exchangeRate || 1;
                         let count = 0;
-                        lines.slice(1).forEach((line, i) => {
-                            const cols = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+                        rows.slice(1).forEach((rawCols, i) => {
+                            const cols = rawCols.map(c => String(c ?? '').trim());
                             const name = cols[0];
                             if (!name) return;
                             const cat = cols[1] || (this.materialCategories[0] || 'أدوية');
                             if (!this.materialCategories.includes(cat)) this.materialCategories.push(cat);
-                            const qty = parseFloat(cols[2]) || 0;
-                            const buy = parseFloat(cols[3]) || 0;
-                            const sell = parseFloat(cols[4]) || 0;
-                            const curr = (cols[5] || 'USD').toUpperCase() === 'SYP' ? 'SYP' : 'USD';
+                            const qty = this.parseDecimalVal(cols[2]) || 0;
+                            const buy = this.parseDecimalVal(cols[3]) || 0;
+                            const sell = this.parseDecimalVal(cols[4]) || 0;
+                            const curr = (cols[5] || 'USD').toUpperCase().includes('SYP') || (cols[5] || '').includes('ل.س') || (cols[5] || '').includes('ليرة') ? 'SYP' : 'USD';
                             const barcode = cols[6] || '';
+                            const wholesaleRaw = cols[7] !== undefined && cols[7] !== '' ? (this.parseDecimalVal(cols[7]) || 0) : sell;
+                            const expiryRaw = cols[8] || '';
+                            const expiryDate = expiryRaw ? (this.parseDateToYMD(expiryRaw) || expiryRaw) : '';
+                            const batchNo = cols[9] || '';
+                            const minQty = cols[10] !== undefined && cols[10] !== '' ? Math.max(0, this.parseDecimalVal(cols[10]) || 0) : 5;
+
                             const buyUSD = curr === 'SYP' ? (buy / rate) : buy;
                             const sellUSD = curr === 'SYP' ? (sell / rate) : sell;
+                            const wholesaleUSD = curr === 'SYP' ? (wholesaleRaw / rate) : wholesaleRaw;
 
                             const existing = this.materials.find(m => m.name === name || (barcode && m.barcode === barcode));
                             if (existing) {
@@ -9437,9 +9580,14 @@
                                 existing.baseCurrency = curr;
                                 existing.baseBuyPrice = buy;
                                 existing.baseSellPrice = sell;
+                                existing.baseWholesalePrice = wholesaleRaw;
                                 existing.lastBuyUSD = buyUSD;
                                 existing.sellUSD = sellUSD;
+                                existing.wholesaleUSD = wholesaleUSD;
                                 if (barcode) existing.barcode = barcode;
+                                if (expiryDate) existing.expiryDate = expiryDate;
+                                if (batchNo) existing.batchNo = batchNo;
+                                if (cols[10] !== undefined && cols[10] !== '') existing.minQty = minQty;
                             } else {
                                 this.materials.push({
                                     id: String(Date.now() + i),
@@ -9450,39 +9598,46 @@
                                     baseCurrency: curr,
                                     baseBuyPrice: buy,
                                     baseSellPrice: sell,
+                                    baseWholesalePrice: wholesaleRaw,
                                     lastBuyUSD: buyUSD,
                                     sellUSD: sellUSD,
-                                    expiryDate: '',
-                                    batchNo: '',
-                                    minQty: 5
+                                    wholesaleUSD: wholesaleUSD,
+                                    expiryDate,
+                                    batchNo,
+                                    minQty,
+                                    unitName: 'علبة',
+                                    packUnitName: 'كرتونة',
+                                    packSize: 1
                                 });
                             }
                             count++;
                         });
-                        this.logActivity('إضافة', 'مادة', `استيراد ${count} مادة عبر ملف CSV`);
+                        this.ensureAutoCodes();
+                        this.logActivity('إضافة', 'مادة', `استيراد ${count} مادة من ملف (${file.name})`);
                         this.saveState();
                         this.notify(`تم استيراد ${count} مادة بنجاح.`);
+                    } catch (err) {
+                        this.notify((err && err.message) || 'تعذر قراءة ملف المواد.', 'error');
+                    } finally {
                         e.target.value = '';
-                    };
-                    reader.readAsText(file);
+                    }
                 },
 
-                importPartiesCSV(e) {
+                async importPartiesCSV(e) {
                     if (this.guardWriteAction()) return;
                     const file = e.target && e.target.files && e.target.files[0];
                     if (!file) return;
-                    const reader = new FileReader();
-                    reader.onload = (ev) => {
-                        const lines = String(ev.target.result || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
-                        const today = new Date().toLocaleDateString('ar-SY');
+                    try {
+                        const rows = await this.readSpreadsheetRows(file);
+                        const today = new Date().toLocaleDateString('en-CA');
                         let count = 0;
-                        lines.slice(1).forEach((line, i) => {
-                            const cols = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+                        rows.slice(1).forEach((rawCols, i) => {
+                            const cols = rawCols.map(c => String(c ?? '').trim());
                             const name = cols[0];
                             if (!name) return;
                             const isSupplier = (cols[1] || '').includes('مورد');
                             const category = isSupplier ? 'الموردون والذمم الدائنة' : 'الزبائن والذمم المدينة';
-                            const openBal = parseFloat(cols[2]) || 0;
+                            const openBal = this.parseDecimalVal(cols[2]) || 0;
                             const signedBal = isSupplier && openBal > 0 ? -openBal : openBal;
                             const phone = cols[3] || '';
                             const address = cols[4] || '';
@@ -9493,7 +9648,7 @@
 
                             if (this.accounts.some(a => a.name === name)) return;
                             const newId = String(Date.now() + i);
-                            const code = String(1000 + this.accounts.length + 1);
+                            const code = this.nextAccountCode(category, name);
                             this.accounts.push({
                                 id: newId,
                                 code,
@@ -9504,7 +9659,9 @@
                                 phone,
                                 email: '',
                                 address,
-                                notes: 'مستورد من CSV',
+                                notes: 'مستورد من Excel/CSV',
+                                priceTier: isSupplier ? 'last_buy' : 'retail',
+                                creditLimitUSD: 0,
                                 currency: 'USD',
                                 balance: signedBal
                             });
@@ -9517,17 +9674,22 @@
                                     date: today,
                                     desc: 'رصيد افتتاحي مستورد',
                                     debit: signedBal > 0 ? signedBal : 0,
-                                    credit: signedBal < 0 ? Math.abs(signedBal) : 0
+                                    credit: signedBal < 0 ? Math.abs(signedBal) : 0,
+                                    origCurrency: 'USD',
+                                    origDebit: signedBal > 0 ? signedBal : 0,
+                                    origCredit: signedBal < 0 ? Math.abs(signedBal) : 0
                                 });
                             }
                             count++;
                         });
-                        this.logActivity('إضافة', 'حساب', `استيراد ${count} زبون/مورد عبر ملف CSV`);
+                        this.logActivity('إضافة', 'حساب', `استيراد ${count} زبون/مورد من ملف (${file.name})`);
                         this.saveState();
                         this.notify(`تم استيراد ${count} حساب (زبون/مورد) بنجاح.`);
+                    } catch (err) {
+                        this.notify((err && err.message) || 'تعذر قراءة ملف الزبائن والموردين.', 'error');
+                    } finally {
                         e.target.value = '';
-                    };
-                    reader.readAsText(file);
+                    }
                 },
 
                 addMfgRawLine() {
