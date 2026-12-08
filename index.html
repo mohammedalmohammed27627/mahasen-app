@@ -1821,10 +1821,19 @@
                                                 <span>نسخ رابط جاهز للأجهزة الأخرى</span>
                                             </button>
                                         </div>
-                                        <label class="inline-flex items-center gap-2 font-bold cursor-pointer pt-1 text-slate-700">
-                                            <input type="checkbox" x-model="autoDriveSync" @change="saveGasSettings()" class="rounded">
-                                            <span>مزامنة تلقائية مع Google Drive عند كل حفظ</span>
-                                        </label>
+                                        <div class="flex flex-wrap items-center gap-4 pt-1">
+                                            <label class="inline-flex items-center gap-2 font-bold cursor-pointer text-emerald-900 bg-emerald-50 px-2.5 py-1 rounded border border-emerald-200">
+                                                <input type="checkbox" x-model="smartMergeEnabled" @change="saveGasSettings()" class="rounded">
+                                                <span>تفعيل الدمج الذكي متعدد الأجهزة (منع مسح أو تكرار العمليات)</span>
+                                            </label>
+                                            <label class="inline-flex items-center gap-2 font-bold cursor-pointer text-slate-700">
+                                                <input type="checkbox" x-model="autoDriveSync" @change="saveGasSettings()" class="rounded">
+                                                <span>مزامنة تلقائية مع Google Drive عند كل حفظ</span>
+                                            </label>
+                                        </div>
+                                        <div class="text-[11px] text-slate-500">
+                                            معرّف هذا الجهاز: <span class="font-mono font-bold text-slate-700" x-text="deviceId"></span>
+                                        </div>
                                         <div x-show="lastCloudSync" class="text-[11px] text-emerald-700 font-bold">
                                             آخر مزامنة سحابية: <span x-text="lastCloudSync"></span>
                                         </div>
@@ -4925,6 +4934,15 @@
                 matHighlightIndex: 0,
                 gasUrl: localStorage.getItem('mahasen_gas_url') || '',
                 autoDriveSync: localStorage.getItem('mahasen_gas_auto') === 'true',
+                smartMergeEnabled: localStorage.getItem('mahasen_smart_merge') !== '0',
+                deviceId: (() => {
+                    let id = localStorage.getItem('mahasen_device_id');
+                    if (!id) {
+                        id = 'dev_' + Math.random().toString(36).slice(2, 8);
+                        localStorage.setItem('mahasen_device_id', id);
+                    }
+                    return id;
+                })(),
                 driveSyncBusy: false,
                 driveDebounceTimer: null,
                 lastCloudSync: localStorage.getItem('mahasen_last_cloud_sync') || '',
@@ -7285,6 +7303,8 @@
                     const invRecord = {
                         id: invId,
                         docNo: docNo,
+                        updatedAt: Date.now(),
+                        deviceId: this.deviceId,
                         type: this.currentInvoice.type,
                         currency: invCurr,
                         partyId: party.id,
@@ -7601,6 +7621,8 @@
                     const vRecord = {
                         id: voucherId,
                         docNo: docNo,
+                        updatedAt: Date.now(),
+                        deviceId: this.deviceId,
                         type: this.newVoucher.type,
                         cashAccountId: this.newVoucher.cashAccountId,
                         targetAccountId: this.newVoucher.targetAccountId,
@@ -8065,6 +8087,8 @@
                     const jRecord = {
                         id: entryId,
                         docNo: docNo,
+                        updatedAt: Date.now(),
+                        deviceId: this.deviceId,
                         date,
                         currency: curr,
                         note: mainNote,
@@ -9805,7 +9829,213 @@
                 saveGasSettings() {
                     localStorage.setItem('mahasen_gas_url', (this.gasUrl || '').trim());
                     localStorage.setItem('mahasen_gas_auto', this.autoDriveSync ? 'true' : 'false');
-                    this.notify('تم حفظ إعدادات الربط مع Google Drive.');
+                    localStorage.setItem('mahasen_smart_merge', this.smartMergeEnabled ? '1' : '0');
+                    this.notify('تم حفظ إعدادات الربط والمزامنة مع Google Drive.');
+                },
+
+                mergeFiscalYearDB(localDb, cloudDb) {
+                    if (!localDb) return JSON.parse(JSON.stringify(cloudDb));
+                    if (!cloudDb) return JSON.parse(JSON.stringify(localDb));
+
+                    const db = JSON.parse(JSON.stringify(localDb));
+                    const cDb = JSON.parse(JSON.stringify(cloudDb));
+                    db.accounts = db.accounts || [];
+                    db.materials = db.materials || [];
+                    db.invoices = db.invoices || [];
+                    db.vouchers = db.vouchers || [];
+                    db.journalEntries = db.journalEntries || [];
+                    db.manufacturingOrders = db.manufacturingOrders || [];
+                    db.ledger = db.ledger || [];
+                    db.deletedItems = db.deletedItems || [];
+                    db.activityLogs = db.activityLogs || [];
+
+                    // 1. Union simple lists
+                    const unionArr = (a, b) => [...new Set([...(a || []), ...(b || [])])];
+                    db.salesReps = unionArr(db.salesReps, cDb.salesReps);
+                    db.branches = unionArr(db.branches, cDb.branches);
+                    db.costCenters = unionArr(db.costCenters, cDb.costCenters);
+                    db.partyGroups = unionArr(db.partyGroups, cDb.partyGroups);
+                    db.materialCategories = unionArr(db.materialCategories, cDb.materialCategories);
+
+                    // 2. Collect deleted IDs by type from both local & cloud deletedItems
+                    const deletedSets = { invoice: new Set(), voucher: new Set(), journal: new Set() };
+                    const trashMap = new Map();
+                    [...(db.deletedItems || []), ...(cDb.deletedItems || [])].forEach(tr => {
+                        if (tr && tr.trashId && !trashMap.has(tr.trashId)) trashMap.set(tr.trashId, tr);
+                        if (tr && tr.deletedType && tr.data && tr.data.id && deletedSets[tr.deletedType]) {
+                            deletedSets[tr.deletedType].add(String(tr.data.id));
+                        }
+                    });
+                    db.deletedItems = Array.from(trashMap.values()).slice(0, 200);
+
+                    // 3. Merge Accounts (preserve local balance; for cloud-only accounts start from pre-transaction balance)
+                    const cloudTxDeltaByAcc = {};
+                    (cDb.ledger || []).forEach(l => {
+                        if (l.sourceType === 'opening') return;
+                        const k = String(l.accountId);
+                        cloudTxDeltaByAcc[k] = (cloudTxDeltaByAcc[k] || 0) + ((Number(l.debit) || 0) - (Number(l.credit) || 0));
+                    });
+                    const accMap = new Map(db.accounts.map(a => [String(a.id), a]));
+                    (cDb.accounts || []).forEach(cAcc => {
+                        const k = String(cAcc.id);
+                        const localAcc = accMap.get(k);
+                        if (!localAcc) {
+                            const cloned = JSON.parse(JSON.stringify(cAcc));
+                            cloned.balance = (Number(cAcc.balance) || 0) - (cloudTxDeltaByAcc[k] || 0);
+                            db.accounts.push(cloned);
+                            accMap.set(k, cloned);
+                            // Also copy opening ledger if any
+                            (cDb.ledger || []).filter(l => String(l.accountId) === k && l.sourceType === 'opening').forEach(op => {
+                                if (!db.ledger.some(x => x.sourceType === 'opening' && String(x.accountId) === k)) {
+                                    db.ledger.push(JSON.parse(JSON.stringify(op)));
+                                }
+                            });
+                        } else if ((Number(cAcc.updatedAt) || 0) > (Number(localAcc.updatedAt) || 0)) {
+                            const keepBal = localAcc.balance;
+                            Object.assign(localAcc, JSON.parse(JSON.stringify(cAcc)), { balance: keepBal });
+                        }
+                    });
+
+                    // 4. Merge Materials (preserve local qty; for cloud-only materials start from pre-invoice qty)
+                    const cloudInvStockDeltaByMat = {};
+                    (cDb.invoices || []).forEach(inv => {
+                        if (deletedSets.invoice.has(String(inv.id))) return;
+                        (inv.items || []).forEach(it => {
+                            if (!it.matId) return;
+                            const units = it.stockUnits !== undefined ? Number(it.stockUnits) : ((Number(it.qty) || 0) + (Number(it.bonusQty) || 0)) * (Number(it.unitMultiplier) || 1);
+                            const sign = (inv.type === 'purchase' || inv.type === 'sale_return') ? 1 : -1;
+                            cloudInvStockDeltaByMat[it.matId] = (cloudInvStockDeltaByMat[it.matId] || 0) + sign * units;
+                        });
+                    });
+                    const matMap = new Map(db.materials.map(m => [String(m.id), m]));
+                    (cDb.materials || []).forEach(cMat => {
+                        const k = String(cMat.id);
+                        const localMat = matMap.get(k);
+                        if (!localMat) {
+                            const cloned = JSON.parse(JSON.stringify(cMat));
+                            cloned.qty = (Number(cMat.qty) || 0) - (cloudInvStockDeltaByMat[k] || 0);
+                            db.materials.push(cloned);
+                            matMap.set(k, cloned);
+                        } else if ((Number(cMat.updatedAt) || 0) > (Number(localMat.updatedAt) || 0)) {
+                            const keepQty = localMat.qty;
+                            Object.assign(localMat, JSON.parse(JSON.stringify(cMat)), { qty: keepQty });
+                        }
+                    });
+
+                    const adjustLedgerDelta = (sourceType, sourceId, sign) => {
+                        db.ledger.filter(l => l.sourceType === sourceType && String(l.sourceId) === String(sourceId)).forEach(l => {
+                            const acc = accMap.get(String(l.accountId));
+                            if (acc) acc.balance += sign * ((Number(l.debit) || 0) - (Number(l.credit) || 0));
+                        });
+                    };
+                    const adjustInvoiceStockDelta = (inv, sign) => {
+                        (inv.items || []).forEach(it => {
+                            const mat = matMap.get(String(it.matId));
+                            if (!mat) return;
+                            const units = it.stockUnits !== undefined ? Number(it.stockUnits) : ((Number(it.qty) || 0) + (Number(it.bonusQty) || 0)) * (Number(it.unitMultiplier) || 1);
+                            const dir = (inv.type === 'purchase' || inv.type === 'sale_return') ? 1 : -1;
+                            mat.qty += sign * dir * units;
+                        });
+                    };
+
+                    // 5. Remove locally any transactions that were deleted on Cloud
+                    db.invoices = db.invoices.filter(inv => {
+                        if (deletedSets.invoice.has(String(inv.id))) {
+                            adjustInvoiceStockDelta(inv, -1);
+                            adjustLedgerDelta('invoice', inv.id, -1);
+                            db.ledger = db.ledger.filter(l => !(l.sourceType === 'invoice' && String(l.sourceId) === String(inv.id)));
+                            return false;
+                        }
+                        return true;
+                    });
+                    db.vouchers = db.vouchers.filter(v => {
+                        if (deletedSets.voucher.has(String(v.id))) {
+                            adjustLedgerDelta('voucher', v.id, -1);
+                            db.ledger = db.ledger.filter(l => !(l.sourceType === 'voucher' && String(l.sourceId) === String(v.id)));
+                            return false;
+                        }
+                        return true;
+                    });
+                    db.journalEntries = db.journalEntries.filter(j => {
+                        if (deletedSets.journal.has(String(j.id))) {
+                            adjustLedgerDelta('journal', j.id, -1);
+                            db.ledger = db.ledger.filter(l => !(l.sourceType === 'journal' && String(l.sourceId) === String(j.id)));
+                            return false;
+                        }
+                        return true;
+                    });
+
+                    // 6. Merge Cloud Invoices, Vouchers, Journals (add new & apply newer edits)
+                    const mergeTxCollection = (localArr, cloudArr, sourceType, deletedSet, isInvoice = false) => {
+                        const localMap = new Map(localArr.map(x => [String(x.id), x]));
+                        (cloudArr || []).forEach(cItem => {
+                            const sid = String(cItem.id);
+                            if (deletedSet.has(sid)) return;
+                            const lItem = localMap.get(sid);
+                            const cloudLedgers = (cDb.ledger || []).filter(l => l.sourceType === sourceType && String(l.sourceId) === sid);
+                            if (!lItem) {
+                                const cloned = JSON.parse(JSON.stringify(cItem));
+                                localArr.push(cloned);
+                                localMap.set(sid, cloned);
+                                if (isInvoice) adjustInvoiceStockDelta(cloned, 1);
+                                cloudLedgers.forEach(cl => {
+                                    db.ledger.push(JSON.parse(JSON.stringify(cl)));
+                                    const acc = accMap.get(String(cl.accountId));
+                                    if (acc) acc.balance += ((Number(cl.debit) || 0) - (Number(cl.credit) || 0));
+                                });
+                            } else if ((Number(cItem.updatedAt) || 0) > (Number(lItem.updatedAt) || 0)) {
+                                if (isInvoice) adjustInvoiceStockDelta(lItem, -1);
+                                adjustLedgerDelta(sourceType, sid, -1);
+                                db.ledger = db.ledger.filter(l => !(l.sourceType === sourceType && String(l.sourceId) === sid));
+                                const idx = localArr.findIndex(x => String(x.id) === sid);
+                                const cloned = JSON.parse(JSON.stringify(cItem));
+                                if (idx !== -1) localArr[idx] = cloned;
+                                if (isInvoice) adjustInvoiceStockDelta(cloned, 1);
+                                cloudLedgers.forEach(cl => {
+                                    db.ledger.push(JSON.parse(JSON.stringify(cl)));
+                                    const acc = accMap.get(String(cl.accountId));
+                                    if (acc) acc.balance += ((Number(cl.debit) || 0) - (Number(cl.credit) || 0));
+                                });
+                            }
+                        });
+                    };
+
+                    mergeTxCollection(db.invoices, cDb.invoices, 'invoice', deletedSets.invoice, true);
+                    mergeTxCollection(db.vouchers, cDb.vouchers, 'voucher', deletedSets.voucher, false);
+                    mergeTxCollection(db.journalEntries, cDb.journalEntries, 'journal', deletedSets.journal, false);
+
+                    // Merge Manufacturing orders by id
+                    const mfgIds = new Set(db.manufacturingOrders.map(m => String(m.id)));
+                    (cDb.manufacturingOrders || []).forEach(cm => {
+                        if (!mfgIds.has(String(cm.id))) {
+                            db.manufacturingOrders.push(JSON.parse(JSON.stringify(cm)));
+                        }
+                    });
+
+                    // Merge Activity Logs deduplicated
+                    const logMap = new Map();
+                    [...(db.activityLogs || []), ...(cDb.activityLogs || [])].forEach(lg => {
+                        const k = lg.id ? String(lg.id) : `${lg.timestamp}_${lg.details}`;
+                        if (!logMap.has(k)) logMap.set(k, lg);
+                    });
+                    db.activityLogs = Array.from(logMap.values()).slice(0, 300);
+
+                    return db;
+                },
+
+                mergeBackupPayloads(localPayload, cloudPayload) {
+                    if (!cloudPayload || cloudPayload.format !== 'mahasen_full_backup_v2' || !cloudPayload.databases) {
+                        return localPayload;
+                    }
+                    const merged = JSON.parse(JSON.stringify(localPayload));
+                    const allYears = [...new Set([...(localPayload.years || []), ...(cloudPayload.years || []), ...Object.keys(cloudPayload.databases || {})])];
+                    merged.years = allYears;
+                    merged.databases = merged.databases || {};
+                    allYears.forEach(yr => {
+                        merged.databases[yr] = this.mergeFiscalYearDB(localPayload.databases && localPayload.databases[yr], cloudPayload.databases && cloudPayload.databases[yr]);
+                    });
+                    merged.exportedAt = new Date().toISOString();
+                    return merged;
                 },
 
                 buildFullBackupPayload() {
@@ -9902,7 +10132,21 @@
                         return;
                     }
                     this.driveSyncBusy = true;
-                    const payload = this.buildFullBackupPayload();
+                    let payload = this.buildFullBackupPayload();
+                    let mergedUsed = false;
+                    if (this.smartMergeEnabled) {
+                        try {
+                            const fetchUrl = `${url}${url.includes('?') ? '&' : '?'}email=${encodeURIComponent(this.currentUser)}`;
+                            const getRes = await fetch(fetchUrl, { redirect: 'follow', credentials: 'omit' });
+                            const getText = await getRes.text();
+                            const cloudData = JSON.parse(getText);
+                            if (cloudData && cloudData.ok && cloudData.payload && cloudData.payload.format === 'mahasen_full_backup_v2') {
+                                payload = this.mergeBackupPayloads(payload, cloudData.payload);
+                                this.applyFullBackupPayload(payload);
+                                mergedUsed = true;
+                            }
+                        } catch (_) {}
+                    }
                     const bodyStr = JSON.stringify({ email: this.currentUser, payload });
                     try {
                         const res = await fetch(url, {
@@ -9916,7 +10160,7 @@
                         if (data && data.ok) {
                             this.lastCloudSync = new Date().toLocaleString('ar-SY');
                             localStorage.setItem('mahasen_last_cloud_sync', this.lastCloudSync);
-                            if (!silent) this.notify('تم رفع ومزامنة كافة البيانات مع Google Drive بنجاح.');
+                            if (!silent) this.notify(mergedUsed ? 'تم الدمج الذكي ورفع البيانات الموحدة إلى Google Drive بنجاح.' : 'تم رفع ومزامنة كافة البيانات مع Google Drive بنجاح.');
                         } else {
                             if (!silent) this.notify('تعذر الرفع إلى Google Drive: ' + ((data && data.error) || 'خطأ غير معروف'), 'error');
                         }
@@ -9963,10 +10207,16 @@
                             return;
                         }
                         if (data && data.ok && data.payload) {
-                            if (this.applyFullBackupPayload(data.payload)) {
+                            let finalPayload = data.payload;
+                            let merged = false;
+                            if (this.smartMergeEnabled && this.userRole !== 'guest') {
+                                finalPayload = this.mergeBackupPayloads(this.buildFullBackupPayload(), data.payload);
+                                merged = true;
+                            }
+                            if (this.applyFullBackupPayload(finalPayload)) {
                                 this.lastCloudSync = new Date().toLocaleString('ar-SY');
                                 localStorage.setItem('mahasen_last_cloud_sync', this.lastCloudSync);
-                                if (!silent) this.notify('تم جلب واستعادة كافة البيانات من Google Drive بنجاح.');
+                                if (!silent) this.notify(merged ? 'تم جلب البيانات ودمجها بذكاء مع عملك المحلي بنجاح.' : 'تم جلب واستعادة كافة البيانات من Google Drive بنجاح.');
                             }
                         } else {
                             if (!silent) this.notify(data && data.notFound ? 'لا توجد نسخة محفوظة لهذا الإيميل على Google Drive بعد.' : ('تعذر الجلب: ' + ((data && data.error) || '')), 'error');
