@@ -1137,8 +1137,8 @@
                                     <div class="rounded border border-slate-200 bg-slate-50 p-2"><div class="text-slate-500">مصادر قيود غير متوازنة</div><strong :class="ledgerIntegrityReport().unbalancedSourceCount ? 'text-amber-700' : 'text-emerald-700'" x-text="ledgerIntegrityReport().unbalancedSourceCount"></strong></div>
                                     <div class="rounded border border-slate-200 bg-slate-50 p-2"><div class="text-slate-500">فرق إجمالي اليومية ($)</div><strong :class="Math.abs(ledgerIntegrityReport().difference) > 0.000001 ? 'text-red-700' : 'text-emerald-700'" x-text="formatMoney(ledgerIntegrityReport().difference)"></strong></div>
                                     <div class="rounded border border-slate-200 bg-slate-50 p-2"><div class="text-slate-500">ميزان المراجعة — مدين ($)</div><strong class="text-blue-950" x-text="formatMoney(trialBalance().debitTotal)"></strong></div>
-                                    <div class="rounded border border-slate-200 bg-slate-50 p-2"><div class="text-slate-500">ميزان المراجعة — دائن ($)</div><strong class="text-blue-950" x-text="formatMoney(trialBalance().creditTotal)"></strong></div>
-                                    <div class="rounded border border-slate-200 bg-slate-50 p-2"><div class="text-slate-500">فرق ميزان المراجعة ($)</div><strong :class="Math.abs(trialBalance().difference) > 0.000001 ? 'text-red-700' : 'text-emerald-700'" x-text="formatMoney(trialBalance().difference)"></strong></div>
+                                    <div class="rounded border border-slate-200 bg-slate-50 p-2"><div class="text-slate-500">ميزان المراجعة — دائن ($)</div><strong class="text-blue-950" x-text="formatDisplaySYPOrUSD(trialBalance().creditTotal, trialBalance().creditTotalSYP)"></strong></div>
+                                    <div class="rounded border border-slate-200 bg-slate-50 p-2"><div class="text-slate-500">فرق ميزان المراجعة ($)</div><strong :class="Math.abs(trialBalance().difference) > 0.000001 ? 'text-red-700' : 'text-emerald-700'" x-text="formatDisplaySYPOrUSD(trialBalance().difference, trialBalance().differenceSYP)"></strong></div>
                                 </div>
                                 <div class="flex justify-end">
                                     <button type="button" @click="showTrialBalance = !showTrialBalance" class="px-3 py-1.5 rounded border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-900 text-[11px] font-bold">
@@ -1151,11 +1151,11 @@
                                         <thead class="bg-slate-50 text-slate-700"><tr><th class="p-2">الرمز</th><th class="p-2">الحساب</th><th class="p-2">إجمالي مدين</th><th class="p-2">إجمالي دائن</th><th class="p-2">الرصيد الدفتري</th></tr></thead>
                                         <tbody class="divide-y divide-slate-100">
                                             <template x-for="row in trialBalance().rows.filter(r => r.debit || r.credit || r.balance)" :key="row.accountId">
-                                                <tr><td class="p-2 font-mono" x-text="row.code"></td><td class="p-2 font-bold" x-text="row.name"></td><td class="p-2 font-mono text-emerald-700" x-text="formatMoney(row.debit)"></td><td class="p-2 font-mono text-indigo-700" x-text="formatMoney(row.credit)"></td><td class="p-2 font-mono font-bold" x-text="formatMoney(row.balance)"></td></tr>
+                                                <tr><td class="p-2 font-mono" x-text="row.code"></td><td class="p-2 font-bold" x-text="row.name"></td><td class="p-2 font-mono text-emerald-700" x-text="formatDisplaySYPOrUSD(row.debit, row.debitSYP)"></td><td class="p-2 font-mono text-indigo-700" x-text="formatDisplaySYPOrUSD(row.credit, row.creditSYP)"></td><td class="p-2 font-mono font-bold" x-text="formatDisplaySYPOrUSD(row.balance, row.balanceSYP)"></td></tr>
                                             </template>
                                             <tr x-show="trialBalance().rows.every(r => !r.debit && !r.credit && !r.balance)"><td colspan="5" class="p-3 text-center text-slate-500">لا توجد حركات محاسبية مرحلة بعد.</td></tr>
                                         </tbody>
-                                        <tfoot class="bg-blue-50 font-extrabold"><tr><td colspan="2" class="p-2">الإجمالي</td><td class="p-2 font-mono" x-text="formatMoney(trialBalance().debitTotal)"></td><td class="p-2 font-mono" x-text="formatMoney(trialBalance().creditTotal)"></td><td class="p-2 font-mono" x-text="formatMoney(trialBalance().difference)"></td></tr></tfoot>
+                                        <tfoot class="bg-blue-50 font-extrabold"><tr><td colspan="2" class="p-2">الإجمالي</td><td class="p-2 font-mono" x-text="formatDisplaySYPOrUSD(trialBalance().debitTotal, trialBalance().debitTotalSYP)"></td><td class="p-2 font-mono" x-text="formatDisplaySYPOrUSD(trialBalance().creditTotal, trialBalance().creditTotalSYP)"></td><td class="p-2 font-mono" x-text="formatDisplaySYPOrUSD(trialBalance().difference, trialBalance().differenceSYP)"></td></tr></tfoot>
                                     </table>
                                 </div>
                                 <div x-show="ledgerIntegrityReport().unbalancedSourceCount > 0" class="rounded border border-amber-300 bg-amber-50 p-2 text-[11px] text-amber-900">
@@ -4467,8 +4467,8 @@
                                         <td class="p-2 text-indigo-800 font-semibold" x-text="mv.salesRep || '-'"></td>
                                         <td class="p-2 text-center font-bold text-emerald-700" x-text="mv.inQty > 0 ? mv.inQty : '-'"></td>
                                         <td class="p-2 text-center font-bold text-red-600" x-text="mv.outQty > 0 ? mv.outQty : '-'"></td>
-                                        <td class="p-2 text-center font-semibold text-slate-800" x-text="mv.unitPriceUSD !== null && mv.unitPriceUSD !== undefined ? formatMoney(mv.unitPriceUSD) : '-'"></td>
-                                        <td class="p-2 text-center font-semibold text-slate-800" x-text="mv.lineTotalUSD !== null && mv.lineTotalUSD !== undefined ? formatMoney(mv.lineTotalUSD) : '-'"></td>
+                                        <td class="p-2 text-center font-semibold text-slate-800" x-text="mv.unitPriceUSD !== null && mv.unitPriceUSD !== undefined ? formatDisplaySYPOrUSD(mv.unitPriceUSD, mv.unitPriceSYP) : '-'"></td>
+                                        <td class="p-2 text-center font-semibold text-slate-800" x-text="mv.lineTotalUSD !== null && mv.lineTotalUSD !== undefined ? formatDisplaySYPOrUSD(mv.lineTotalUSD, mv.lineTotalSYP) : '-'"></td>
                                         <td class="p-2 text-center font-extrabold text-indigo-900" x-text="mv.runningQty"></td>
                                     </tr>
                                 </template>
@@ -5571,16 +5571,27 @@
 
                 trialBalance() {
                     const rows = (this.accounts || []).map(acc => {
-                        const ledgerDebit = (this.ledger || []).filter(l => String(l.accountId) === String(acc.id)).reduce((n,l) => n + (Number(l.debit) || 0), 0);
-                        const ledgerCredit = (this.ledger || []).filter(l => String(l.accountId) === String(acc.id)).reduce((n,l) => n + (Number(l.credit) || 0), 0);
+                        const accLines = (this.ledger || []).filter(l => String(l.accountId) === String(acc.id));
+                        const ledgerDebit = accLines.reduce((n,l) => n + (Number(l.debit) || 0), 0);
+                        const ledgerCredit = accLines.reduce((n,l) => n + (Number(l.credit) || 0), 0);
                         const opening = Number(acc.ledgerOpeningBalanceUSD) || 0;
                         const debit = ledgerDebit + Math.max(0, opening);
                         const credit = ledgerCredit + Math.max(0, -opening);
-                        return { accountId: acc.id, code: acc.code, name: acc.name, debit, credit, ledgerDebit, ledgerCredit, openingBalance: opening, balance: (Number(acc.balance) || 0) };
+                        const ledgerDebitSYP = accLines.reduce((n, l) => n + this.resolveEntryCurrencyData(l, acc).convertedSypDebit, 0);
+                        const ledgerCreditSYP = accLines.reduce((n, l) => n + this.resolveEntryCurrencyData(l, acc).convertedSypCredit, 0);
+                        const opSYP = Number.isFinite(Number(acc.ledgerOpeningBalanceSYP))
+                            ? Number(acc.ledgerOpeningBalanceSYP)
+                            : (Math.abs(opening) < 0.0000001 ? 0 : Math.round(opening * (Number(acc.openingExchangeRate) > 0 ? Number(acc.openingExchangeRate) : (Number(this.exchangeRate) || 1))));
+                        const debitSYP = ledgerDebitSYP + Math.max(0, opSYP);
+                        const creditSYP = ledgerCreditSYP + Math.max(0, -opSYP);
+                        const balanceSYP = this.getAccountBalanceSYP(acc);
+                        return { accountId: acc.id, code: acc.code, name: acc.name, debit, credit, debitSYP, creditSYP, ledgerDebit, ledgerCredit, openingBalance: opening, balance: (Number(acc.balance) || 0), balanceSYP };
                     });
                     const debitTotal = rows.reduce((n,r) => n + r.debit, 0);
                     const creditTotal = rows.reduce((n,r) => n + r.credit, 0);
-                    return { rows, debitTotal, creditTotal, difference: debitTotal - creditTotal };
+                    const debitTotalSYP = rows.reduce((n,r) => n + r.debitSYP, 0);
+                    const creditTotalSYP = rows.reduce((n,r) => n + r.creditSYP, 0);
+                    return { rows, debitTotal, creditTotal, difference: debitTotal - creditTotal, debitTotalSYP, creditTotalSYP, differenceSYP: debitTotalSYP - creditTotalSYP };
                 },
 
                 postInvoiceDoubleEntry({ invoice, party, items, subtotalUSD, discountUSD, taxUSD, totalUSD, date, currency, rate }) {
@@ -10224,6 +10235,9 @@
                             const storedLineTotal = it.lineTotalUSD ?? it.netUSD;
                             const lineTotalUSD = storedLineTotal !== undefined && storedLineTotal !== null
                                 ? Number(storedLineTotal) : (unitPriceUSD !== null ? unitPriceUSD * q : null);
+                            const invRate = Number(inv.exchangeRate) > 0 ? Number(inv.exchangeRate) : (Number(this.exchangeRate) || 1);
+                            const unitPriceSYP = unitPriceUSD !== null ? Math.round(unitPriceUSD * invRate) : null;
+                            const lineTotalSYP = lineTotalUSD !== null ? Math.round(lineTotalUSD * invRate) : null;
                             allEvents.push({
                                 key: `inv_${inv.id}_${itemIndex}`,
                                 invoiceId: inv.id,
@@ -10237,7 +10251,9 @@
                                 inQty: isIn ? q : 0,
                                 outQty: isIn ? 0 : q,
                                 unitPriceUSD,
-                                lineTotalUSD
+                                lineTotalUSD,
+                                unitPriceSYP,
+                                lineTotalSYP
                             });
                         });
                     });
