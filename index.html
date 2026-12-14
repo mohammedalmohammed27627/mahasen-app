@@ -396,7 +396,7 @@
                         <button type="submit" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-2.5 rounded-lg shadow transition text-sm">
                             دخول النظام المحاسبي
                         </button>
-                        <button type="button" x-show="false" @click="loginWithBiometric()"
+                        <button type="button" x-show="hasBiometric(loginEmail)" @click="loginWithBiometric()"
                                 class="w-full bg-slate-800 hover:bg-slate-900 text-amber-300 font-bold py-2.5 rounded-lg shadow transition text-sm flex items-center justify-center gap-2">
                             <i class="fa-solid fa-fingerprint text-lg"></i>
                             <span>الدخول ببصمة الإصبع</span>
@@ -1987,17 +1987,20 @@
                                             <input type="password" x-model="pwForm.confirm" minlength="12" autocomplete="new-password" placeholder="أعد إدخال كلمة المرور" class="w-full border border-slate-300 rounded p-2 bg-white">
                                         </div>
                                     </div>
-                                    <div x-show="false" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                                    <div x-show="accessMode !== 'guest'" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
                                         <div class="text-slate-700 font-bold flex items-center gap-1.5">
                                             <i class="fa-solid fa-fingerprint text-indigo-700"></i>
                                             <span>الدخول السريع ببصمة الإصبع (على هذا الجهاز):</span>
                                             <span class="px-2 py-0.5 rounded text-[10px]" :class="hasBiometric(currentUser) ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'" x-text="hasBiometric(currentUser) ? 'مفعّلة' : 'غير مفعّلة'"></span>
                                         </div>
                                         <div class="flex gap-2">
-                                            <button type="button" @click="notify('تم إيقاف الدخول بالبصمة مؤقتاً حتى ربطه بخادم يتحقق من WebAuthn بشكل صحيح.', 'error')" class="px-3 py-1.5 bg-slate-500 text-white rounded font-bold text-xs" disabled>
-                                                <span>متوقف حتى ربط التحقق بالخادم</span>
+                                            <button type="button" x-show="!hasBiometric(currentUser)" @click="enableBiometricLogin()" class="px-3 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded font-bold text-xs flex items-center gap-1">
+                                                <i class="fa-solid fa-fingerprint"></i>
+                                                <span>تفعيل البصمة</span>
                                             </button>
-
+                                            <button type="button" x-show="hasBiometric(currentUser)" @click="disableBiometricLogin()" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded font-bold text-xs">
+                                                إلغاء البصمة
+                                            </button>
                                         </div>
                                     </div>
                                     <div x-show="accessMode !== 'guest'" class="flex flex-wrap items-center gap-3 pt-1 border-t border-slate-200">
@@ -4992,8 +4995,14 @@
                         }
                     } catch (_) {}
                     const savedUser = localStorage.getItem('mahasen_current_user');
-                    if (savedUser) this.loginEmail = savedUser;
-                    // لا يتم تسجيل الدخول تلقائياً؛ يلزم إدخال كلمة المرور في كل جلسة جديدة.
+                    if (savedUser) {
+                        const email = savedUser.trim().toLowerCase();
+                        this.loginEmail = email;
+                        if (localStorage.getItem(`mahasen_pw_${email}`) || localStorage.getItem(`mahasen_guest_pw_${email}`)) {
+                            const savedMode = localStorage.getItem(`mahasen_mode_${email}`) || 'admin';
+                            this.openUserSession(email, savedMode, true);
+                        }
+                    }
                     if (Array.isArray(this.invoiceSettings.columnOrder) && !this.invoiceSettings.columnOrder.includes('unit')) {
                         const mIdx = this.invoiceSettings.columnOrder.indexOf('material');
                         this.invoiceSettings.columnOrder.splice(mIdx !== -1 ? mIdx + 1 : 2, 0, 'unit');
@@ -5949,7 +5958,34 @@
                 },
 
                 async enableBiometricLogin() {
-                    this.notify('تفعيل البصمة غير متاح قبل إعداد خادم يتحقق من WebAuthn بشكل صحيح.', 'error');
+                    if (this.guardWriteAction()) return;
+                    if (!window.PublicKeyCredential || !navigator.credentials) {
+                        this.notify('المتصفح أو الجهاز الحالي لا يدعم الدخول بالبصمة (WebAuthn). تأكد من فتح النظام عبر HTTPS أو localhost.', 'error');
+                        return;
+                    }
+                    try {
+                        const challenge = crypto.getRandomValues(new Uint8Array(32));
+                        const userId = new TextEncoder().encode(this.currentUser || 'user');
+                        const cred = await navigator.credentials.create({
+                            publicKey: {
+                                challenge,
+                                rp: { name: 'نظام محاسن المحاسبي' },
+                                user: { id: userId, name: this.currentUser, displayName: this.currentUser },
+                                pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+                                authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+                                timeout: 60000
+                            }
+                        });
+                        if (!cred || !cred.rawId) throw new Error('لم يتم استلام معرف البصمة.');
+                        localStorage.setItem(`mahasen_bio_${this.currentUser}`, JSON.stringify({
+                            credId: this.bufToB64Url(cred.rawId),
+                            mode: this.accessMode || 'admin',
+                            createdAt: Date.now()
+                        }));
+                        this.notify('تم تفعيل الدخول السريع ببصمة الإصبع على هذا الجهاز بنجاح.');
+                    } catch (e) {
+                        this.notify('تعذر تفعيل البصمة: ' + (e && e.message ? e.message : 'تم إلغاء العملية أو غير مدعومة على هذا الرابط.'), 'error');
+                    }
                 },
 
                 disableBiometricLogin() {
@@ -5959,8 +5995,39 @@
                 },
 
                 async loginWithBiometric() {
-                    // لا يمكن اعتماد WebAuthn بأمان دون تحقق خادمي من challenge والتوقيع.
-                    this.notify('الدخول بالبصمة متوقف مؤقتاً؛ يلزم ربطه بخادم مصادقة قبل تفعيله.', 'error');
+                    const email = (this.loginEmail || '').trim().toLowerCase();
+                    if (!email) {
+                        this.notify('يرجى إدخال البريد الإلكتروني أولاً.', 'error');
+                        return;
+                    }
+                    const rawBio = localStorage.getItem(`mahasen_bio_${email}`);
+                    if (!rawBio) {
+                        this.notify('البصمة غير مفعّلة لهذا الحساب على هذا الجهاز.', 'error');
+                        return;
+                    }
+                    if (!window.PublicKeyCredential || !navigator.credentials) {
+                        this.notify('المتصفح أو الجهاز لا يدعم التحقق بالبصمة (WebAuthn).', 'error');
+                        return;
+                    }
+                    try {
+                        const bio = JSON.parse(rawBio);
+                        const challenge = crypto.getRandomValues(new Uint8Array(32));
+                        const assertion = await navigator.credentials.get({
+                            publicKey: {
+                                challenge,
+                                allowCredentials: [{ id: this.b64UrlToBuf(bio.credId), type: 'public-key' }],
+                                userVerification: 'required',
+                                timeout: 60000
+                            }
+                        });
+                        if (!assertion) throw new Error('فشل التحقق من البصمة.');
+                        const mode = bio.mode || localStorage.getItem(`mahasen_mode_${email}`) || 'admin';
+                        if (this.openUserSession(email, mode)) {
+                            this.notify(`تم الدخول بالبصمة بنجاح: ${email}`);
+                        }
+                    } catch (e) {
+                        this.notify('تعذر تسجيل الدخول بالبصمة: ' + (e && e.message ? e.message : 'لم يتم التحقق.'), 'error');
+                    }
                 },
 
                 async registerAccount() {
@@ -6067,8 +6134,13 @@
                         this.notify(e.message || 'تعذر التحقق من كلمة المرور.', 'error');
                         return;
                     }
-                    localStorage.setItem(`mahasen_mode_${email}`, mode);
+                    if (this.openUserSession(email, mode)) {
+                        this.notify(`مرحباً بك في حساب: ${this.currentUser}`);
+                    }
+                },
 
+                openUserSession(email, mode = 'admin', silent = false) {
+                    localStorage.setItem(`mahasen_mode_${email}`, mode);
                     this.accessMode = mode;
                     this.currentUser = email;
                     this.userRole = mode === 'guest' ? 'sales' : (localStorage.getItem(`mahasen_role_${email}`) || 'admin');
@@ -6087,8 +6159,8 @@
                         this.isLoggedIn = false;
                         this.currentUser = null;
                         localStorage.removeItem('mahasen_current_user');
-                        this.notify('تعذر تحميل قائمة السنوات؛ لم يتم فتح الحساب. ' + (err && err.message ? err.message : ''), 'error');
-                        return;
+                        if (!silent) this.notify('تعذر تحميل قائمة السنوات؛ لم يتم فتح الحساب. ' + (err && err.message ? err.message : ''), 'error');
+                        return false;
                     }
                     this.fiscalYear = this.availableYears[this.availableYears.length - 1];
                     this.isLoggedIn = true;
@@ -6096,9 +6168,9 @@
                         this.isLoggedIn = false;
                         this.currentUser = null;
                         localStorage.removeItem('mahasen_current_user');
-                        return;
+                        return false;
                     }
-                    this.notify(`مرحباً بك في حساب: ${this.currentUser}`);
+                    return true;
                 },
 
                 async updateAccountPassword() {
