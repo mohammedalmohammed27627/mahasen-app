@@ -267,8 +267,9 @@
                     </button>
                 </div>
                 <div x-show="forgotModal.step === 2" class="space-y-3 border-t border-slate-200 pt-3">
-                    <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 p-2.5 rounded font-bold">
-                        تم إرسال رمز من 6 أرقام إلى بريدك الإلكتروني (صالح لمدة 15 دقيقة).
+                    <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 p-2.5 rounded font-bold space-y-1">
+                        <div>تم إرسال رمز من 6 أرقام إلى: <span class="underline" x-text="forgotModal.email"></span> (صالح لمدة 15 دقيقة).</div>
+                        <div class="text-[11px] font-normal text-emerald-900">ملاحظة: إذا كان الإرسال إلى نفس إيميل صاحب السكربت، فقد تجد الرسالة في <strong>المرسل (Sent)</strong> أو <strong>كل البريد (All Mail)</strong> أو <strong>الرسائل غير المرغوب فيها (Spam)</strong>.</div>
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">رمز التحقق (6 أرقام)</label>
@@ -987,11 +988,11 @@
                                 <div class="grid grid-cols-1 md:grid-cols-4 gap-4 pt-4 border-t border-slate-200">
                                     <div class="bg-slate-50 p-3 rounded border border-slate-200">
                                         <div class="text-xs text-slate-500">إجمالي المبيعات</div>
-                                        <div class="text-lg font-extrabold text-emerald-700" x-text="formatMoney(sumInvoices('sale'))"></div>
+                                        <div class="text-lg font-extrabold text-emerald-700" x-text="formatDisplaySYPOrUSD(sumInvoices('sale'), sumInvoicesSYP('sale'))"></div>
                                     </div>
                                     <div class="bg-slate-50 p-3 rounded border border-slate-200">
                                         <div class="text-xs text-slate-500">إجمالي المشتريات</div>
-                                        <div class="text-lg font-extrabold text-blue-800" x-text="formatMoney(sumInvoices('purchase'))"></div>
+                                        <div class="text-lg font-extrabold text-blue-800" x-text="formatDisplaySYPOrUSD(sumInvoices('purchase'), sumInvoicesSYP('purchase'))"></div>
                                     </div>
                                     <div class="bg-slate-50 p-3 rounded border border-slate-200">
                                         <div class="text-xs text-slate-500">قيمة المخزون الحالي (جرد مستمر)</div>
@@ -1046,7 +1047,7 @@
                                             <li @click="openSavedInvoiceById(o.id)" class="flex flex-wrap justify-between items-center gap-2 bg-white px-2.5 py-1.5 rounded border border-purple-100 hover:bg-purple-100/50 cursor-pointer transition">
                                                 <span class="font-bold text-slate-800" x-text="'#' + o.docNo + ' - ' + o.partyName + ' (' + o.date + ')'"></span>
                                                 <div class="flex items-center gap-2">
-                                                    <span class="font-bold text-blue-950" x-text="formatMoney(o.totalUSD)"></span>
+                                                    <span class="font-bold text-blue-950" x-text="formatSavedInvoiceTotal(o)"></span>
                                                     <span class="font-mono font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-800" x-text="o.daysOverdue === 0 ? 'مستحقة اليوم' : ('متأخرة ' + o.daysOverdue + ' يوم')"></span>
                                                 </div>
                                             </li>
@@ -2491,7 +2492,7 @@
                                         <div class="border border-slate-300 rounded-lg overflow-hidden">
                                             <div class="bg-emerald-800 text-white px-4 py-2.5 font-bold flex justify-between items-center">
                                                 <span>ذمم الزبائن المدينة (مستحقة لنا)</span>
-                                                <span class="font-mono" x-text="formatMoney(debtReport().totalReceivables)"></span>
+                                                <span class="font-mono" x-text="formatDisplaySYPOrUSD(debtReport().totalReceivables, debtReport().totalReceivablesSYP)"></span>
                                             </div>
                                             <table class="w-full text-right">
                                                 <thead class="bg-slate-100 border-b font-bold">
@@ -2524,7 +2525,7 @@
                                         <div class="border border-slate-300 rounded-lg overflow-hidden">
                                             <div class="bg-rose-800 text-white px-4 py-2.5 font-bold flex justify-between items-center">
                                                 <span>ذمم الموردين الدائنة (مستحقة علينا)</span>
-                                                <span class="font-mono" x-text="formatMoney(debtReport().totalPayables)"></span>
+                                                <span class="font-mono" x-text="formatDisplaySYPOrUSD(debtReport().totalPayables, debtReport().totalPayablesSYP)"></span>
                                             </div>
                                             <table class="w-full text-right">
                                                 <thead class="bg-slate-100 border-b font-bold">
@@ -2863,15 +2864,15 @@
                                     </div>
                                     <div class="bg-emerald-50 border border-emerald-200 rounded p-3">
                                         <div class="text-slate-600 font-bold">إجمالي أرصدة الزبائن (لنا)</div>
-                                        <div class="text-lg font-extrabold text-emerald-800" x-text="formatMoney(partyBalanceSummary().customersTotal)"></div>
+                                        <div class="text-lg font-extrabold text-emerald-800" x-text="formatDisplaySYPOrUSD(partyBalanceSummary().customersTotal, partyBalanceSummary().customersTotalSYP)"></div>
                                     </div>
                                     <div class="bg-rose-50 border border-rose-200 rounded p-3">
                                         <div class="text-slate-600 font-bold">إجمالي أرصدة الموردين (علينا)</div>
-                                        <div class="text-lg font-extrabold text-rose-800" x-text="formatMoney(partyBalanceSummary().suppliersTotal)"></div>
+                                        <div class="text-lg font-extrabold text-rose-800" x-text="formatDisplaySYPOrUSD(partyBalanceSummary().suppliersTotal, partyBalanceSummary().suppliersTotalSYP)"></div>
                                     </div>
                                     <div class="bg-amber-50 border border-amber-200 rounded p-3">
                                         <div class="text-slate-600 font-bold">صافي الأرصدة</div>
-                                        <div class="text-lg font-extrabold text-amber-900" x-text="formatMoney(partyBalanceSummary().netTotal)"></div>
+                                        <div class="text-lg font-extrabold text-amber-900" x-text="formatDisplaySYPOrUSD(partyBalanceSummary().netTotal, partyBalanceSummary().netTotalSYP)"></div>
                                     </div>
                                 </div>
 
@@ -4006,7 +4007,7 @@
                                     <div class="text-[11px] font-bold text-slate-500">الرصيد السابق</div>
                                     <div class="font-mono font-extrabold text-sm mt-0.5"
                                          :class="invoicePrevBalanceUSD() >= 0 ? 'text-slate-800' : 'text-rose-700'"
-                                         x-text="formatInvoiceBalanceWithSide(invoicePrevBalanceUSD())"></div>
+                                         x-text="formatInvoiceBalanceWithSide(invoicePrevBalanceUSD(), invoicePrevBalanceSYP())"></div>
                                 </div>
                                 <div class="bg-white border border-blue-200 rounded p-2">
                                     <div class="text-[11px] font-bold text-blue-700">قيمة الفاتورة</div>
@@ -4017,7 +4018,7 @@
                                     <div class="text-[11px] font-bold text-emerald-700">الرصيد الحالي</div>
                                     <div class="font-mono font-extrabold text-sm mt-0.5"
                                          :class="invoiceCurrentBalanceUSD() >= 0 ? 'text-emerald-800' : 'text-rose-700'"
-                                         x-text="formatInvoiceBalanceWithSide(invoiceCurrentBalanceUSD())"></div>
+                                         x-text="formatInvoiceBalanceWithSide(invoiceCurrentBalanceUSD(), invoiceCurrentBalanceSYP())"></div>
                                 </div>
                             </div>
                         </template>
@@ -4537,7 +4538,7 @@
                                 </div>
                                 <div class="flex justify-between items-center px-3 py-2.5 bg-emerald-50 border-b border-slate-200">
                                     <span class="font-extrabold text-emerald-950">قيمة السند:</span>
-                                    <span class="font-extrabold text-base text-emerald-800" x-text="formatMoney(voucherReceiptModal.voucher.amountUSD)"></span>
+                                    <span class="font-extrabold text-base text-emerald-800" x-text="formatSavedVoucherAmount(voucherReceiptModal.voucher)"></span>
                                 </div>
                                 <div class="flex justify-between items-center px-3 py-2.5 bg-blue-50">
                                     <span class="font-extrabold text-blue-950">الرصيد الحالي (بعد السند):</span>
@@ -5384,6 +5385,23 @@
                         const expectedPosting = !(this.accounts || []).some(child => String(child.parentAccountId || '') === String(acc.id));
                         if (acc.isPostingAccount !== expectedPosting) { acc.isPostingAccount = expectedPosting; changed = true; }
                         if (!Number.isFinite(Number(acc.balance))) { acc.balance = 0; changed = true; }
+                    });
+                    (this.ledger || []).forEach(entry => {
+                        if (!(Number(entry.exchangeRate) > 0)) {
+                            let srcRate = 0;
+                            if (entry.sourceType === 'invoice' && entry.sourceId) {
+                                const inv = (this.invoices || []).find(i => String(i.id) === String(entry.sourceId));
+                                if (inv && Number(inv.exchangeRate) > 0) srcRate = Number(inv.exchangeRate);
+                            } else if (entry.sourceType === 'voucher' && entry.sourceId) {
+                                const v = (this.vouchers || []).find(x => String(x.id) === String(entry.sourceId));
+                                if (v && Number(v.exchangeRate) > 0) srcRate = Number(v.exchangeRate);
+                            } else if (entry.sourceType === 'journal' && entry.sourceId) {
+                                const j = (this.journalEntries || []).find(x => String(x.id) === String(entry.sourceId));
+                                if (j && Number(j.exchangeRate) > 0) srcRate = Number(j.exchangeRate);
+                            }
+                            entry.exchangeRate = srcRate > 0 ? srcRate : (Number(this.exchangeRate) > 0 ? Number(this.exchangeRate) : 14350);
+                            changed = true;
+                        }
                     });
                     if (this.rebuildAccountBalancesFromLedger()) changed = true;
                     if (changed) this.saveState();
@@ -6465,6 +6483,23 @@
                     return bal;
                 },
 
+                invoicePrevBalanceSYP() {
+                    const party = this.accounts.find(a => a.id === this.currentInvoice.partyId);
+                    if (!party) return 0;
+                    const balSYP = this.getAccountBalanceSYP(party);
+                    if (this.viewingInvoiceIndex !== -1 && this.invoices[this.viewingInvoiceIndex]) {
+                        const oldInv = this.invoices[this.viewingInvoiceIndex];
+                        const oldDeltaSYP = (this.ledger || [])
+                            .filter(l => l.sourceType === 'invoice' && l.sourceId === oldInv.id && l.accountId === party.id)
+                            .reduce((s, l) => {
+                                const cData = this.resolveEntryCurrencyData(l, party);
+                                return s + (cData.convertedSypDebit - cData.convertedSypCredit);
+                            }, 0);
+                        return balSYP - oldDeltaSYP;
+                    }
+                    return balSYP;
+                },
+
                 invoiceCurrentBalanceUSD() {
                     const prev = this.invoicePrevBalanceUSD();
                     if (this.currentInvoice.paymentAccountId !== 'credit') return prev;
@@ -6474,6 +6509,18 @@
                     const invTotalUSD = invCurr === 'SYP' ? (invTotalRaw / rate) : invTotalRaw;
                     const t = this.currentInvoice.type;
                     const delta = (t === 'sale' || t === 'purchase_return') ? invTotalUSD : -invTotalUSD;
+                    return prev + delta;
+                },
+
+                invoiceCurrentBalanceSYP() {
+                    const prev = this.invoicePrevBalanceSYP();
+                    if (this.currentInvoice.paymentAccountId !== 'credit') return prev;
+                    const invCurr = this.currentInvoice.currency || 'USD';
+                    const rate = Number(this.currentInvoice && this.currentInvoice.exchangeRate) || Number(this.exchangeRate) || 1;
+                    const invTotalRaw = this.invoiceTotalInCurrency();
+                    const invTotalSYP = invCurr === 'SYP' ? Math.round(invTotalRaw) : Math.round(invTotalRaw * rate);
+                    const t = this.currentInvoice.type;
+                    const delta = (t === 'sale' || t === 'purchase_return') ? invTotalSYP : -invTotalSYP;
                     return prev + delta;
                 },
 
@@ -6501,6 +6548,13 @@
                         return Math.round(val * this.exchangeRate).toLocaleString() + ' ل.س';
                     }
                     return val.toFixed(2) + ' $';
+                },
+
+                formatDisplaySYPOrUSD(usd, syp) {
+                    if (this.displayCurrency === 'SYP') {
+                        return Math.round(Number(syp || 0)).toLocaleString() + ' ل.س';
+                    }
+                    return Number(usd || 0).toFixed(2) + ' $';
                 },
 
                 formatSavedInvoiceTotal(inv) {
@@ -6601,7 +6655,13 @@
                     return this.formatAccountMoney(Math.abs(Number(usd || 0)), accOrId, sypOverride !== null && sypOverride !== undefined ? Math.abs(Number(sypOverride)) : null) + (side ? ' (' + side + ')' : '');
                 },
 
-                formatInvoiceBalanceWithSide(usd) {
+                formatInvoiceBalanceWithSide(usd, sypOverride = null) {
+                    const invCurr = this.currentInvoice.currency || 'USD';
+                    if (invCurr === 'SYP' && sypOverride !== null && sypOverride !== undefined && Number.isFinite(Number(sypOverride))) {
+                        const sypVal = Number(sypOverride);
+                        const side = this.balanceSideLabel(sypVal);
+                        return this.formatInvDigits(Math.round(Math.abs(sypVal)).toLocaleString('en-US') + ' ل.س' + (side ? ' (' + side + ')' : ''));
+                    }
                     const side = this.balanceSideLabel(usd);
                     return this.formatInvoiceBalance(Math.abs(Number(usd || 0))) + (side ? ' (' + side + ')' : '');
                 },
@@ -9445,13 +9505,21 @@
 
                 resolveEntryCurrencyData(entry, acc) {
                     let invoice = null;
+                    let srcRate = 0;
                     if (entry && entry.sourceType === 'invoice' && entry.sourceId) {
                         invoice = this.invoices.find(i => String(i.id) === String(entry.sourceId));
+                        if (invoice && Number(invoice.exchangeRate) > 0) srcRate = Number(invoice.exchangeRate);
+                    } else if (entry && entry.sourceType === 'voucher' && entry.sourceId) {
+                        const voucher = (this.vouchers || []).find(v => String(v.id) === String(entry.sourceId));
+                        if (voucher && Number(voucher.exchangeRate) > 0) srcRate = Number(voucher.exchangeRate);
+                    } else if (entry && entry.sourceType === 'journal' && entry.sourceId) {
+                        const journal = (this.journalEntries || []).find(j => String(j.id) === String(entry.sourceId));
+                        if (journal && Number(journal.exchangeRate) > 0) srcRate = Number(journal.exchangeRate);
                     }
                     let curr = entry.origCurrency || (invoice && invoice.currency) || (acc && acc.currency) || 'USD';
                     const historicalRate = Number(entry.exchangeRate) > 0
                         ? Number(entry.exchangeRate)
-                        : (invoice && Number(invoice.exchangeRate) > 0 ? Number(invoice.exchangeRate) : (Number(this.exchangeRate) > 0 ? Number(this.exchangeRate) : 1));
+                        : (srcRate > 0 ? srcRate : (Number(this.exchangeRate) > 0 ? Number(this.exchangeRate) : 1));
                     const debUSD = Number(entry.debit) || 0;
                     const credUSD = Number(entry.credit) || 0;
                     if (curr === 'SYP') {
@@ -9642,6 +9710,14 @@
 
                 sumInvoices(type) {
                     return this.invoices.filter(i => i.type === type).reduce((s, i) => s + i.totalUSD, 0);
+                },
+
+                sumInvoicesSYP(type) {
+                    return this.invoices.filter(i => i.type === type).reduce((s, i) => {
+                        if (i.currency === 'SYP' && Number.isFinite(Number(i.totalOriginal))) return s + Number(i.totalOriginal);
+                        const r = Number(i.exchangeRate) > 0 ? Number(i.exchangeRate) : (Number(this.exchangeRate) || 1);
+                        return s + Math.round((Number(i.totalUSD) || 0) * r);
+                    }, 0);
                 },
 
                 addNewMaterialCategoryPrompt() {
@@ -10518,10 +10594,19 @@
                     const suppliersTotal = rows
                         .filter(a => String(a.category || '').includes('الموردون'))
                         .reduce((s, a) => s + Math.max(0, -(Number(a.balance) || 0)), 0);
+                    const customersTotalSYP = rows
+                        .filter(a => String(a.category || '').includes('الزبائن'))
+                        .reduce((s, a) => s + Math.max(0, this.getAccountBalanceSYP(a)), 0);
+                    const suppliersTotalSYP = rows
+                        .filter(a => String(a.category || '').includes('الموردون'))
+                        .reduce((s, a) => s + Math.max(0, -this.getAccountBalanceSYP(a)), 0);
                     return {
                         customersTotal,
                         suppliersTotal,
-                        netTotal: customersTotal - suppliersTotal
+                        netTotal: customersTotal - suppliersTotal,
+                        customersTotalSYP,
+                        suppliersTotalSYP,
+                        netTotalSYP: customersTotalSYP - suppliersTotalSYP
                     };
                 },
 
@@ -10565,7 +10650,9 @@
                         customers,
                         suppliers,
                         totalReceivables: customers.reduce((s, a) => s + a.balance, 0),
-                        totalPayables: suppliers.reduce((s, a) => s + Math.abs(a.balance), 0)
+                        totalPayables: suppliers.reduce((s, a) => s + Math.abs(a.balance), 0),
+                        totalReceivablesSYP: customers.reduce((s, a) => s + Math.max(0, this.getAccountBalanceSYP(a)), 0),
+                        totalPayablesSYP: suppliers.reduce((s, a) => s + Math.max(0, -this.getAccountBalanceSYP(a)), 0)
                     };
                 },
 
