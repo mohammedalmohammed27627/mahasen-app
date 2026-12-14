@@ -398,11 +398,12 @@
                         <button type="submit" class="w-full bg-blue-900 hover:bg-blue-800 text-white font-bold py-2.5 rounded-lg shadow transition text-sm">
                             دخول النظام المحاسبي
                         </button>
-                        <button type="button" x-show="hasBiometric(loginEmail)" @click="loginWithBiometric()"
+                        <button type="button" @click="loginWithBiometric()"
                                 class="w-full bg-slate-800 hover:bg-slate-900 text-amber-300 font-bold py-2.5 rounded-lg shadow transition text-sm flex items-center justify-center gap-2">
                             <i class="fa-solid fa-fingerprint text-lg"></i>
                             <span>الدخول ببصمة الإصبع</span>
                         </button>
+                        <p class="text-[11px] text-slate-500 text-center">أدخل البريد الإلكتروني أولاً. إذا كانت البصمة مفعّلة لهذا الحساب على هذا الجهاز، يمكنك استخدامها للدخول.</p>
                     </form>
                 </div>
 
@@ -1135,10 +1136,10 @@
                                     <div class="rounded border border-slate-200 bg-slate-50 p-2"><div class="text-slate-500">عدد الحسابات</div><strong class="text-blue-950" x-text="accountIntegrityReport().totalAccounts"></strong></div>
                                     <div class="rounded border border-slate-200 bg-slate-50 p-2"><div class="text-slate-500">أكواد مكررة</div><strong :class="accountIntegrityReport().duplicateCodes.length ? 'text-red-700' : 'text-emerald-700'" x-text="accountIntegrityReport().duplicateCodes.length"></strong></div>
                                     <div class="rounded border border-slate-200 bg-slate-50 p-2"><div class="text-slate-500">مصادر قيود غير متوازنة</div><strong :class="ledgerIntegrityReport().unbalancedSourceCount ? 'text-amber-700' : 'text-emerald-700'" x-text="ledgerIntegrityReport().unbalancedSourceCount"></strong></div>
-                                    <div class="rounded border border-slate-200 bg-slate-50 p-2"><div class="text-slate-500">فرق إجمالي اليومية ($)</div><strong :class="Math.abs(ledgerIntegrityReport().difference) > 0.000001 ? 'text-red-700' : 'text-emerald-700'" x-text="formatMoney(ledgerIntegrityReport().difference)"></strong></div>
-                                    <div class="rounded border border-slate-200 bg-slate-50 p-2"><div class="text-slate-500">ميزان المراجعة — مدين ($)</div><strong class="text-blue-950" x-text="formatMoney(trialBalance().debitTotal)"></strong></div>
-                                    <div class="rounded border border-slate-200 bg-slate-50 p-2"><div class="text-slate-500">ميزان المراجعة — دائن ($)</div><strong class="text-blue-950" x-text="formatDisplaySYPOrUSD(trialBalance().creditTotal, trialBalance().creditTotalSYP)"></strong></div>
-                                    <div class="rounded border border-slate-200 bg-slate-50 p-2"><div class="text-slate-500">فرق ميزان المراجعة ($)</div><strong :class="Math.abs(trialBalance().difference) > 0.000001 ? 'text-red-700' : 'text-emerald-700'" x-text="formatDisplaySYPOrUSD(trialBalance().difference, trialBalance().differenceSYP)"></strong></div>
+                                    <div class="rounded border border-slate-200 bg-slate-50 p-2"><div class="text-slate-500">فرق إجمالي اليومية (ل.س)</div><strong :class="Math.abs(ledgerIntegrityReport().differenceSYP) > 1 ? 'text-red-700' : 'text-emerald-700'" x-text="Math.round(ledgerIntegrityReport().differenceSYP).toLocaleString('en-US') + ' ل.س'"></strong></div>
+                                    <div class="rounded border border-slate-200 bg-slate-50 p-2"><div class="text-slate-500">ميزان المراجعة — مدين (ل.س)</div><strong class="text-blue-950" x-text="Math.round(trialBalance().debitTotalSYP).toLocaleString('en-US') + ' ل.س'"></strong></div>
+                                    <div class="rounded border border-slate-200 bg-slate-50 p-2"><div class="text-slate-500">ميزان المراجعة — دائن (ل.س)</div><strong class="text-blue-950" x-text="Math.round(trialBalance().creditTotalSYP).toLocaleString('en-US') + ' ل.س'"></strong></div>
+                                    <div class="rounded border border-slate-200 bg-slate-50 p-2"><div class="text-slate-500">فرق ميزان المراجعة (ل.س)</div><strong :class="Math.abs(trialBalance().differenceSYP) > 1 ? 'text-red-700' : 'text-emerald-700'" x-text="Math.round(trialBalance().differenceSYP).toLocaleString('en-US') + ' ل.س'"></strong></div>
                                 </div>
                                 <div class="flex justify-end">
                                     <button type="button" @click="showTrialBalance = !showTrialBalance" class="px-3 py-1.5 rounded border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-900 text-[11px] font-bold">
@@ -1462,8 +1463,9 @@
                                                 </div>
                                             </div>
                                             <div>
-                                                <label class="block font-bold mb-1">المبلغ بالدولار ($)</label>
-                                                <input type="text" inputmode="decimal" :value="newVoucher.amountUSD" @input="onDecimalInput($event, newVoucher, 'amountUSD')" @blur="onDecimalBlur($event, newVoucher, 'amountUSD')" class="w-full border border-slate-300 rounded p-2 bg-white">
+                                                <label class="block font-bold mb-1" x-text="accounts.find(a => String(a.id) === String(newVoucher.cashAccountId))?.currency === 'SYP' ? 'المبلغ النقدي بالليرة السورية' : 'المبلغ النقدي بالدولار الأمريكي'"></label>
+                                                <p class="text-[11px] text-slate-500 mb-1">أدخل المبلغ الفعلي الذي استلمه/دفعه الصندوق. عند اختيار صندوق الليرة أدخل الليرات مباشرة؛ يحسب النظام معادل الدولار وسعر الصرف تلقائياً.</p>
+                                                <input type="text" inputmode="decimal" :value="newVoucher.amountEntered" @input="onDecimalInput($event, newVoucher, 'amountEntered')" @blur="onDecimalBlur($event, newVoucher, 'amountEntered')" class="w-full border border-slate-300 rounded p-2 bg-white">
                                             </div>
                                             <div>
                                                 <label class="block font-bold mb-1">تاريخ السند</label>
@@ -2729,6 +2731,7 @@
                                         </div>
                                     </div>
                                     <div class="flex flex-wrap items-center gap-2">
+                                        <button type="button" x-show="!isReadOnly()" @click="runForeignCurrencyRevaluation()" class="bg-violet-700 hover:bg-violet-800 text-white px-3 py-1.5 rounded font-bold flex items-center gap-1.5">إعادة تقييم الذمم الأجنبية</button>
                                         <button type="button" x-show="hasPendingInventoryAdjustments() && !isReadOnly()" @click="applyInventoryCountAdjustments()" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded font-bold flex items-center gap-1.5 shadow">
                                             <i class="fa-solid fa-check-double"></i> اعتماد تسوية الجرد الفعلي
                                         </button>
@@ -2755,8 +2758,12 @@
                                         <div class="text-lg font-extrabold text-indigo-900" x-text="inventoryCountSummary().totalQty"></div>
                                     </div>
                                     <div class="bg-emerald-50 border border-emerald-200 rounded p-3">
-                                        <div class="text-slate-600 font-bold">قيمة المخزون (بالتكلفة)</div>
+                                        <div class="text-slate-600 font-bold">قيمة المخزون (الأقل من التكلفة وNRV)</div>
                                         <div class="text-lg font-extrabold text-emerald-800" x-text="formatMoney(inventoryCountSummary().totalValueUSD)"></div>
+                                    </div>
+                                    <div class="bg-rose-50 border border-rose-200 rounded p-3">
+                                        <div class="text-slate-600 font-bold">انخفاض قيمة المخزون (NRV)</div>
+                                        <div class="text-lg font-extrabold text-rose-800" x-text="formatMoney(inventoryCountSummary().nrvWriteDownUSD)"></div>
                                     </div>
                                     <div class="bg-amber-50 border border-amber-200 rounded p-3">
                                         <div class="text-slate-600 font-bold">حركة الفترة (شراء / بيع)</div>
@@ -2776,7 +2783,7 @@
                                                 <th class="p-2.5 text-center">الرصيد الدفتري الحالي</th>
                                                 <th class="p-2.5 text-center">الجرد الفعلي</th>
                                                 <th class="p-2.5 text-center">الفرق</th>
-                                                <th class="p-2.5">قيمة الرصيد</th>
+                                                <th class="p-2.5">قيمة الرصيد بالتكلفة / الأقل من NRV</th>
                                             </tr>
                                         </thead>
                                         <tbody class="divide-y divide-slate-200">
@@ -2802,7 +2809,7 @@
                                                     <td class="p-2.5 text-center font-extrabold"
                                                         :class="invActualCounts[row.id] === undefined ? 'text-slate-400' : ((invActualCounts[row.id] - row.qty) === 0 ? 'text-emerald-700' : 'text-red-600')"
                                                         x-text="invActualCounts[row.id] === undefined ? '-' : (invActualCounts[row.id] - row.qty)"></td>
-                                                    <td class="p-2.5 font-mono font-bold text-slate-800" x-text="formatMoney(row.valueUSD)"></td>
+                                                    <td class="p-2.5 font-mono font-bold text-slate-800"><div x-text="formatMoney(row.valueUSD)"></div><div class="text-[10px] text-rose-700" x-show="row.nrvWriteDownUSD > 0" x-text="'بعد NRV: ' + formatMoney(row.nrvValueUSD) + ' (تخفيض ' + formatMoney(row.nrvWriteDownUSD) + ')' "></div></td>
                                                 </tr>
                                             </template>
                                             <template x-if="inventoryCountRows().length === 0">
@@ -3508,6 +3515,25 @@
                             <input type="text" inputmode="decimal" :value="newMat.baseWholesalePrice" @input="onDecimalInput($event, newMat, 'baseWholesalePrice')" @blur="onDecimalBlur($event, newMat, 'baseWholesalePrice')" class="w-full border border-slate-300 rounded p-2">
                             <div class="text-[10px] text-slate-500 mt-1" x-text="newMat.baseCurrency === 'SYP' ? ('يعادل: ' + ((Number(newMat.baseWholesalePrice)||0) / (exchangeRate||1)).toFixed(2) + ' $') : ('يعادل: ' + Math.round((Number(newMat.baseWholesalePrice)||0) * exchangeRate).toLocaleString() + ' ل.س')"></div>
                         </div>
+                    </div>
+                    <div x-show="editingMaterialId" class="rounded border border-amber-200 bg-amber-50 p-2 space-y-2">
+                        <div class="font-bold text-amber-900">بيانات المخزون الافتتاحي لطريقة المتوسط المرجح</div>
+                        <p class="text-[10px] text-amber-800">للمواد القديمة التي كان لها رصيد قبل أول فاتورة مسجلة، أدخل الكمية الافتتاحية وتكلفة الوحدة التاريخية بالدولار المكافئ. لا تخلطها مع كمية الجرد الحالية.</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block font-bold mb-1">الكمية الافتتاحية</label>
+                                <input type="text" inputmode="decimal" :value="newMat.openingQty" @input="onDecimalInput($event, newMat, 'openingQty')" @blur="onDecimalBlur($event, newMat, 'openingQty')" class="w-full border border-amber-300 rounded p-2 bg-white">
+                            </div>
+                            <div>
+                                <label class="block font-bold mb-1">تكلفة الوحدة الافتتاحية (دولار مكافئ)</label>
+                                <input type="text" inputmode="decimal" :value="newMat.openingUnitCostUSD" @input="onDecimalInput($event, newMat, 'openingUnitCostUSD')" @blur="onDecimalBlur($event, newMat, 'openingUnitCostUSD')" class="w-full border border-amber-300 rounded p-2 bg-white">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="rounded border border-rose-200 bg-rose-50 p-2">
+                        <label class="block font-bold mb-1 text-rose-900">صافي القيمة القابلة للتحقق للوحدة (NRV) بالدولار المكافئ</label>
+                        <input type="text" inputmode="decimal" :value="newMat.nrvUnitValueUSD ?? ''" @input="onDecimalInput($event, newMat, 'nrvUnitValueUSD')" @blur="onDecimalBlur($event, newMat, 'nrvUnitValueUSD')" class="w-full border border-rose-300 rounded p-2 bg-white" placeholder="اتركه فارغاً إذا لم يتم تقديره">
+                        <p class="text-[10px] text-rose-800 mt-1">يُقارن هذا المبلغ بتكلفة الوحدة؛ ويُعرض المخزون بالأقل منهما. أدخل القيمة بعد خصم تكاليف الإكمال والبيع اللازمة.</p>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         <div>
@@ -4735,6 +4761,7 @@
                 hasUnsavedVoucher() {
                     return Boolean(
                         (Number(this.newVoucher.amountUSD) || 0) > 0 ||
+                        (Number(this.newVoucher.amountEntered) || 0) > 0 ||
                         (this.newVoucher.targetAccountId && this.newVoucher.targetAccountId !== '') ||
                         (this.newVoucher.note && this.newVoucher.note.trim() !== '')
                     );
@@ -5169,7 +5196,7 @@
                 voucherSubTab: 'voucher',
                 newJournal: {
                     date: new Date().toLocaleDateString('en-CA'),
-                    currency: 'USD',
+                    currency: 'SYP',
                     exchangeRate: 14350,
                     note: '',
                     lines: []
@@ -5200,7 +5227,7 @@
                 newAccount: { name: '', category: 'الأصول النقدية والمصارف', group: '', salesRep: '', phone: '', email: '', address: '', notes: '', priceTier: 'retail', creditLimitUSD: 0, currency: 'USD' },
 
                 showMaterialModal: false,
-                newMat: { name: '', barcode: '', category: 'أدوية', qty: 0, baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0, baseWholesalePrice: 0, expiryDate: '', batchNo: '', minQty: 5, unitName: 'علبة', packUnitName: 'كرتونة', packSize: 1 },
+                newMat: { name: '', barcode: '', category: 'أدوية', qty: 0, nrvUnitValueUSD: '', baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0, baseWholesalePrice: 0, expiryDate: '', batchNo: '', minQty: 5, unitName: 'علبة', packUnitName: 'كرتونة', packSize: 1 },
                 scannerModal: { show: false, target: 'invoice', targetMatId: null, usingNative: true, status: '', manualCode: '', stream: null, rafId: null, html5Scanner: null },
 
                 companyInfo: JSON.parse(localStorage.getItem('mahasen_company_info') || 'null') || {
@@ -5256,7 +5283,7 @@
                 lastBackPressAt: 0,
                 currentInvoice: { id: '', date: '', type: 'sale', currency: 'USD', partyId: '', paymentAccountId: 'credit', dueDays: 0, items: [] },
 
-                newVoucher: { type: 'receipt', cashAccountId: '101', targetAccountId: '', amountUSD: 0, date: new Date().toLocaleDateString('en-CA'), note: '' },
+                newVoucher: { type: 'receipt', cashAccountId: '101', targetAccountId: '', amountUSD: 0, amountEntered: 0, date: new Date().toLocaleDateString('en-CA'), note: '' },
 
                 notify(message, type = 'success') {
                     this.toast = { show: true, message, type };
@@ -5491,13 +5518,17 @@
                     const credit = Math.max(0, Number(creditUSD) || 0);
                     if (!account || (debit > 0 && credit > 0) || (debit === 0 && credit === 0)) return false;
                     this.ensureAccountLedgerBaseline(account);
-                    const factor = currency === 'SYP' ? (Number(rate) || 1) : 1;
+                    const validRate = Number(rate) > 0 ? Number(rate) : 1;
+                    const factor = currency === 'SYP' ? validRate : 1;
                     this.ledger.push({
                         id: `${Date.now()}_${Math.random().toString(36).slice(2,9)}`,
                         sourceType, sourceId, accountId: account.id, date, desc,
-                        debit, credit, origCurrency: currency,
+                        debit, credit,
+                        debitSYP: Math.round(debit * validRate),
+                        creditSYP: Math.round(credit * validRate),
+                        origCurrency: currency,
                         origDebit: debit * factor, origCredit: credit * factor,
-                        exchangeRate: Number(rate) || 1
+                        exchangeRate: validRate
                     });
                     this.recalculateAccountBalance(account);
                     return true;
@@ -5547,21 +5578,102 @@
                     return true;
                 },
 
+                foreignCurrencyRevaluationPreview(date, closingRate) {
+                    const cutoff = this.parseDateToYMD(date);
+                    const rate = Number(closingRate);
+                    if (!cutoff || !this.isValidYMD(cutoff) || !Number.isFinite(rate) || rate <= 0) return { error: 'تاريخ أو سعر صرف غير صالح.', rows: [], totalGainLossSYP: 0 };
+                    const rows = [];
+                    (this.accounts || []).forEach(acc => {
+                        if (acc.isPostingAccount === false || (acc.currency || 'USD') !== 'USD') return;
+                        const type = acc.accountType || this.accountTypeForCategory(acc.category);
+                        if (!['asset', 'liability'].includes(type)) return;
+                        const label = `${acc.name || ''} ${acc.category || ''}`;
+                        if (/مخزون|بضاعة|عقار|معدات|أصل ثابت|إهلاك|مخصص مخزون/i.test(label)) return;
+                        const lines = (this.ledger || []).filter(l => String(l.accountId) === String(acc.id) && this.parseDateToYMD(l.date) <= cutoff);
+                        const foreignUSD = (Number(acc.ledgerOpeningBalanceUSD) || 0) + lines.reduce((sum, l) => {
+                            const curr = l.origCurrency || 'USD';
+                            if (curr !== 'USD') return sum;
+                            return sum + (Number(l.origDebit) || Number(l.debit) || 0) - (Number(l.origCredit) || Number(l.credit) || 0);
+                        }, 0);
+                        if (Math.abs(foreignUSD) < 0.000001) return;
+                        const carryingSYP = lines.reduce((sum, l) => sum + (Number(l.debitSYP) || 0) - (Number(l.creditSYP) || 0), Number(acc.ledgerOpeningBalanceSYP) || ((Number(acc.ledgerOpeningBalanceUSD) || 0) * (Number(acc.openingExchangeRate) || rate)));
+                        const targetSYP = foreignUSD * rate;
+                        const deltaSYP = Math.round(targetSYP - carryingSYP);
+                        if (Math.abs(deltaSYP) >= 1) rows.push({ accountId: acc.id, name: acc.name, type, foreignUSD, carryingSYP, targetSYP: Math.round(targetSYP), deltaSYP });
+                    });
+                    return { date: cutoff, closingRate: rate, rows, totalGainLossSYP: rows.reduce((s, r) => s + (r.type === 'asset' ? r.deltaSYP : -r.deltaSYP), 0) };
+                },
+
+                runForeignCurrencyRevaluation() {
+                    if (this.guardWriteAction()) return false;
+                    const date = this.parseDateToYMD(window.prompt('أدخل تاريخ إعادة التقييم (YYYY-MM-DD):', new Date().toLocaleDateString('en-CA')) || '');
+                    if (!date || !this.isValidYMD(date)) { this.notify('تاريخ إعادة التقييم غير صالح.', 'error'); return false; }
+                    const rawRate = window.prompt('أدخل سعر الإقفال: ليرة سورية لكل دولار أمريكي', String(this.exchangeRate || ''));
+                    if (rawRate === null) return false;
+                    const rate = Number(this.parseDecimalVal(rawRate));
+                    const preview = this.foreignCurrencyRevaluationPreview(date, rate);
+                    if (preview.error) { this.notify(preview.error, 'error'); return false; }
+                    if (!preview.rows.length) { this.notify('لا توجد أرصدة نقدية أجنبية مؤهلة لإعادة التقييم في هذا التاريخ.'); return true; }
+                    const detail = preview.rows.map(r => `${r.name}: ${Math.round(r.deltaSYP).toLocaleString('en-US')} ل.س`).join('\n');
+                    const confirmText = `سيتم ترحيل إعادة تقييم ${preview.rows.length} حساباً بسعر ${rate}.\n${detail}\nهل تريد المتابعة؟`;
+                    if (!window.confirm(confirmText)) return false;
+                    const snapshot = { ledger: this.ledger.slice(), accounts: this.accounts.map(a => ({ ...a })) };
+                    const sourceId = `fxr_${date}_${Date.now()}`;
+                    try {
+                        const gain = this.findOrCreateSystemAccount('fx_gain', '709', 'أرباح فروق العملة', 'الإيرادات الأخرى');
+                        const loss = this.findOrCreateSystemAccount('fx_loss', '609', 'خسائر فروق العملة', 'المصاريف التشغيلية');
+                        for (const row of preview.rows) {
+                            const acc = this.accounts.find(a => String(a.id) === String(row.accountId));
+                            const delta = row.deltaSYP;
+                            if (!acc || !delta) continue;
+                            const debitAccount = delta > 0;
+                            const amountUSD = Math.abs(delta) / rate;
+                            const gainOnPosition = delta > 0;
+                            const counterpart = gainOnPosition ? gain : loss;
+                            let ok;
+                            if (debitAccount) {
+                                ok = this.postLedgerLine('fx_revaluation', sourceId, acc, date, `إعادة تقييم عملة أجنبية - ${acc.name}`, amountUSD, 0, 'SYP', rate);
+                                if (ok) ok = this.postLedgerLine('fx_revaluation', sourceId, counterpart, date, `فروق عملة - ${acc.name}`, 0, amountUSD, 'SYP', rate);
+                            } else {
+                                ok = this.postLedgerLine('fx_revaluation', sourceId, acc, date, `إعادة تقييم عملة أجنبية - ${acc.name}`, 0, amountUSD, 'SYP', rate);
+                                if (ok) ok = this.postLedgerLine('fx_revaluation', sourceId, counterpart, date, `فروق عملة - ${acc.name}`, amountUSD, 0, 'SYP', rate);
+                            }
+                            if (!ok) throw new Error('تعذر ترحيل أحد أسطر إعادة التقييم.');
+                        }
+                        this.fxRevaluations = Array.isArray(this.fxRevaluations) ? this.fxRevaluations : [];
+                        this.fxRevaluations.push({ id: sourceId, date, closingRate: rate, rows: preview.rows, createdAt: Date.now() });
+                        this.saveState();
+                        this.notify(`تم ترحيل إعادة تقييم ${preview.rows.length} حساباً بنجاح.`);
+                        return true;
+                    } catch (err) {
+                        this.ledger = snapshot.ledger;
+                        this.accounts = snapshot.accounts;
+                        this.notify(`أُلغي الترحيل وأُعيدت البيانات كما كانت: ${err.message}`, 'error');
+                        return false;
+                    }
+                },
+
                 ledgerIntegrityReport() {
                     const groups = new Map();
                     (this.ledger || []).forEach(line => {
                         const key = `${line.sourceType || 'legacy'}::${line.sourceId || line.id}`;
-                        if (!groups.has(key)) groups.set(key, { key, sourceType: line.sourceType || 'legacy', sourceId: line.sourceId, debit: 0, credit: 0, lines: 0 });
+                        if (!groups.has(key)) groups.set(key, { key, sourceType: line.sourceType || 'legacy', sourceId: line.sourceId, debit: 0, credit: 0, debitSYP: 0, creditSYP: 0, lines: 0 });
                         const g = groups.get(key);
                         g.debit += Number(line.debit) || 0;
                         g.credit += Number(line.credit) || 0;
+                        const acc = (this.accounts || []).find(a => String(a.id) === String(line.accountId));
+                        const currencyData = this.resolveEntryCurrencyData(line, acc);
+                        g.debitSYP += Number(currencyData.convertedSypDebit) || 0;
+                        g.creditSYP += Number(currencyData.convertedSypCredit) || 0;
                         g.lines++;
                     });
                     const all = [...groups.values()];
-                    const unbalanced = all.filter(g => Math.abs(g.debit - g.credit) > 0.000001);
+                    const unbalanced = all.filter(g => Math.abs(g.debit - g.credit) > 0.000001 || Math.abs(g.debitSYP - g.creditSYP) > 1);
                     const debit = all.reduce((n,g) => n + g.debit, 0);
                     const credit = all.reduce((n,g) => n + g.credit, 0);
-                    return { sourceCount: all.length, balancedSourceCount: all.length - unbalanced.length, unbalancedSourceCount: unbalanced.length, unbalanced: unbalanced.slice(0, 20), debit, credit, difference: debit - credit };
+                    const debitSYP = all.reduce((n,g) => n + g.debitSYP, 0);
+                    const creditSYP = all.reduce((n,g) => n + g.creditSYP, 0);
+                    return { sourceCount: all.length, balancedSourceCount: all.length - unbalanced.length, unbalancedSourceCount: unbalanced.length, unbalanced: unbalanced.slice(0, 20), debit, credit, difference: debit - credit, debitSYP, creditSYP, differenceSYP: debitSYP - creditSYP };
                 },
 
                 unbalancedSourceSummary() {
@@ -5605,6 +5717,10 @@
                     if (!party) return 'حساب الزبون أو المورد غير موجود.';
                     if (party.isPostingAccount === false) return 'حساب الزبون/المورد المحدد حساب أب؛ اختر حساباً فرعياً قابلاً للترحيل.';
 
+                    // Keep invoice posting atomic: a failed line must not leave a partial journal.
+                    const ledgerBeforePosting = (this.ledger || []).slice();
+                    const accountsBeforePosting = JSON.parse(JSON.stringify(this.accounts || []));
+                    let postingFailed = false;
                     const inventory = this.findOrCreateSystemAccount('inventory', '151', 'مخزون البضاعة', 'المخزون والأصول المتداولة');
                     const sales = this.findOrCreateSystemAccount('sales', '411', 'مبيعات البضاعة', 'الإيرادات');
                     const salesReturns = this.findOrCreateSystemAccount('sales_returns', '412', 'مردودات ومسموحات المبيعات', 'الإيرادات');
@@ -5618,7 +5734,11 @@
                     const desc = `${this.invoiceTypeLabel(type)} رقم #${invoice.docNo || invoice.id}`;
                     const source = 'invoice';
                     const id = invoice.id;
-                    const post = (acc, dr, cr, label = desc) => this.postLedgerLine(source, id, acc, date, label, dr, cr, currency, rate);
+                    const post = (acc, dr, cr, label = desc) => {
+                        const ok = this.postLedgerLine(source, id, acc, date, label, dr, cr, currency, rate);
+                        if (!ok) postingFailed = true;
+                        return ok;
+                    };
 
                     if (type === 'sale') {
                         post(cash || party, total, 0, cash ? `قبض ${desc}` : desc);
@@ -5658,6 +5778,11 @@
                             if (type === 'sale') { post(cogs, cost, 0, `تكلفة ${desc}`); post(inventory, 0, cost, `صرف مخزون ${desc}`); }
                             else { post(inventory, cost, 0, `إعادة مخزون ${desc}`); post(cogs, 0, cost, `عكس تكلفة ${desc}`); }
                         }
+                    }
+                    if (postingFailed) {
+                        this.ledger = ledgerBeforePosting;
+                        this.accounts = accountsBeforePosting;
+                        return 'تعذر ترحيل أحد أطراف الفاتورة؛ تم التراجع عن جميع قيودها لمنع الترحيل الجزئي.';
                     }
                     return '';
                 },
@@ -6007,8 +6132,8 @@
 
                 async enableBiometricLogin() {
                     if (this.guardWriteAction()) return;
-                    if (!window.PublicKeyCredential || !navigator.credentials) {
-                        this.notify('المتصفح أو الجهاز الحالي لا يدعم الدخول بالبصمة (WebAuthn). تأكد من فتح النظام عبر HTTPS أو localhost.', 'error');
+                    if (!window.isSecureContext || !window.PublicKeyCredential || !navigator.credentials) {
+                        this.notify('الدخول بالبصمة يحتاج متصفحاً يدعم WebAuthn واتصالاً آمناً عبر HTTPS أو localhost.', 'error');
                         return;
                     }
                     try {
@@ -6025,7 +6150,7 @@
                             }
                         });
                         if (!cred || !cred.rawId) throw new Error('لم يتم استلام معرف البصمة.');
-                        localStorage.setItem(`mahasen_bio_${this.currentUser}`, JSON.stringify({
+                        localStorage.setItem(`mahasen_bio_${String(this.currentUser || '').trim().toLowerCase()}`, JSON.stringify({
                             credId: this.bufToB64Url(cred.rawId),
                             mode: this.accessMode || 'admin',
                             createdAt: Date.now()
@@ -6038,7 +6163,7 @@
 
                 disableBiometricLogin() {
                     if (this.guardWriteAction()) return;
-                    localStorage.removeItem(`mahasen_bio_${this.currentUser}`);
+                    localStorage.removeItem(`mahasen_bio_${String(this.currentUser || '').trim().toLowerCase()}`);
                     this.notify('تم إلغاء الدخول بالبصمة لهذا الحساب.');
                 },
 
@@ -6053,8 +6178,8 @@
                         this.notify('البصمة غير مفعّلة لهذا الحساب على هذا الجهاز.', 'error');
                         return;
                     }
-                    if (!window.PublicKeyCredential || !navigator.credentials) {
-                        this.notify('المتصفح أو الجهاز لا يدعم التحقق بالبصمة (WebAuthn).', 'error');
+                    if (!window.isSecureContext || !window.PublicKeyCredential || !navigator.credentials) {
+                        this.notify('التحقق بالبصمة يحتاج متصفحاً يدعم WebAuthn واتصالاً آمناً عبر HTTPS أو localhost.', 'error');
                         return;
                     }
                     try {
@@ -6347,39 +6472,64 @@
                 },
 
                 saveState() {
-                    if (!this.currentUser) return;
-                    localStorage.setItem(`mahasen_years_${this.currentUser}`, JSON.stringify(this.availableYears));
-                    localStorage.setItem(this.storageKey(), JSON.stringify({
-                        accounts: this.accounts,
-                        materials: this.materials,
-                        invoices: this.invoices,
-                        ledger: this.ledger,
-                        vouchers: this.vouchers,
-                        journalEntries: this.journalEntries,
-                        deletedItems: this.deletedItems,
-                        activityLogs: this.activityLogs,
-                        categoryCommissions: this.categoryCommissions,
-                        branches: this.branches,
-                        costCenters: this.costCenters,
-                        auditLockDate: this.auditLockDate,
-                        manufacturingOrders: this.manufacturingOrders,
-                        manufacturingRecipes: this.manufacturingRecipes || [],
-                        inventoryAdjustments: this.inventoryAdjustments || [],
-                        repBaseSalaries: this.repBaseSalaries,
-                        materialCategories: this.materialCategories,
-                        partyGroups: this.partyGroups,
-                        salesReps: this.salesReps,
-                        exchangeRate: this.exchangeRate,
-                        fiscalYearClosed: Boolean(this.fiscalYearClosed),
-                        fiscalYearClosedAt: this.fiscalYearClosedAt || null,
-                        fiscalYearOpening: this.fiscalYearOpening || null
-                    }));
+                    if (!this.currentUser) return false;
+                    const dbKey = this.storageKey();
+                    const yearsKey = `mahasen_years_${this.currentUser}`;
+                    let serializedDb, serializedYears;
+                    let previousDb = null, previousYears = null;
+                    let previousDbRead = false, previousYearsRead = false;
+                    try {
+                        serializedDb = JSON.stringify({
+                            accounts: this.accounts,
+                            materials: this.materials,
+                            invoices: this.invoices,
+                            ledger: this.ledger,
+                            vouchers: this.vouchers,
+                            journalEntries: this.journalEntries,
+                            deletedItems: this.deletedItems,
+                            activityLogs: this.activityLogs,
+                            categoryCommissions: this.categoryCommissions,
+                            branches: this.branches,
+                            costCenters: this.costCenters,
+                            auditLockDate: this.auditLockDate,
+                            manufacturingOrders: this.manufacturingOrders,
+                            manufacturingRecipes: this.manufacturingRecipes || [],
+                            inventoryAdjustments: this.inventoryAdjustments || [],
+                            repBaseSalaries: this.repBaseSalaries,
+                            materialCategories: this.materialCategories,
+                            partyGroups: this.partyGroups,
+                            salesReps: this.salesReps,
+                            exchangeRate: this.exchangeRate,
+                            fiscalYearClosed: Boolean(this.fiscalYearClosed),
+                            fiscalYearClosedAt: this.fiscalYearClosedAt || null,
+                            fiscalYearOpening: this.fiscalYearOpening || null
+                        });
+                        serializedYears = JSON.stringify(this.availableYears || []);
+                        previousDb = localStorage.getItem(dbKey);
+                        previousDbRead = true;
+                        previousYears = localStorage.getItem(yearsKey);
+                        previousYearsRead = true;
+                        localStorage.setItem(dbKey, serializedDb);
+                        localStorage.setItem(yearsKey, serializedYears);
+                    } catch (err) {
+                        try {
+                            if (previousDbRead) {
+                                if (previousDb === null) localStorage.removeItem(dbKey); else localStorage.setItem(dbKey, previousDb);
+                            }
+                            if (previousYearsRead) {
+                                if (previousYears === null) localStorage.removeItem(yearsKey); else localStorage.setItem(yearsKey, previousYears);
+                            }
+                        } catch (_) {}
+                        this.notify('تعذر حفظ البيانات محلياً؛ لم يُعتمد الحفظ. تحقق من مساحة التخزين واحتفظ بنسخة احتياطية قبل المتابعة. ' + (err && err.message ? err.message : ''), 'error');
+                        return false;
+                    }
                     if (this.autoDriveSync && this.gasUrl && navigator.onLine && !this.driveSyncBusy) {
                         if (this.driveDebounceTimer) clearTimeout(this.driveDebounceTimer);
                         this.driveDebounceTimer = setTimeout(() => {
                             this.syncToGoogleDrive(true);
                         }, 2000);
                     }
+                    return true;
                 },
 
                 commitExchangeRate() {
@@ -6432,11 +6582,32 @@
                     let s = String(val).trim()
                         .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
                         .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
-                        .replace(/[٫،,]/g, '.');
-                    const parts = s.split('.');
-                    if (parts.length > 2) s = parts[0] + '.' + parts.slice(1).join('');
-                    const num = parseFloat(s);
-                    return isNaN(num) ? 0 : num;
+                        .replace(/[\s\u00A0]/g, '')
+                        .replace(/٬/g, '')
+                        .replace(/٫/g, '.');
+                    if (!s) return 0;
+                    const commas = (s.match(/,/g) || []).length;
+                    const dots = (s.match(/\./g) || []).length;
+                    if (commas && dots) {
+                        // The last separator is decimal; all earlier separators are grouping marks.
+                        const decimalAt = Math.max(s.lastIndexOf(','), s.lastIndexOf('.'));
+                        const integerPart = s.slice(0, decimalAt).replace(/[.,]/g, '');
+                        const fractionPart = s.slice(decimalAt + 1).replace(/[.,]/g, '');
+                        s = integerPart + '.' + fractionPart;
+                    } else if (commas) {
+                        // A single 3-digit group is a thousands separator (1,000); otherwise comma is decimal.
+                        if (/^[+-]?\d{1,3}(,\d{3})+$/.test(s)) s = s.replace(/,/g, '');
+                        else if (commas === 1) s = s.replace(',', '.');
+                        else {
+                            const last = s.lastIndexOf(',');
+                            s = s.slice(0, last).replace(/,/g, '') + '.' + s.slice(last + 1);
+                        }
+                    } else if (dots > 1) {
+                        const last = s.lastIndexOf('.');
+                        s = s.slice(0, last).replace(/\./g, '') + '.' + s.slice(last + 1);
+                    }
+                    const num = Number(s);
+                    return Number.isFinite(num) ? num : 0;
                 },
 
                 onDecimalInput(e, obj, key, cb) {
@@ -6444,19 +6615,18 @@
                     let raw = String(e.target.value || '')
                         .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
                         .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
-                        .replace(/[٫،,]/g, '.');
-                    raw = raw.replace(/[^0-9.\-]/g, '');
-                    if (e.target.value !== raw) {
-                        e.target.value = raw;
-                    }
-                    if (raw === '' || raw === '.' || raw === '-' || raw.endsWith('.')) {
-                        const partial = parseFloat(raw);
-                        if (!isNaN(partial)) obj[key] = partial;
-                        else if (raw === '') obj[key] = 0;
+                        .replace(/[^0-9.,٫٬\-]/g, '');
+                    if (e.target.value !== raw) e.target.value = raw;
+                    if (raw === '' || raw === '-' || raw.endsWith('.') || raw.endsWith(',') || raw.endsWith('٫')) {
+                        if (raw === '') obj[key] = 0;
+                        else {
+                            const partial = this.parseDecimalVal(raw.slice(0, -1));
+                            if (Number.isFinite(partial)) obj[key] = partial;
+                        }
                         return;
                     }
-                    const num = parseFloat(raw);
-                    if (!isNaN(num)) {
+                    const num = this.parseDecimalVal(raw);
+                    if (Number.isFinite(num)) {
                         obj[key] = num;
                         if (cb) cb();
                     }
@@ -7642,7 +7812,7 @@
                     if (this.guardWriteAction()) return;
                     this.editingMaterialId = null;
                     this.editingMaterialIndex = -1;
-                    this.newMat = { name: '', barcode: '', category: this.materialCategories[0] || 'أدوية', qty: 0, baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0, baseWholesalePrice: 0, expiryDate: '', batchNo: '', minQty: 5 };
+                    this.newMat = { name: '', barcode: '', category: this.materialCategories[0] || 'أدوية', qty: 0, nrvUnitValueUSD: '', baseCurrency: 'USD', baseBuyPrice: 0, baseSellPrice: 0, baseWholesalePrice: 0, expiryDate: '', batchNo: '', minQty: 5 };
                     this.materialModalMinimized = false;
                     this.showMaterialModal = true;
                 },
@@ -7657,6 +7827,9 @@
                         barcode: mat.barcode || '',
                         category: mat.category || (this.materialCategories[0] || 'أدوية'),
                         qty: Number(mat.qty) || 0,
+                        nrvUnitValueUSD: mat.nrvUnitValueUSD !== undefined && mat.nrvUnitValueUSD !== null ? Number(mat.nrvUnitValueUSD) : '',
+                        openingQty: Number(mat.openingQty) || 0,
+                        openingUnitCostUSD: Number(mat.openingUnitCostUSD) || 0,
                         baseCurrency: baseCurr,
                         baseBuyPrice: mat.baseBuyPrice !== undefined ? Number(mat.baseBuyPrice) : (baseCurr === 'SYP' ? Math.round((Number(mat.lastBuyUSD)||0) * (this.exchangeRate||1)) : Number(mat.lastBuyUSD || 0)),
                         baseSellPrice: mat.baseSellPrice !== undefined ? Number(mat.baseSellPrice) : (baseCurr === 'SYP' ? Math.round((Number(mat.sellUSD)||0) * (this.exchangeRate||1)) : Number(mat.sellUSD || 0)),
@@ -7794,6 +7967,9 @@
                             mat.barcode = (this.newMat.barcode || '').trim();
                             mat.category = this.newMat.category;
                             mat.qty = Number(this.newMat.qty) || 0;
+                            mat.nrvUnitValueUSD = this.newMat.nrvUnitValueUSD === '' ? null : Math.max(0, Number(this.newMat.nrvUnitValueUSD) || 0);
+                            mat.openingQty = Math.max(0, Number(this.newMat.openingQty) || 0);
+                            mat.openingUnitCostUSD = Math.max(0, Number(this.newMat.openingUnitCostUSD) || 0);
                             mat.baseCurrency = baseCurr;
                             mat.baseBuyPrice = baseBuy;
                             mat.baseSellPrice = baseSell;
@@ -7824,6 +8000,10 @@
                         barcode: (this.newMat.barcode || '').trim(),
                         category: this.newMat.category,
                         qty: Number(this.newMat.qty) || 0,
+                        nrvUnitValueUSD: this.newMat.nrvUnitValueUSD === '' ? null : Math.max(0, Number(this.newMat.nrvUnitValueUSD) || 0),
+                        // Preserve the initial stock quantity and its unit cost for weighted-average costing.
+                        openingQty: Math.max(0, Number(this.newMat.qty) || 0),
+                        openingUnitCostUSD: Math.max(0, Number(buyUSD) || 0),
                         baseCurrency: baseCurr,
                         baseBuyPrice: baseBuy,
                         baseSellPrice: baseSell,
@@ -8322,6 +8502,12 @@
                         }
                     }
 
+                    // Snapshot the transaction state before reversing an edited invoice or changing stock.
+                    const invoiceTransactionSnapshot = {
+                        materials: JSON.parse(JSON.stringify(this.materials || [])),
+                        ledger: (this.ledger || []).slice(),
+                        accounts: JSON.parse(JSON.stringify(this.accounts || []))
+                    };
                     if (isEdit) {
                         const oldInv = this.invoices[this.viewingInvoiceIndex];
                         if (this.guardWriteAction(oldInv.date)) return;
@@ -8379,7 +8565,10 @@
                         discountUSD: discUSD, taxUSD, totalUSD: total, date: today, currency: invCurr, rate
                     });
                     if (postingError) {
-                        this.notify(postingError, 'error');
+                        this.materials = invoiceTransactionSnapshot.materials;
+                        this.ledger = invoiceTransactionSnapshot.ledger;
+                        this.accounts = invoiceTransactionSnapshot.accounts;
+                        this.notify(postingError + ' تم استعادة المخزون والأرصدة والقيود إلى حالتها السابقة.', 'error');
                         return false;
                     }
 
@@ -8720,7 +8909,7 @@
 
                 resetVoucherForm() {
                     this.editingVoucherId = null;
-                    this.newVoucher = { type: 'receipt', cashAccountId: '101', targetAccountId: '', amountUSD: 0, date: new Date().toLocaleDateString('en-CA'), note: '' };
+                    this.newVoucher = { type: 'receipt', cashAccountId: '101', targetAccountId: '', amountUSD: 0, amountEntered: 0, date: new Date().toLocaleDateString('en-CA'), note: '' };
                     this.voucherTargetSearch = '';
                     this.voucherTargetDropdownOpen = false;
                 },
@@ -8728,8 +8917,8 @@
                 saveVoucher(openReceipt = false) {
                     const vDate = (this.newVoucher.date || '').trim() || new Date().toLocaleDateString('en-CA');
                     if (this.guardWriteAction(vDate)) return;
-                    if (!this.newVoucher.targetAccountId || this.newVoucher.amountUSD <= 0) {
-                        this.notify('يرجى اختيار الحساب المقابل وإدخال مبلغ صحيح.', 'error');
+                    if (!this.newVoucher.targetAccountId || !(Number(this.newVoucher.amountEntered) > 0 || Number(this.newVoucher.amountUSD) > 0)) {
+                        this.notify('يرجى اختيار الحساب المقابل وإدخال المبلغ النقدي الفعلي.', 'error');
                         return;
                     }
                     const isEdit = Boolean(this.editingVoucherId);
@@ -8748,23 +8937,49 @@
                     if (cashAcc.id === targetAcc.id) { this.notify('لا يمكن أن يكون الحساب النقدي والحساب المقابل الحساب نفسه.', 'error'); return; }
                     if (isEdit && !existingVoucher) { this.notify('تعذر العثور على السند المراد تعديله؛ لم يتم ترحيل أي تغيير.', 'error'); return; }
 
-                    const amt = Number(this.newVoucher.amountUSD);
                     const today = this.parseDateToYMD(vDate);
                     const note = String(this.newVoucher.note || 'سند مالي').trim();
                     if (!today || !this.isValidYMD(today)) { this.notify('تاريخ السند غير صالح؛ استخدم تاريخاً صحيحاً بالصيغة YYYY-MM-DD.', 'error'); return; }
-                    const vCurr = targetAcc.currency || cashAcc.currency || 'USD';
-                    const vRate = existingVoucher && existingVoucher.currency === vCurr && Number(existingVoucher.exchangeRate) > 0
-                        ? Number(existingVoucher.exchangeRate)
-                        : this.sourceExchangeRate('voucher', voucherId, vCurr, this.exchangeRate);
-                    if (!Number.isFinite(amt) || amt <= 0 || !Number.isFinite(Number(vRate)) || Number(vRate) <= 0) { this.notify('المبلغ أو سعر الصرف غير صالح؛ لم يتم ترحيل السند.', 'error'); return; }
+                    const vCurr = targetAcc.currency === 'SYP' ? 'SYP' : 'USD';
+                    const vRate = vCurr === 'SYP'
+                        ? (existingVoucher && existingVoucher.currency === 'SYP' && Number(existingVoucher.exchangeRate) > 0
+                            ? Number(existingVoucher.exchangeRate)
+                            : this.sourceExchangeRate('voucher', voucherId, 'SYP', this.exchangeRate))
+                        : 1;
+                    const cashCurr = cashAcc.currency === 'SYP' ? 'SYP' : 'USD';
+                    const cashRate = cashCurr === 'SYP'
+                        ? (existingVoucher && Number(existingVoucher.cashExchangeRate) > 0
+                            ? Number(existingVoucher.cashExchangeRate)
+                            : (existingVoucher && existingVoucher.currency === 'SYP' && Number(existingVoucher.exchangeRate) > 0
+                                ? Number(existingVoucher.exchangeRate)
+                                : (Number(this.exchangeRate) > 0 ? Number(this.exchangeRate) : 1)))
+                        : 1;
+                    const enteredCashAmount = Number(this.newVoucher.amountEntered);
+                    const amt = enteredCashAmount > 0
+                        ? (cashCurr === 'SYP' ? enteredCashAmount / cashRate : enteredCashAmount)
+                        : Number(this.newVoucher.amountUSD);
+                    if (isEdit && cashCurr === 'SYP' && existingVoucher && !Number(existingVoucher.cashExchangeRate) && existingVoucher.currency !== 'SYP') {
+                        this.notify('هذا سند قديم بعملة مختلطة ولا يحتوي سعر صرف مستقل للصندوق؛ لم نعد ترحيله كي لا نغيّر قيمته التاريخية. أنشئ سند تصحيح موثق بدلاً من تعديل السند القديم.', 'error');
+                        return;
+                    }
+                    if (!Number.isFinite(amt) || amt <= 0 || !Number.isFinite(Number(vRate)) || Number(vRate) <= 0 || !Number.isFinite(Number(cashRate)) || Number(cashRate) <= 0) { this.notify('المبلغ أو سعر الصرف غير صالح؛ لم يتم ترحيل السند.', 'error'); return; }
+                    const voucherTransactionSnapshot = {
+                        ledger: (this.ledger || []).slice(),
+                        accounts: JSON.parse(JSON.stringify(this.accounts || []))
+                    };
                     if (isEdit) this.reverseLedgerBySource('voucher', voucherId);
-                    const vOrig = vCurr === 'SYP' ? Math.round(amt * vRate) : amt;
-                    if (this.newVoucher.type === 'receipt') {
-                        this.postLedgerLine('voucher', voucherId, cashAcc, today, note, amt, 0, vCurr, vRate);
-                        this.postLedgerLine('voucher', voucherId, targetAcc, today, note, 0, amt, vCurr, vRate);
-                    } else {
-                        this.postLedgerLine('voucher', voucherId, cashAcc, today, note, 0, amt, vCurr, vRate);
-                        this.postLedgerLine('voucher', voucherId, targetAcc, today, note, amt, 0, vCurr, vRate);
+                    const isReceipt = this.newVoucher.type === 'receipt';
+                    const cashDebit = isReceipt ? amt : 0;
+                    const cashCredit = isReceipt ? 0 : amt;
+                    const targetDebit = isReceipt ? 0 : amt;
+                    const targetCredit = isReceipt ? amt : 0;
+                    const postedCash = this.postLedgerLine('voucher', voucherId, cashAcc, today, note, cashDebit, cashCredit, cashCurr, cashRate);
+                    const postedTarget = postedCash && this.postLedgerLine('voucher', voucherId, targetAcc, today, note, targetDebit, targetCredit, vCurr, vRate);
+                    if (!postedCash || !postedTarget) {
+                        this.ledger = voucherTransactionSnapshot.ledger;
+                        this.accounts = voucherTransactionSnapshot.accounts;
+                        this.notify('تعذر ترحيل طرفي السند؛ تم استعادة القيود والأرصدة السابقة دون فقد السند القديم.', 'error');
+                        return;
                     }
 
                     const vRecord = {
@@ -8778,6 +8993,10 @@
                         amountUSD: amt,
                         currency: vCurr,
                         exchangeRate: Number(vRate) || 1,
+                        amountOriginal: vCurr === 'SYP' ? Math.round(amt * vRate) : amt,
+                        cashCurrency: cashCurr,
+                        cashExchangeRate: Number(cashRate) || 1,
+                        cashAmountOriginal: cashCurr === 'SYP' ? (enteredCashAmount > 0 ? Math.round(enteredCashAmount) : Math.round(amt * cashRate)) : amt,
                         note,
                         date: today
                     };
@@ -9103,7 +9322,7 @@
                     this.editingJournalId = null;
                     this.newJournal = {
                         date: new Date().toLocaleDateString('en-CA'),
-                        currency: this.displayCurrency || 'USD',
+                        currency: 'SYP',
                         exchangeRate: Number(this.exchangeRate) || 1,
                         note: '',
                         lines: [
@@ -9308,11 +9527,18 @@
                     const v = this.vouchers.find(x => x.id === id);
                     if (!v) return;
                     this.editingVoucherId = v.id;
+                    const cashAccount = this.accounts.find(a => String(a.id) === String(v.cashAccountId));
+                    const savedCashCurrency = v.cashCurrency || (cashAccount && cashAccount.currency) || 'USD';
+                    const savedCashRate = Number(v.cashExchangeRate) > 0 ? Number(v.cashExchangeRate) : (Number(v.exchangeRate) > 0 ? Number(v.exchangeRate) : (Number(this.exchangeRate) || 1));
+                    const savedCashAmount = savedCashCurrency === 'SYP'
+                        ? (Number.isFinite(Number(v.cashAmountOriginal)) && v.cashAmountOriginal !== undefined ? Number(v.cashAmountOriginal) : (Number(v.amountUSD) || 0) * savedCashRate)
+                        : (Number(v.amountUSD) || 0);
                     this.newVoucher = {
                         type: v.type,
                         cashAccountId: v.cashAccountId,
                         targetAccountId: v.targetAccountId,
-                        amountUSD: v.amountUSD,
+                        amountUSD: Number(v.amountUSD) || 0,
+                        amountEntered: savedCashAmount,
                         date: v.date || new Date().toLocaleDateString('en-CA'),
                         note: v.note
                     };
@@ -9464,6 +9690,12 @@
                     // include bonus units, and subtract purchase returns for weighted average.
                     const purchases = [];
                     const acquisitions = [];
+                    const openingQty = Math.max(0, Number(mat && mat.openingQty) || 0);
+                    const openingUnitCost = Number(mat && mat.openingUnitCostUSD);
+                    const hasOpeningCost = openingQty > 0 && Number.isFinite(openingUnitCost) && openingUnitCost >= 0;
+                    if (hasOpeningCost) {
+                        acquisitions.push({ units: openingQty, cost: openingQty * openingUnitCost, unitCost: openingUnitCost, type: 'opening' });
+                    }
                     for (let i = this.invoices.length - 1; i >= 0; i--) {
                         const inv = this.invoices[i];
                         if (inv.type !== 'purchase' && inv.type !== 'purchase_return') continue;
@@ -9491,9 +9723,9 @@
                     }
                     if (mtd === 'first') return purchases.length ? purchases[0].unitCost : fallback;
                     if (mtd === 'last') return purchases.length ? purchases[purchases.length - 1].unitCost : fallback;
-                    const netUnits = acquisitions.reduce((s, p) => s + (p.type === 'purchase' ? p.units : -p.units), 0);
-                    const netCost = acquisitions.reduce((s, p) => s + (p.type === 'purchase' ? p.cost : -p.cost), 0);
-                    return netUnits > 0 && netCost > 0 ? (netCost / netUnits) : fallback;
+                    const netUnits = acquisitions.reduce((s, p) => s + (p.type === 'purchase' || p.type === 'opening' ? p.units : -p.units), 0);
+                    const netCost = acquisitions.reduce((s, p) => s + (p.type === 'purchase' || p.type === 'opening' ? p.cost : -p.cost), 0);
+                    return netUnits > 0 && netCost >= 0 ? (netCost / netUnits) : fallback;
                 },
 
                 showRowMaterialStock(event, row) {
@@ -9536,11 +9768,15 @@
                     if (curr === 'SYP') {
                         const sDeb = entry.origDebit !== undefined ? Number(entry.origDebit) : Math.round(debUSD * historicalRate);
                         const sCred = entry.origCredit !== undefined ? Number(entry.origCredit) : Math.round(credUSD * historicalRate);
-                        return { curr: 'SYP', usdDebit: 0, usdCredit: 0, sypDebit: sDeb, sypCredit: sCred, exchangeRate: historicalRate, convertedSypDebit: sDeb, convertedSypCredit: sCred };
+                        const convertedSypDebit = entry.debitSYP !== undefined ? Number(entry.debitSYP) : sDeb;
+                        const convertedSypCredit = entry.creditSYP !== undefined ? Number(entry.creditSYP) : sCred;
+                        return { curr: 'SYP', usdDebit: 0, usdCredit: 0, sypDebit: sDeb, sypCredit: sCred, exchangeRate: historicalRate, convertedSypDebit, convertedSypCredit };
                     }
                     const uDeb = entry.origDebit !== undefined ? Number(entry.origDebit) : debUSD;
                     const uCred = entry.origCredit !== undefined ? Number(entry.origCredit) : credUSD;
-                    return { curr: 'USD', usdDebit: uDeb, usdCredit: uCred, sypDebit: 0, sypCredit: 0, exchangeRate: historicalRate, convertedSypDebit: Math.round(uDeb * historicalRate), convertedSypCredit: Math.round(uCred * historicalRate) };
+                    const convertedSypDebit = entry.debitSYP !== undefined ? Number(entry.debitSYP) : Math.round(uDeb * historicalRate);
+                    const convertedSypCredit = entry.creditSYP !== undefined ? Number(entry.creditSYP) : Math.round(uCred * historicalRate);
+                    return { curr: 'USD', usdDebit: uDeb, usdCredit: uCred, sypDebit: 0, sypCredit: 0, exchangeRate: historicalRate, convertedSypDebit, convertedSypCredit };
                 },
 
                 statementEntriesWithRunningBalance(applySearch = true) {
@@ -10036,6 +10272,11 @@
                         });
                         const qty = Number(m.qty) || 0;
                         const unitCost = this.getMaterialCostUSD(m.id, this.profitCostMethod, '', '');
+                        const nrvRaw = m.nrvUnitValueUSD;
+                        const hasNRV = nrvRaw !== undefined && nrvRaw !== null && nrvRaw !== '' && Number.isFinite(Number(nrvRaw)) && Number(nrvRaw) >= 0;
+                        const nrvUnit = hasNRV ? Number(nrvRaw) : null;
+                        const nrvValueUSD = hasNRV ? qty * Math.min(Math.max(0, unitCost), nrvUnit) : qty * Math.max(0, unitCost);
+                        const valueUSD = qty * Math.max(0, unitCost);
                         return {
                             id: m.id,
                             name: m.name,
@@ -10043,7 +10284,9 @@
                             qty,
                             boughtQty,
                             soldQty,
-                            valueUSD: qty * unitCost,
+                            valueUSD,
+                            nrvValueUSD,
+                            nrvWriteDownUSD: hasNRV ? Math.max(0, valueUSD - nrvValueUSD) : 0,
                             actualQty: this.invActualCounts && this.invActualCounts[m.id] !== undefined ? Number(this.invActualCounts[m.id]) : null,
                             variance: this.invActualCounts && this.invActualCounts[m.id] !== undefined ? Number(this.invActualCounts[m.id]) - qty : null
                         };
@@ -10317,7 +10560,9 @@
                     return {
                         itemCount: rows.length,
                         totalQty: rows.reduce((s, r) => s + r.qty, 0),
-                        totalValueUSD: rows.reduce((s, r) => s + r.valueUSD, 0),
+                        totalValueUSD: rows.reduce((s, r) => s + r.nrvValueUSD, 0),
+                        totalCostUSD: rows.reduce((s, r) => s + r.valueUSD, 0),
+                        nrvWriteDownUSD: rows.reduce((s, r) => s + r.nrvWriteDownUSD, 0),
                         periodBought: rows.reduce((s, r) => s + r.boughtQty, 0),
                         periodSold: rows.reduce((s, r) => s + r.soldQty, 0)
                     };
@@ -10686,6 +10931,9 @@
                     this.newVoucher.type = voucherType;
                     this.newVoucher.targetAccountId = acc.id;
                     this.newVoucher.amountUSD = Number(balanceUSD.toFixed(2));
+                    const quickCash = (this.accounts || []).find(a => String(a.id) === String(this.newVoucher.cashAccountId));
+                    this.newVoucher.amountEntered = quickCash && quickCash.currency === 'SYP'
+                        ? Math.round(balanceUSD * (Number(this.exchangeRate) || 1)) : Number(balanceUSD.toFixed(2));
                     this.newVoucher.note = (voucherType === 'receipt' ? 'تحصيل دفعة من: ' : 'تسديد دفعة إلى: ') + acc.name;
                     this.openSection('vouchers');
                     this.voucherSubTab = 'voucher';
@@ -10901,6 +11149,9 @@
                     this.newVoucher.type = 'expense';
                     this.newVoucher.targetAccountId = expAcc.id;
                     this.newVoucher.amountUSD = Number(amount.toFixed(2));
+                    const salaryCash = (this.accounts || []).find(a => String(a.id) === String(this.newVoucher.cashAccountId));
+                    this.newVoucher.amountEntered = salaryCash && salaryCash.currency === 'SYP'
+                        ? Math.round(amount * (Number(this.exchangeRate) || 1)) : Number(amount.toFixed(2));
                     this.newVoucher.note = `راتب وعمولات المندوب (مسودة سند): ${repRow.rep}`;
                     this.openSection('vouchers');
                     this.voucherSubTab = 'voucher';
@@ -12430,8 +12681,9 @@
                         return;
                     }
                     const trialNet = postingAccounts.reduce((sum, a) => sum + (Number(a.balance) || 0), 0);
-                    if (Math.abs(trialNet) > 0.01) {
-                        this.notify(`لا يمكن تدوير السنة لأن ميزان المراجعة غير متوازن بفارق ${this.formatMoney(Math.abs(trialNet))}. عالج الفرق أولاً.`, 'error');
+                    const trialNetSYP = postingAccounts.reduce((sum, a) => sum + (Number(this.getAccountBalanceSYP(a)) || 0), 0);
+                    if (Math.abs(trialNet) > 0.01 || Math.abs(trialNetSYP) > 1) {
+                        this.notify(`لا يمكن تدوير السنة قبل توازن ميزان المراجعة بالعملتين. فرق الأساس: ${this.formatMoney(Math.abs(trialNet))}، وفرق الليرة: ${Math.round(Math.abs(trialNetSYP)).toLocaleString('en-US')} ل.س. عالج الفروق أولاً.`, 'error');
                         return;
                     }
                     const balances = [];
@@ -12443,7 +12695,7 @@
                             this.notify(`الحساب «${acc.name}» لديه رصيد لكنه غير مصنف. صنّفه قبل التدوير حتى لا يضيع رصيده.`, 'error');
                             return;
                         }
-                        balances.push({ id: acc.id, name: acc.name, type, balance: bal });
+                        balances.push({ id: acc.id, name: acc.name, type, balance: bal, balanceSYP: Number(this.getAccountBalanceSYP(acc)) || 0, currency: acc.currency === 'SYP' ? 'SYP' : 'USD' });
                     }
                     let rolloverRollback = null;
                     try {
@@ -12479,45 +12731,74 @@
                         nextDb.accounts.forEach(a => {
                             a.balance = 0;
                             a.ledgerOpeningBalanceUSD = 0;
+                            a.ledgerOpeningBalanceSYP = 0;
                             a._ledgerBaselineCaptured = true;
                             a._postedOpeningBalanceUSD = 0;
+                            a._postedOpeningBalanceSYP = 0;
                         });
                         const retained = nextDb.accounts.find(a => a.systemKey === 'retained_earnings') || {
                             id: `sys_retained_earnings`, code: '302', name: 'الأرباح المحتجزة', category: 'حقوق الملكية', systemKey: 'retained_earnings',
                             accountType: 'equity', normalBalance: 'credit', parentGroupKey: 'ROOT_EQUITY', parentGroupCode: '3', parentGroupName: 'حقوق الملكية',
-                            parentAccountId: '', isPostingAccount: true, currency: 'USD', balance: 0, ledgerOpeningBalanceUSD: 0, _ledgerBaselineCaptured: true
+                            parentAccountId: '', isPostingAccount: true, currency: 'USD', balance: 0, ledgerOpeningBalanceUSD: 0, ledgerOpeningBalanceSYP: 0, _ledgerBaselineCaptured: true
                         };
                         if (!nextDb.accounts.some(a => String(a.id) === String(retained.id))) nextDb.accounts.push(retained);
                         const sourceId = `rollover_${oldYear}_${nextYear}`;
                         const date = `${nextYear}-01-01`;
-                        const post = (account, signed, note) => {
-                            if (Math.abs(signed) < 0.0000001) return;
-                            const debit = signed > 0 ? signed : 0;
-                            const credit = signed < 0 ? Math.abs(signed) : 0;
+                        const post = (account, signedUSD, signedSYP, note) => {
+                            const usd = Number(signedUSD) || 0;
+                            const syp = Number(signedSYP) || 0;
+                            if (Math.abs(usd) < 0.0000001 && Math.abs(syp) < 0.5) return;
+                            if (Math.abs(usd) < 0.0000001 || Math.abs(syp) < 0.5 || Math.sign(usd) !== Math.sign(syp)) {
+                                throw new Error(`تعذر ترحيل الحساب «${account.name}»: إشارة أو قيمة رصيد الليرة لا تطابق رصيد العملة الأساسية. راجع فروقات العملة قبل تدوير السنة.`);
+                            }
+                            const debit = usd > 0 ? usd : 0;
+                            const credit = usd < 0 ? Math.abs(usd) : 0;
+                            const original = Math.abs(account.currency === 'SYP' ? syp : usd);
+                            const blendedRate = Math.abs(syp / usd);
+                            if (!Number.isFinite(blendedRate) || blendedRate <= 0) throw new Error(`سعر التحويل الافتتاحي للحساب «${account.name}» غير صالح.`);
+                            const isDebit = usd > 0;
                             nextDb.ledger.push({
                                 id: `yr_${nextYear}_${account.id}_${nextDb.ledger.length + 1}`,
                                 sourceType: 'year_opening', sourceId, accountId: account.id, date,
-                                desc: note, debit, credit, origCurrency: 'USD', origDebit: debit, origCredit: credit, exchangeRate: 1
+                                desc: note,
+                                debit, credit,
+                                debitSYP: isDebit ? Math.abs(syp) : 0,
+                                creditSYP: isDebit ? 0 : Math.abs(syp),
+                                origCurrency: account.currency === 'SYP' ? 'SYP' : 'USD',
+                                origDebit: isDebit ? original : 0,
+                                origCredit: isDebit ? 0 : original,
+                                exchangeRate: blendedRate
                             });
-                            account.balance = (Number(account.balance) || 0) + signed;
+                            account.balance = (Number(account.balance) || 0) + usd;
                         };
                         let profitAndLossNet = 0;
-                        const retainedOldBalance = balances.find(b => String(b.id) === String(retained.id))?.balance || 0;
+                        let profitAndLossNetSYP = 0;
+                        const retainedOld = balances.find(b => String(b.id) === String(retained.id)) || { balance: 0, balanceSYP: 0 };
                         balances.forEach(b => {
                             const acc = nextDb.accounts.find(a => String(a.id) === String(b.id));
                             if (!acc) throw new Error(`تعذر العثور على الحساب ${b.name} أثناء الترحيل.`);
                             if (['revenue','expense','cogs'].includes(b.type)) {
-                                // P&L accounts start at zero in the new year; their net result is carried into retained earnings.
+                                // Close both the base-currency and SYP equivalents into retained earnings.
                                 profitAndLossNet += b.balance;
+                                profitAndLossNetSYP += b.balanceSYP;
                             } else if (String(b.id) !== String(retained.id)) {
-                                post(acc, b.balance, `رصيد افتتاحي مرحل من السنة ${oldYear} — ${b.name}`);
+                                post(acc, b.balance, b.balanceSYP, `رصيد افتتاحي مرحل من السنة ${oldYear} — ${b.name}`);
                             }
                         });
-                        // Carry forward existing retained earnings plus the closed year's net result.
-                        post(retained, retainedOldBalance + profitAndLossNet, `رصيد افتتاحي للأرباح المحتجزة شاملاً نتيجة السنة ${oldYear}`);
+                        // Carry forward existing retained earnings plus the closed year's net result in both currencies.
+                        post(retained, retainedOld.balance + profitAndLossNet, retainedOld.balanceSYP + profitAndLossNetSYP,
+                            `رصيد افتتاحي للأرباح المحتجزة شاملاً نتيجة السنة ${oldYear}`);
                         const openingDebit = nextDb.ledger.reduce((n, l) => n + (Number(l.debit) || 0), 0);
                         const openingCredit = nextDb.ledger.reduce((n, l) => n + (Number(l.credit) || 0), 0);
-                        if (Math.abs(openingDebit - openingCredit) > 0.01) throw new Error('قيود افتتاح السنة الجديدة غير متوازنة؛ تم إلغاء التدوير.');
+                        const openingSYP = nextDb.ledger.reduce((n, l) => {
+                            const amount = l.origCurrency === 'SYP'
+                                ? (Number(l.origDebit) || Number(l.origCredit) || 0)
+                                : (Number(l.origDebit) || Number(l.origCredit) || 0) * (Number(l.exchangeRate) || 1);
+                            return n + (Number(l.debit) > 0 ? amount : -amount);
+                        }, 0);
+                        if (Math.abs(openingDebit - openingCredit) > 0.01 || Math.abs(openingSYP) > 1) {
+                            throw new Error('قيود افتتاح السنة الجديدة غير متوازنة بالعملة الأساسية أو بالليرة السورية؛ تم إلغاء التدوير.');
+                        }
                         nextDb.activityLogs.push({
                             id: `rollover_log_${Date.now()}`, timestamp: new Date().toLocaleString('ar-SY'), action: 'تدوير سنة',
                             category: 'السنة المالية', details: `إغلاق ${oldYear} وفتح ${nextYear} وترحيل الأرصدة الافتتاحية`, user: this.currentUser
